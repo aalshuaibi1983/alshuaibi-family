@@ -1070,6 +1070,15 @@
 </select>
 <input class="rec-input" id="ncSearch" oninput="renderNonContrib()" placeholder="بحث بالاسم..." style="max-width:220px;" type="search"/>
 </div>
+<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:0 0 8px;">
+<select class="rec-input" id="ncPrintMode" style="max-width:260px;">
+<option value="branches">كشف مفصّل — كل فرع في صفحة</option>
+<option value="list">كشف واحد متصل</option>
+<option value="summary">ملخص الأعداد حسب الفروع فقط</option>
+</select>
+<button class="btn-action btn-green" onclick="ncPrint()" type="button">🖨️ طباعة غير المساهمين</button>
+<span style="font-size:0.8rem; color:var(--muted); font-weight:700;">تُطبع حسب الفرع والسنة والحالة المختارة أعلاه (غير المسدّدين فقط)</span>
+</div>
 <div id="ncStats" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;"></div>
 <div class="table-wrapper" style="max-height:420px; overflow:auto;">
 <table class="data-table" style="min-width:720px;">
@@ -5405,6 +5414,43 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
         : `<button class="btn-action btn-outline" style="padding:3px 9px; font-size:0.78rem;" onclick="ncSetPaid(${r.i}, '${y}', false)" type="button">↩ تراجع</button>`;
       return `<tr><td>${n + 1}</td><td style="white-space:nowrap;">${escHtml(r.p.branch)}</td><td style="text-align:right;">${escHtml(r.p.name)}</td><td>${r.exempt ? `<span class="nc-chip nc-exempt">${escHtml(r.p.exempt)}</span>` : "—"}</td><td>${status}${hint}</td><td style="white-space:nowrap;">${act}</td></tr>`;
     }).join("");
+  }
+  function ncPrint() {
+    const y = (document.getElementById("ncYear") || {}).value || activeYear;
+    const br = (document.getElementById("ncBranch") || {}).value || "";
+    const stF = (document.getElementById("ncStatus") || {}).value || "";
+    const mode = (document.getElementById("ncPrintMode") || {}).value || "branches";
+    const ST = ["غير معفي", "معسر", "مؤقت"];
+    const people = ((nonContrib && nonContrib.people) || []).filter(p => (p.years || {})[y] === true && ncObliged(p) && (!br || p.branch === br) && (stF === "__ex" ? false : (!stF || ncStatusOf(p) === stF)));
+    const order = evBranches().map(branchKey);
+    const bIdx = b => { const i = order.indexOf(branchKey(b)); return i < 0 ? 99 : i; };
+    people.sort((a, b) => bIdx(a.branch) - bIdx(b.branch) || String(a.branch).localeCompare(String(b.branch), "ar") || String(a.name).localeCompare(String(b.name), "ar"));
+    const g = {}; people.forEach(p => (g[p.branch] = g[p.branch] || []).push(p));
+    const brs = Object.keys(g);
+    let prefs = {}; try { prefs = JSON.parse(localStorage.getItem("shuaibi_official_report_prefs") || "{}"); } catch (e) {}
+    const entity = prefs.ofEntity || "المجلس الإداري لأسرة الشعيبي بالأحساء";
+    const cnt = (arr, k) => arr.filter(p => ncStatusOf(p) === k).length;
+    const summary = `<table><thead><tr><th>الفرع</th>${ST.map(k => `<th>${k}</th>`).join("")}<th>الإجمالي</th></tr></thead><tbody>
+      ${brs.map(b => `<tr><td>${hEsc(b)}</td>${ST.map(k => `<td class="c">${cnt(g[b], k) || "—"}</td>`).join("")}<td class="c"><b>${g[b].length}</b></td></tr>`).join("") || '<tr><td colspan="5" class="c">لا توجد أسماء</td></tr>'}
+      <tr class="tot"><td>الإجمالي</td>${ST.map(k => `<td class="c">${cnt(people, k)}</td>`).join("")}<td class="c">${people.length}</td></tr></tbody></table>`;
+    const table = (arr, withBranch) => `<table><thead><tr><th style="width:40px;">م</th><th>الاسم</th>${withBranch ? "<th>الفرع</th>" : ""}<th style="width:90px;">الحالة</th><th style="width:170px;">ملاحظات</th></tr></thead><tbody>
+      ${arr.map((p, i) => `<tr><td class="c">${i + 1}</td><td>${hEsc(p.name)}</td>${withBranch ? `<td>${hEsc(p.branch)}</td>` : ""}<td class="c">${hEsc(ncStatusOf(p))}</td><td></td></tr>`).join("")}</tbody></table>`;
+    let body;
+    if (mode === "summary") body = `<div class="fr-section"><div class="fr-head"><h3>ملخص غير المساهمين حسب الفروع</h3></div>${summary}</div>`;
+    else if (mode === "list") body = `<div class="fr-section"><div class="fr-head"><h3>ملخص الأعداد</h3></div>${summary}</div><div class="fr-section fr-break">${table(people, true)}</div>`;
+    else body = `<div class="fr-section"><div class="fr-head"><h3>ملخص الأعداد</h3></div>${summary}</div>` +
+      brs.map(b => `<div class="fr-section fr-break"><div class="fr-head"><h3>فرع ${hEsc(b)}</h3><span class="fr-no">${g[b].length} — ${ST.map(k => cnt(g[b], k) ? `${k}: ${cnt(g[b], k)}` : "").filter(Boolean).join("، ")}</span></div>${table(g[b], false)}</div>`).join("");
+    const title = `كشف غير المساهمين لعام ${y}هـ`;
+    const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${title} — ${br ? hEsc(br) : "جميع الفروع"}</title><style>${OFFICIAL_CSS}
+      body{margin:18px;background:#fff}.fr .fr-cover{padding:16px 18px;min-height:0;margin-bottom:14px}.fr .fr-cover img{width:70px}.fr .fr-cover h1{font-size:1.15rem;margin:6px 0 2px}.fr .fr-cover h2{font-size:1.05rem;margin:2px 0 8px}
+      @page{size:A4 portrait;margin:10mm}</style></head><body><div class="fr">
+      <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>${title}</h2>
+      <div class="fr-meta"><div><strong>الفرع:</strong> ${br ? hEsc(br) : "جميع الفروع"} — <strong>الحالة:</strong> ${stF && stF !== "__ex" ? hEsc(stF) : "غير معفي، معسر، مؤقت"} — <strong>العدد:</strong> ${people.length}</div>
+      <div><strong>تاريخ الطباعة:</strong> ${formatGregorianToday()}</div></div></div>
+      ${body}<div class="fr-foot">${hEsc(entity)} — ${title} — للاستخدام الداخلي</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
+    const w = window.open("", "_blank");
+    if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة."); return; }
+    w.document.write(html); w.document.close();
   }
   function ncSave() { portalDirty.add("noncontrib"); clearTimeout(portalFlushTimer); portalFlushTimer = setTimeout(portalFlush, 400); }
   let ncPayCtx = null;
