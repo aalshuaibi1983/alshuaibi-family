@@ -1759,7 +1759,7 @@
 <input class="rec-input" id="evSearch" oninput="renderEvents()" placeholder="🔍 بحث بالاسم أو اسم الوالدة..." type="search"/>
 <select class="rec-input" id="evFilterBranch" onchange="renderEvents()"></select>
 <select class="rec-input" id="evFilterStatus" onchange="renderEvents()">
-<option value="">كل الحالات</option><option value="due">عليها مبلغ متبقٍ</option><option value="paid">مسددة بالكامل</option>
+<option value="">كل الحالات</option><option value="due">عليها مبلغ متبقٍ</option><option value="over">دفعت زيادة</option><option value="paid">مسددة بالكامل</option><option value="later">لها دفعات لاحقة</option>
 <option value="contrib">بنات المساهمين</option><option value="non">بنات غير المساهمين</option><option value="maid">مع عاملة</option>
 </select>
 </div>
@@ -6666,8 +6666,24 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     Object.keys(txData).forEach(m => (txData[m] || []).forEach((t, i) => { if (t.evId && t.evEvent === ev.id) linked[t.evId] = { m, t }; }));
     let changed = 0;
     const today = todayG(), hm = invMonthOf(today);
+    const live = new Set();
     ev.entries.forEach(en => {
-      const paid = r2(en.paid || 0), cur = linked[en.id];
+      live.add(en.id);
+      // الدفعات اللاحقة: حركة لكل دفعة بتاريخها (المردود = مصروف)
+      (en.pays || []).forEach(p => {
+        const key = en.id + ":" + p.id, c2 = linked[key], amt = r2(p.amount || 0);
+        const pdesc = amt < 0 ? `رد زيادة رسوم ${ev.title} — ${en.name}` : `دفعة لاحقة — رسوم ${ev.title} — ${en.name}`;
+        const rev = amt > 0 ? amt : 0, exp = amt < 0 ? -amt : 0;
+        if (c2) { if (r2(c2.t.rev) !== rev || r2(c2.t.exp) !== exp || c2.t.desc !== pdesc) { c2.t.rev = rev; c2.t.exp = exp; c2.t.desc = pdesc; changed++; } }
+        else {
+          const pm = invMonthOf(p.date || today);
+          const month = pm.ok ? pm.month : hm.ok ? hm.month : HIJRI_MONTHS_LIST[0];
+          (txData[month] = txData[month] || []).push({ id: Date.now() + changed, gDate: p.date || today, hDate: pm.h || hm.h, desc: pdesc, type: amt < 0 ? "رد رسوم" : "رسوم", rev, exp, account: EV_ACCOUNT, accOverride: true, rcat: "رسوم الفعاليات والاشتراكات", evEvent: ev.id, evId: key });
+          changed++;
+        }
+        delete linked[key];
+      });
+      const paid = r2(Math.max(0, Number(en.paid || 0) - (en.pays || []).reduce((t, p) => t + Number(p.amount || 0), 0))), cur = linked[en.id];
       const desc = `رسوم ${ev.title} — ${en.name}${en.maid ? " (مع عاملة)" : ""}`;
       if (paid > 0) {
         if (cur) {
@@ -6681,7 +6697,11 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       delete linked[en.id];
     });
     // احذف فقط حركات من حُذف تسجيلهن صراحةً — لا نحذف أي حركة لمجرد أنها غير موجودة في البيانات المحمّلة
-    Object.entries(linked).forEach(([id, { m, t }]) => { if (removed && removed.has(id)) { txData[m] = txData[m].filter(x => x !== t); changed++; } });
+    Object.entries(linked).forEach(([id, { m, t }]) => {
+      const base = id.split(":")[0];
+      // حركة دفعة أُلغيت لطفلة ما زالت مسجلة، أو حركات طفلة حُذف تسجيلها صراحة
+      if ((removed && removed.has(base)) || (id.includes(":") && live.has(base))) { txData[m] = txData[m].filter(x => x !== t); changed++; }
+    });
     if (changed) saveTxAndFin();
     return changed;
   }
@@ -6744,7 +6764,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const q = nameTokens((document.getElementById("evSearch") || {}).value || "");
     const fbv = (filt || {}).value || "", st = (document.getElementById("evFilterStatus") || {}).value || "";
     const rows = all.filter(x => (!fbv || evFamily(x.en) === fbv) && (!q.length || q.every(w => nameTokens(x.en.name + " " + (x.en.mother || "")).includes(w)))
-      && (!st || (st === "due" ? x.diff > 0 : st === "paid" ? x.diff <= 0 : st === "contrib" ? x.en.cat === "contrib" : st === "non" ? x.en.cat !== "contrib" : st === "maid" ? x.en.maid : true)));
+      && (!st || (st === "due" ? x.diff > 0 : st === "over" ? x.diff < 0 : st === "later" ? (x.en.pays || []).length > 0 : st === "paid" ? x.diff === 0 : st === "contrib" ? x.en.cat === "contrib" : st === "non" ? x.en.cat !== "contrib" : st === "maid" ? x.en.maid : true)));
     const body = document.getElementById("evBody");
     body.innerHTML = rows.length ? rows.map((x, i) => {
       const en = x.en;
@@ -6757,10 +6777,11 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
         <td data-label="الاستحقاق"><span class="nc-chip ${en.cat === "contrib" ? "nc-paid" : "nc-match"}">${en.cat === "contrib" ? "بنت مساهم" : "بنت غير مساهم"}</span> ${fmtNum(x.fee).replace(".00", "")}</td>
         <td data-label="العاملة">${en.maid ? `نعم — ${fmtNum(x.maidFee).replace(".00", "")}` : "لا"}</td>
         <td data-label="المستحق" style="font-weight:800;">${fmtNum(x.due)}</td>
-        <td data-label="المدفوع" class="rev-val">${fmtNum(x.paid)}</td>
+        <td data-label="المدفوع" class="rev-val">${fmtNum(x.paid)}${(en.pays || []).length ? `<div style="font-size:0.72rem; color:var(--muted); font-weight:700;">${en.pays.map(p => `${p.amount < 0 ? "رد " + fmtNum(-p.amount) : "دفعة " + fmtNum(p.amount)} (${escHtml(p.date)})`).join("<br>")}</div>` : ""}</td>
         <td data-label="الفرق"><span class="${diffCls}" style="font-weight:800;">${x.diff > 0 ? fmtNum(x.diff) : x.diff < 0 ? "زيادة " + fmtNum(-x.diff) : "✓ مسدد"}</span></td>
         <td class="m-actions" style="white-space:nowrap;">
-          ${x.diff > 0 ? `<button type="button" class="btn-action btn-outline att-btn" title="تسجيل سداد الفرق" onclick="evPayFull('${en.id}')">💵 سداد</button>` : ""}
+          ${x.diff > 0 ? `<button type="button" class="btn-action btn-outline att-btn" title="تسجيل دفعة لاحقة (كامل المتبقي أو جزء منه)" onclick="evPayLater('${en.id}')">💵 دفع المتبقي</button>` : ""}
+          ${x.diff < 0 ? `<button type="button" class="btn-action btn-outline att-btn" title="رد المبلغ الزائد" onclick="evRefund('${en.id}')">↩ رد الزيادة</button>` : ""}
           <button type="button" class="btn-action btn-outline att-btn" title="تعديل" onclick="evEdit('${en.id}')">✏️</button>
           <button type="button" class="btn-action btn-outline att-btn" style="color:var(--exp-red);" title="حذف" onclick="evDelete('${en.id}')">🗑️</button></td>
       </tr>`;
@@ -6860,13 +6881,45 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     if (!en || !confirm(`حذف «${en.name}» من الكشف؟`)) return;
     evSave(ev => { ev.entries = ev.entries.filter(x => x.id !== id); });
   }
-  function evPayFull(id) {
+  // دفعة لاحقة: تُسجَّل حركة مستقلة في الكشف بتاريخ الدفع (لتطابق كشف البنك)
+  function evAddPay(id, amount, date) {
+    evSave(ev2 => {
+      const x = ev2.entries.find(y => y.id === id);
+      if (!x) return;
+      x.pays = (x.pays || []).concat([{ id: "p" + Date.now(), amount: r2(amount), date }]);
+      x.paid = r2(Number(x.paid || 0) + amount);
+    });
+  }
+  function evAskDate() {
+    const d = prompt("تاريخ الدفع (ميلادي YYYY-MM-DD):", todayG());
+    if (d === null) return null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.trim())) { alert("صيغة التاريخ غير صحيحة"); return null; }
+    return d.trim();
+  }
+  function evPayLater(id) {
     const ev = EVC(), en = ev.entries.find(x => x.id === id);
     if (!en) return;
     const c = evCalc(en, ev);
-    if (!confirm(`تسجيل سداد ${fmtNum(c.diff)} ر.س من «${en.name}»؟ يصبح المدفوع ${fmtNum(c.due)}.`)) return;
-    evSave(ev2 => { const x = ev2.entries.find(y => y.id === id); if (x) x.paid = c.due; });
+    const v = prompt(`دفعة من «${en.name}»\nالمتبقي: ${fmtNum(c.rem)} ر.س — اكتب المبلغ المدفوع الآن (كامل المتبقي أو جزء منه):`, String(c.rem));
+    if (v === null) return;
+    const amt = r2(Number(String(v).replace(/[^\d.]/g, "")));
+    if (!(amt > 0)) { alert("أدخل مبلغاً صحيحاً"); return; }
+    if (amt > c.rem && !confirm(`المبلغ أكبر من المتبقي بـ ${fmtNum(amt - c.rem)} ر.س وسيُسجَّل كزيادة. متابعة؟`)) return;
+    const date = evAskDate(); if (!date) return;
+    evAddPay(id, amt, date);
   }
+  function evRefund(id) {
+    const ev = EVC(), en = ev.entries.find(x => x.id === id);
+    if (!en) return;
+    const c = evCalc(en, ev);
+    const v = prompt(`رد الزيادة لـ «${en.name}»\nالزيادة المدفوعة: ${fmtNum(c.over)} ر.س — المبلغ المردود:`, String(c.over));
+    if (v === null) return;
+    const amt = r2(Number(String(v).replace(/[^\d.]/g, "")));
+    if (!(amt > 0) || amt > c.paid) { alert("أدخل مبلغاً صحيحاً"); return; }
+    const date = evAskDate(); if (!date) return;
+    evAddPay(id, -amt, date);
+  }
+  function evPayFull(id) { evPayLater(id); }
   function evSaveFees() {
     const v = id => Math.max(0, Number(document.getElementById(id).value || 0));
     evSave(ev => { ev.fees = { contrib: v("evFeeContrib"), non: v("evFeeNon"), maid: v("evFeeMaid") }; });
