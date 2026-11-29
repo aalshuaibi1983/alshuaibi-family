@@ -6943,10 +6943,10 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const KT = { full: "الكشف المالي للمشاركات", branches: "كشف المشاركات حسب الفروع", due: "كشف المبالغ المتبقية", attend: "كشف الحضور والتسليم", summary: "الملخص المالي" };
     const n = v => fmtNum(v);
     const sumOf = (arr, k) => r2(arr.reduce((s, x) => s + x[k], 0));
-    const finTable = arr => `<table><thead><tr><th>م</th><th>اسم الطفلة</th><th>الفرع / الأسرة</th><th>اسم الوالدة</th><th>الاستحقاق</th><th>العاملة</th><th>المستحق</th><th>المدفوع</th><th>الفرق</th></tr></thead><tbody>
+    const finTable = arr => `<table class="ev-fix"><colgroup><col style="width:4%"><col style="width:19%"><col style="width:11%"><col style="width:13%"><col style="width:16%"><col style="width:8%"><col style="width:9%"><col style="width:9%"><col style="width:11%"></colgroup><thead><tr><th>م</th><th>اسم الطفلة</th><th>الفرع / الأسرة</th><th>اسم الوالدة</th><th>الاستحقاق</th><th>العاملة</th><th>المستحق</th><th>المدفوع</th><th>الفرق</th></tr></thead><tbody>
       ${arr.map((x, i) => `<tr><td class="c">${i + 1}</td><td>${hEsc(x.en.name)}</td><td>${hEsc(evFamily(x.en))}</td><td>${hEsc(x.en.mother || "—")}</td><td class="c">${x.en.cat === "contrib" ? "بنت مساهم" : "بنت غير مساهم"} (${n(x.fee)})</td><td class="c">${x.en.maid ? "نعم (" + n(x.maidFee) + ")" : "لا"}</td><td class="n">${n(x.due)}</td><td class="n">${n(x.paid)}</td><td class="n">${x.diff > 0 ? n(x.diff) : x.diff < 0 ? "زيادة " + n(-x.diff) : "✓"}</td></tr>`).join("") || '<tr><td colspan="9" class="c">لا توجد أسماء</td></tr>'}
       <tr class="tot"><td colspan="6">الإجمالي (${arr.length})</td><td class="n">${n(sumOf(arr, "due"))}</td><td class="n">${n(sumOf(arr, "paid"))}</td><td class="n">${n(sumOf(arr, "rem"))}${sumOf(arr, "over") ? `<br><small>زيادة ${n(sumOf(arr, "over"))}</small>` : ""}</td></tr></tbody></table>`;
-    const attendTable = arr => `<table><thead><tr><th style="width:36px;">م</th><th>اسم الطفلة</th><th>الفرع / الأسرة</th><th>العاملة</th><th style="width:70px;">حضور ✓</th><th style="width:150px;">ملاحظات / توقيع</th></tr></thead><tbody>
+    const attendTable = arr => `<table class="ev-fix"><colgroup><col style="width:6%"><col style="width:32%"><col style="width:18%"><col style="width:10%"><col style="width:11%"><col style="width:23%"></colgroup><thead><tr><th>م</th><th>اسم الطفلة</th><th>الفرع / الأسرة</th><th>العاملة</th><th>حضور ✓</th><th>ملاحظات / توقيع</th></tr></thead><tbody>
       ${arr.map((x, i) => `<tr><td class="c">${i + 1}</td><td>${hEsc(x.en.name)}</td><td>${hEsc(evFamily(x.en))}</td><td class="c">${x.en.maid ? "نعم" : "—"}</td><td></td><td></td></tr>`).join("")}</tbody></table>`;
     let body = "";
     const summary = arr => {
@@ -6970,7 +6970,9 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       .ev-grp{break-inside:avoid;page-break-inside:avoid;margin:0 0 12px}
       .ev-grp-h{display:flex;justify-content:space-between;align-items:center;background:#2F5233;color:#fff;padding:5px 12px;border-radius:8px 8px 0 0;font-size:.92rem}
       .ev-grp-h span{background:#F4E7B8;color:#2F5233;border-radius:999px;padding:1px 10px;font-weight:800;font-size:.8rem}
-      .ev-grp table{margin-top:0}.ev-grp thead{display:table-header-group}.ev-grp tr{break-inside:avoid}
+      .ev-grp table{margin-top:0}
+      table.ev-fix{table-layout:fixed;width:100%}table.ev-fix td,table.ev-fix th{overflow-wrap:anywhere}
+      table.ev-fix td{height:24px}.ev-grp thead{display:table-header-group}.ev-grp tr{break-inside:avoid}
       @page{size:A4 ${kind === "attend" ? "portrait" : "landscape"};margin:10mm}</style></head><body><div class="fr">
       <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>${hEsc(ev.title)} ${ev.year}هـ — ${KT[kind]}</h2>
       <div class="fr-meta"><div><strong>الفرع:</strong> ${br ? hEsc(br) : "جميع الفروع"} — <strong>عدد الأسماء:</strong> ${list.length}</div>
