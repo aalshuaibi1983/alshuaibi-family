@@ -2683,8 +2683,7 @@
     document.getElementById("cMenNonContribPct").textContent = `نسبة المتبقين: ${(100 - Number(mPct)).toFixed(1)}%`;
     document.getElementById("cWomenTotal").textContent = fmtInt(wCnt);
 
-    const wTotalAmt = (contribData.womenList || []).reduce((s, w) => s + Number(w.contribution || 0) + Number(w.support || 0), 0);
-    document.getElementById("cWomenAmount").textContent = `إجمالي المساهمات والدعم: ${fmtNum(wTotalAmt)} ر.س`;
+    document.getElementById("cWomenAmount").textContent = "مساهمات وداعمات من نساء الأسرة";
 
     renderAccountsTable(bal);
     renderMonthsTable();
@@ -3062,22 +3061,17 @@
 
     const buildWomenSection = (list, titleSuffix) => {
       if (!list || list.length === 0) return "";
-      let totC = 0, totS = 0;
       const rows = list.map((w, i) => {
-        totC += Number(w.contribution || 0);
-        totS += Number(w.support || 0);
         return `<tr>
           <td class="c" style="width:45px; font-weight:700;">${i + 1}</td>
           <td style="font-weight:600;">${w.name}</td>
           <td class="c">${w.branch || "—"}</td>
-          <td class="c" style="color:#008A3E; font-weight:700;">${fmtNum(w.contribution)}</td>
-          <td class="c" style="color:#008A3E; font-weight:700;">${fmtNum(w.support)}</td>
         </tr>`;
       }).join("");
       return `<div class="pp-branch-section">
         <div class="pp-branch-banner">
           <span>سجل المساهمات والداعمات من النساء ${titleSuffix}</span>
-          <span>العدد: ${list.length} | الإجمالي: ${fmtNum(totC + totS)} ر.س</span>
+          <span>العدد: ${list.length}</span>
         </div>
         <div class="pp-subfamily-block">
           <table class="pp-table">
@@ -3086,8 +3080,6 @@
                 <th style="width:45px;">م</th>
                 <th style="text-align:right;">الاسم</th>
                 <th>الفرع</th>
-                <th>المساهمة (ر.س)</th>
-                <th>الدعم (ر.س)</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -5265,7 +5257,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       const nm = typeof m === "string" ? m : (m && m.name) || "";
       if (nm) out.push({ name: nm, branch: b.name, sub: f.title, gender: "m" });
     })));
-    (c.womenList || []).forEach(w => { if (w && w.name) out.push({ name: w.name, branch: w.branch, amount: Number(w.contribution || 0) + Number(w.support || 0), gender: "f" }); });
+    (c.womenList || []).forEach(w => { if (w && w.name) out.push({ name: w.name, branch: w.branch, gender: "f" }); });
     return out;
   }
 
@@ -5279,7 +5271,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const persons = new Map();
     const touch = (name, branch) => { const key = nameId(name); if (!persons.has(key)) persons.set(key, { name, branch, years: {} }); return persons.get(key); };
     years.forEach(y => yearContributors(y).forEach(p => {
-      if (tokensStartWith(nameTokens(p.name), q)) touch(p.name, p.branch).years[y] = { ok: true, amount: p.amount };
+      if (tokensStartWith(nameTokens(p.name), q)) touch(p.name, p.branch).years[y] = { ok: true };
     }));
     ((nonContrib && nonContrib.people) || []).forEach(p => {
       if (!tokensStartWith(nameTokens(p.name), q)) return;
@@ -5346,7 +5338,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const tpl = document.getElementById("ncTemplate");
     if (tpl && document.activeElement !== tpl) tpl.value = (nonContrib && nonContrib.template) || NC_DEFAULT_TEMPLATE.replace(/\\n/g, "\n");
     const info = document.getElementById("ncInfo");
-    if (info) info.innerHTML = `القائمة تظهر للمدير فقط. المصدر: <strong><bdi>${escHtml(nonContrib.source || "—")}</bdi></strong>${nonContrib.updated ? " — آخر تحديث " + escHtml(nonContrib.updated) : ""}. عند سداد أي شخص اضغط «✓ تم السداد». الأسماء التي تظهر بجانبها «مسجّل ضمن المساهمين» وُجد اسمها في قائمة المساهمين لهذه السنة ويمكن تأكيد سدادها.`;
+    if (info) info.innerHTML = `القائمة تظهر للمدير فقط. المصدر: <strong><bdi>${escHtml(nonContrib.source || "—")}</bdi></strong>${nonContrib.updated ? " — آخر تحديث " + escHtml(nonContrib.updated) : ""}. عند سداد أي شخص اضغط «✓ تم السداد» — يُضاف تلقائياً إلى قائمة المساهمين بعد تأكيد أسرته الفرعية. الأسماء التي تظهر بجانبها «مسجّل ضمن المساهمين» وُجد اسمها في قائمة المساهمين لهذه السنة ويمكن تأكيد سدادها.`;
     const y = ySel.value, rows = ncRows();
     const all = people.filter(p => (p.years || {})[y] !== undefined && !(p.exempt && p.exempt !== "غير معفي"));
     const unpaid = all.filter(p => p.years[y] === true).length, paid = all.filter(p => p.years[y] === false).length;
@@ -5364,12 +5356,54 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     }).join("");
   }
   function ncSave() { portalDirty.add("noncontrib"); clearTimeout(portalFlushTimer); portalFlushTimer = setTimeout(portalFlush, 400); }
+  let ncPayCtx = null;
   function ncSetPaid(i, y, paid) {
     const p = nonContrib.people[i];
     if (!p) return;
+    if (paid && y === activeYear && !ncContribKeys(y).has(nameKey(p.name, 4))) { ncOpenPay(i, y); return; }
+    ncApplyPaid(i, y, paid);
+  }
+  function ncApplyPaid(i, y, paid) {
     nonContrib = portalClone(nonContrib);
     nonContrib.people[i].years = Object.assign({}, nonContrib.people[i].years, { [y]: !paid });
     ncSave(); renderNonContrib();
+  }
+  function ncOpenPay(i, y) {
+    const p = nonContrib.people[i];
+    ncPayCtx = { i, y };
+    const bObj = findMenBranch(p.branch);
+    const bSel = document.getElementById("ncPayBranch");
+    bSel.innerHTML = (contribData.menBranches || []).map(b => `<option value="${escHtml(b.name)}">${escHtml(b.name)}</option>`).join("");
+    if (bObj) bSel.value = bObj.name;
+    document.getElementById("ncPayName").value = p.name;
+    document.getElementById("ncPayAdd").checked = true;
+    document.getElementById("ncPayMsg").textContent = "";
+    ncPayFillSubs(guessSubFamily(bObj, p.name));
+    document.getElementById("ncPayModal").classList.add("show");
+  }
+  function ncPayFillSubs(pick) {
+    const bObj = findMenBranch(document.getElementById("ncPayBranch").value);
+    const sel = document.getElementById("ncPaySub");
+    sel.innerHTML = '<option value="">اختر الأسرة الفرعية...</option>' + ((bObj && bObj.subFamilies) || []).map(sf => `<option value="${escHtml(sf.title)}">${escHtml(sf.title)}</option>`).join("");
+    if (pick === undefined) pick = guessSubFamily(bObj, document.getElementById("ncPayName").value);
+    if (pick) sel.value = pick;
+  }
+  function ncPayClose() { document.getElementById("ncPayModal").classList.remove("show"); ncPayCtx = null; }
+  function ncPaySave() {
+    if (!ncPayCtx) return;
+    const { i, y } = ncPayCtx;
+    if (document.getElementById("ncPayAdd").checked) {
+      const b = document.getElementById("ncPayBranch").value, sub = document.getElementById("ncPaySub").value;
+      const name = document.getElementById("ncPayName").value.trim();
+      if (!b || !sub || !name) { document.getElementById("ncPayMsg").textContent = "اختر الفرع والأسرة الفرعية"; return; }
+      addMenContributor(b, sub, name);
+      lastUpdatedStr = formatGregorianToday();
+      portalStore.setItem("shuaibi_contrib_1448", JSON.stringify(contribData));
+      portalStore.setItem("shuaibi_updated_1448", lastUpdatedStr);
+    }
+    ncPayClose();
+    ncApplyPaid(i, y, true);
+    renderAll();
   }
   let ncTplTimer = null;
   function ncTemplateChanged() {
@@ -5699,7 +5733,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     return {
       y, open, rev, exp, bal,
       menC: Number(ms.contributors || 0), menO: Number(ms.obligated || 0),
-      womenC: women.length, womenAmt: women.reduce((s, w) => s + Number(w.contribution || 0) + Number(w.support || 0), 0),
+      womenC: women.length,
       supAmt: sup.reduce((s, x) => s + Number(x.amount || 0), 0), supN: sup.length
     };
   }
@@ -5716,7 +5750,6 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       ["عدد المساهمين (الرجال)", s => s.menC, 1, true],
       ["نسبة الالتزام (الرجال)", s => s.menO ? s.menC / s.menO * 100 : 0, 1, "pct"],
       ["عدد المساهمات (النساء)", s => s.womenC, 1, true],
-      ["مبلغ مساهمات النساء", s => s.womenAmt, 1],
       ["إجمالي الدعم", s => s.supAmt, 1]
     ];
     const fmtV = (v, kind) => kind === "pct" ? v.toFixed(1) + "%" : kind ? fmtInt(v) : fmtNum(v);
@@ -6947,7 +6980,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       return;
     }
 
-    const bObj = (contribData.menBranches || []).find(b => b.name === branchName || b.name.includes(branchName) || branchName.includes(b.name));
+    const bObj = findMenBranch(branchName);
     if (!bObj || !bObj.subFamilies || bObj.subFamilies.length === 0) {
       subFamSel.innerHTML = `<option value="">لا توجد أسر فرعية مسجلة لهذا الفرع</option>`;
       return;
@@ -6955,6 +6988,82 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
     subFamSel.innerHTML = `<option value="">اختر الأسرة الفرعية...</option>` +
       bObj.subFamilies.map(sf => `<option value="${sf.title}">${sf.title}</option>`).join("");
+  }
+
+  function branchKey(x) { return String(x || "").replace(/\s+بن\s+/g, " ").trim().split(/\s+/).map(w => w.replace(/^ال/, "")).join(" "); }
+  function findMenBranch(branchName) {
+    const list = contribData.menBranches || [];
+    const nk = branchKey;
+    return list.find(b => b.name === branchName) || list.find(b => nk(b.name) === nk(branchName))
+      || list.find(b => b.name.includes(branchName) || branchName.includes(b.name));
+  }
+  // Best sub-family for a name: the one whose members share the longest ending (ancestors) with it
+  function guessSubFamily(bObj, name) {
+    const t = nameTokens(name);
+    let best = "", bestScore = 0;
+    ((bObj && bObj.subFamilies) || []).forEach(sf => (sf.members || []).forEach(m => {
+      const u = nameTokens(typeof m === "string" ? m : (m && m.name) || "");
+      let k = 0;
+      while (k < t.length - 1 && k < u.length && t[t.length - 1 - k] === u[u.length - 1 - k]) k++;
+      if (k > bestScore) { bestScore = k; best = sf.title; }
+    }));
+    return best;
+  }
+  function ncMarkPaidByName(name, y) {
+    if (!nonContrib || !Array.isArray(nonContrib.people)) return false;
+    const full = nameTokens(name).join(" ");
+    let idx = nonContrib.people.findIndex(p => (p.years || {})[y] === true && nameTokens(p.name).join(" ") === full);
+    if (idx < 0) {
+      const k = nameKey(name, 5);
+      const hits = k ? nonContrib.people.map((p, i) => i).filter(i => (nonContrib.people[i].years || {})[y] === true && nameKey(nonContrib.people[i].name, 5) === k) : [];
+      if (hits.length === 1) idx = hits[0];
+    }
+    if (idx < 0) return false;
+    nonContrib = portalClone(nonContrib);
+    nonContrib.people[idx].years = Object.assign({}, nonContrib.people[idx].years, { [y]: false });
+    ncSave(); renderNonContrib();
+    return true;
+  }
+
+  function addMenContributor(branchName, subTitle, name) {
+    let bObj = findMenBranch(branchName);
+    if (!bObj) {
+      bObj = { name: branchName, obligated: 0, contributorsCount: 0, subFamilies: [] };
+      if (!contribData.menBranches) contribData.menBranches = [];
+      contribData.menBranches.push(bObj);
+    }
+    let sfObj = (bObj.subFamilies || []).find(sf => sf.title === subTitle);
+    if (!sfObj) {
+      sfObj = { title: subTitle, obligated: 0, members: [] };
+      if (!bObj.subFamilies) bObj.subFamilies = [];
+      bObj.subFamilies.push(sfObj);
+    }
+    if (!sfObj.members) sfObj.members = [];
+    if (!sfObj.members.includes(name)) {
+      sfObj.members.push(name);
+      sfObj.members.sort((a, b) => a.localeCompare(b, 'ar'));
+    }
+    sfObj.obligated = Math.max(sfObj.obligated, sfObj.members.length);
+    bObj.contributorsCount = (bObj.subFamilies || []).reduce((acc, s) => acc + (s.members ? s.members.length : 0), 0);
+    bObj.obligated = Math.max(bObj.obligated, bObj.contributorsCount);
+
+    // Update branchesSummary (handle matching between "العبدالله بن عبدالله" and "العبدالله العبدالله")
+    if (!contribData.branchesSummary) contribData.branchesSummary = [];
+    let bSum = contribData.branchesSummary.find(bs => bs.name === bObj.name || branchKey(bs.name) === branchKey(bObj.name));
+    if (bSum) {
+      bSum.contributors = bObj.contributorsCount;
+      bSum.obligated = Math.max(bSum.obligated, bSum.contributors);
+      bSum.nonContributors = Math.max(0, bSum.obligated - bSum.contributors);
+    } else {
+      contribData.branchesSummary.push({ name: branchName, obligated: bObj.obligated, contributors: bObj.contributorsCount, nonContributors: Math.max(0, bObj.obligated - bObj.contributorsCount) });
+    }
+
+    const totObl = (contribData.branchesSummary || []).reduce((s, x) => s + Number(x.obligated || 0), 0);
+    const totCon = (contribData.branchesSummary || []).reduce((s, x) => s + Number(x.contributors || 0), 0);
+    contribData.menSummary.obligated = totObl;
+    contribData.menSummary.contributors = totCon;
+    contribData.menSummary.nonContributors = Math.max(0, totObl - totCon);
+
   }
 
   function handleAddContributorManual(e) {
@@ -6971,44 +7080,9 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
         alert("يرجى اختيار الأسرة الفرعية للرجل.");
         return false;
       }
-      let bObj = (contribData.menBranches || []).find(b => b.name === branchName || b.name.includes(branchName) || branchName.includes(b.name));
-      if (!bObj) {
-        bObj = { name: branchName, obligated: 0, contributorsCount: 0, subFamilies: [] };
-        if (!contribData.menBranches) contribData.menBranches = [];
-        contribData.menBranches.push(bObj);
-      }
-      let sfObj = (bObj.subFamilies || []).find(sf => sf.title === subTitle);
-      if (!sfObj) {
-        sfObj = { title: subTitle, obligated: 0, members: [] };
-        if (!bObj.subFamilies) bObj.subFamilies = [];
-        bObj.subFamilies.push(sfObj);
-      }
-      if (!sfObj.members) sfObj.members = [];
-      if (!sfObj.members.includes(name)) {
-        sfObj.members.push(name);
-        sfObj.members.sort((a, b) => a.localeCompare(b, 'ar'));
-      }
-      sfObj.obligated = Math.max(sfObj.obligated, sfObj.members.length);
-      bObj.contributorsCount = (bObj.subFamilies || []).reduce((acc, s) => acc + (s.members ? s.members.length : 0), 0);
-      bObj.obligated = Math.max(bObj.obligated, bObj.contributorsCount);
-
-      // Update branchesSummary (handle matching between "العبدالله بن عبدالله" and "العبدالله العبدالله")
-      const normKey = branchName.replace("بن ", "");
-      let bSum = (contribData.branchesSummary || []).find(bs => bs.name === branchName || bs.name.replace("بن ", "") === normKey);
-      if (bSum) {
-        bSum.contributors = bObj.contributorsCount;
-        bSum.obligated = Math.max(bSum.obligated, bSum.contributors);
-        bSum.nonContributors = Math.max(0, bSum.obligated - bSum.contributors);
-      } else {
-        contribData.branchesSummary.push({ name: branchName, obligated: bObj.obligated, contributors: bObj.contributorsCount, nonContributors: Math.max(0, bObj.obligated - bObj.contributorsCount) });
-      }
-
-      const totObl = (contribData.branchesSummary || []).reduce((s, x) => s + Number(x.obligated || 0), 0);
-      const totCon = (contribData.branchesSummary || []).reduce((s, x) => s + Number(x.contributors || 0), 0);
-      contribData.menSummary.obligated = totObl;
-      contribData.menSummary.contributors = totCon;
-      contribData.menSummary.nonContributors = Math.max(0, totObl - totCon);
-
+      addMenContributor(branchName, subTitle, name);
+      const ncHit = ncMarkPaidByName(name, activeYear);
+      if (ncHit) setTimeout(() => { const fb = document.getElementById("manualContribFeedback"); if (fb) fb.textContent += " وتم تحديث حالته في قائمة غير المساهمين إلى «سدّد»."; }, 0);
     } else {
       let finalBranch = branchName;
       if (branchName === "أخرى") {
@@ -7110,6 +7184,26 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 <button class="btn-action btn-gold" onclick="printReceipt()" type="button">🖨️ طباعة / حفظ PDF</button>
 <button class="btn-action btn-outline" onclick="copyReceiptText()" type="button">📋 نسخ نص السند للواتساب</button>
 <span id="rcptMsg" style="font-weight:800; color:var(--rev-green); font-size:0.85rem;"></span>
+</div>
+</div>
+</div>
+<div class="modal-bg" id="ncPayModal" onclick="if(event.target===this) ncPayClose()">
+<div class="modal-box" style="max-width:560px;">
+<div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+<h3>✓ تأكيد السداد</h3>
+<button class="btn-action btn-outline" onclick="ncPayClose()" type="button">✕</button>
+</div>
+<div style="font-size:0.84rem; color:var(--muted); font-weight:700; margin-bottom:12px;">سيُضاف الاسم إلى قائمة المساهمين في الفرع والأسرة الفرعية المختارة، وتتغير حالته هنا إلى «سدّد». الأسرة الفرعية مقترحة تلقائياً — تأكد منها.</div>
+<div style="display:grid; gap:10px;">
+<label style="font-weight:700;">الاسم<input id="ncPayName" type="text" style="width:100%;"/></label>
+<label style="font-weight:700;">الفرع<select id="ncPayBranch" onchange="ncPayFillSubs()" style="width:100%;"></select></label>
+<label style="font-weight:700;">الأسرة الفرعية<select id="ncPaySub" style="width:100%;"></select></label>
+<label style="font-weight:700; display:flex; gap:8px; align-items:center;"><input id="ncPayAdd" type="checkbox" checked/> أضفه إلى قائمة المساهمين</label>
+</div>
+<div style="display:flex; gap:8px; align-items:center; margin-top:14px;">
+<button class="btn-action btn-gold" onclick="ncPaySave()" type="button">💾 تأكيد</button>
+<button class="btn-action btn-outline" onclick="ncPayClose()" type="button">إلغاء</button>
+<span id="ncPayMsg" style="color:#B42318; font-weight:800; font-size:0.85rem;"></span>
 </div>
 </div>
 </div>
