@@ -1061,7 +1061,13 @@
 <option value="all">الكل (مع من سدّد)</option>
 <option value="paid">من سدّد بعد التذكير</option>
 </select>
-<label style="display:flex; align-items:center; gap:6px; font-size:0.84rem; font-weight:700;"><input id="ncExempt" onchange="renderNonContrib()" type="checkbox"/> إظهار المعفيين والمعسرين</label>
+<select class="rec-input" id="ncStatus" onchange="renderNonContrib()" style="max-width:200px;">
+<option value="">كل الملزمين</option>
+<option value="غير معفي">غير معفي</option>
+<option value="معسر">معسر</option>
+<option value="مؤقت">مؤقت</option>
+<option value="__ex">المعفيون (غير ملزمين)</option>
+</select>
 <input class="rec-input" id="ncSearch" oninput="renderNonContrib()" placeholder="بحث بالاسم..." style="max-width:220px;" type="search"/>
 </div>
 <div id="ncStats" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;"></div>
@@ -5276,7 +5282,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     ((nonContrib && nonContrib.people) || []).forEach(p => {
       if (!tokensStartWith(nameTokens(p.name), q)) return;
       const rec = touch(p.name, p.branch);
-      Object.keys(p.years || {}).forEach(y => { if (!rec.years[y]) rec.years[y] = { ok: p.years[y] === false, pending: p.years[y] === true, exempt: p.exempt && p.exempt !== "غير معفي" ? p.exempt : "" }; });
+      Object.keys(p.years || {}).forEach(y => { if (!rec.years[y]) rec.years[y] = { ok: p.years[y] === false, pending: p.years[y] === true, exempt: ncObliged(p) ? "" : p.exempt }; });
     });
     if (!persons.size) {
       box.innerHTML = `<div class="ms-person"><div class="ms-line">لم نجد هذا الاسم في سجلات المساهمين. تأكد من كتابة الاسم كما هو مسجّل (مثال: محمد عبدالله إبراهيم)، أو تواصل مع أمين صندوق الأسرة.</div></div>`;
@@ -5308,18 +5314,22 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     yearContributors(year).forEach(p => { const k4 = nameKey(p.name, 4); if (k4) keys.add(k4); });
     return keys;
   }
+  // معسر و مؤقت ملزمون بالمساهمة ويُحسبون ضمن غير المساهمين
+  const NC_OBLIGED = ["", "غير معفي", "معسر", "مؤقت"];
+  function ncStatusOf(p) { return String((p && p.exempt) || "").trim() || "غير معفي"; }
+  function ncObliged(p) { return NC_OBLIGED.includes(String((p && p.exempt) || "").trim()); }
   function ncRows() {
     const branch = (document.getElementById("ncBranch") || {}).value || "";
     const year = (document.getElementById("ncYear") || {}).value || activeYear;
     const show = (document.getElementById("ncShow") || {}).value || "unpaid";
-    const withExempt = (document.getElementById("ncExempt") || {}).checked;
+    const stF = (document.getElementById("ncStatus") || {}).value || "";
     const q = nameTokens((document.getElementById("ncSearch") || {}).value || "");
     const people = (nonContrib && nonContrib.people) || [];
     const matched = ncContribKeys(year);
-    return people.map((p, i) => ({ p, i, st: (p.years || {})[year], exempt: p.exempt && p.exempt !== "غير معفي", inContrib: matched.has(nameKey(p.name, 4)) }))
+    return people.map((p, i) => ({ p, i, st: (p.years || {})[year], exempt: ncStatusOf(p) !== "غير معفي", obliged: ncObliged(p), inContrib: matched.has(nameKey(p.name, 4)) }))
       .filter(r => r.st !== undefined)
       .filter(r => !branch || r.p.branch === branch)
-      .filter(r => withExempt || !r.exempt)
+      .filter(r => stF === "__ex" ? !r.obliged : (r.obliged && (!stF || ncStatusOf(r.p) === stF)))
       .filter(r => show === "all" || (show === "unpaid" ? r.st === true : r.st === false))
       .filter(r => !q.length || q.every(w => nameTokens(r.p.name).includes(w)));
   }
@@ -5340,11 +5350,12 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const info = document.getElementById("ncInfo");
     if (info) info.innerHTML = `القائمة تظهر للمدير فقط. المصدر: <strong><bdi>${escHtml(nonContrib.source || "—")}</bdi></strong>${nonContrib.updated ? " — آخر تحديث " + escHtml(nonContrib.updated) : ""}. عند سداد أي شخص اضغط «✓ تم السداد» — يُضاف تلقائياً إلى قائمة المساهمين بعد تأكيد أسرته الفرعية. الأسماء التي تظهر بجانبها «مسجّل ضمن المساهمين» وُجد اسمها في قائمة المساهمين لهذه السنة ويمكن تأكيد سدادها.`;
     const y = ySel.value, rows = ncRows();
-    const all = people.filter(p => (p.years || {})[y] !== undefined && !(p.exempt && p.exempt !== "غير معفي"));
+    const all = people.filter(p => (p.years || {})[y] !== undefined && ncObliged(p));
     const unpaid = all.filter(p => p.years[y] === true).length, paid = all.filter(p => p.years[y] === false).length;
     const matched = ncContribKeys(y);
     const likely = people.filter(p => (p.years || {})[y] === true && matched.has(nameKey(p.name, 4))).length;
-    document.getElementById("ncStats").innerHTML = `<span class="nc-chip nc-unpaid">غير مساهم: ${unpaid}</span><span class="nc-chip nc-paid">سدّد بعد التذكير: ${paid}</span>` +
+    const byStatus = ["غير معفي", "معسر", "مؤقت"].map(k => [k, all.filter(p => p.years[y] === true && ncStatusOf(p) === k).length]).filter(x => x[1]);
+    document.getElementById("ncStats").innerHTML = `<span class="nc-chip nc-unpaid">غير مساهم: ${unpaid}</span>` + byStatus.map(([k, n]) => `<span class="nc-chip nc-exempt">${k}: ${n}</span>`).join("") + `<span class="nc-chip nc-paid">سدّد بعد التذكير: ${paid}</span>` +
       (likely ? `<span class="nc-chip nc-match">مسجّل ضمن المساهمين ويحتاج تأكيد: ${likely}</span>` : "") + `<span class="nc-chip nc-exempt">المعروض: ${rows.length}</span>`;
     if (!rows.length) { body.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted);">${people.length ? "لا توجد أسماء بهذه التصفية" : "لا توجد قائمة بعد — ارفع ملف غير المساهمين"}</td></tr>`; return; }
     body.innerHTML = rows.map((r, n) => {
@@ -5417,7 +5428,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   async function copyReminder(namesOnly) {
     const y = (document.getElementById("ncYear") || {}).value || activeYear;
     const branch = (document.getElementById("ncBranch") || {}).value || "";
-    const rows = ((nonContrib && nonContrib.people) || []).filter(p => (p.years || {})[y] === true && !(p.exempt && p.exempt !== "غير معفي") && (!branch || p.branch === branch));
+    const rows = ((nonContrib && nonContrib.people) || []).filter(p => (p.years || {})[y] === true && ncObliged(p) && (!branch || p.branch === branch));
     const msg = document.getElementById("ncCopyMsg");
     if (!rows.length) { if (msg) { msg.style.color = "#B42318"; msg.textContent = "لا توجد أسماء لنسخها"; } return; }
     const names = rows.map((p, i) => `${i + 1}. ${shortName(p.name)}`).join("\n");
@@ -6531,7 +6542,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       Object.keys(txData || {}).forEach(m => (txData[m] || []).forEach(t => { if (!t.appr && needsApproval(t)) pend++; }));
       set("admBadgeFinance", pend, "مصروفات بحاجة اعتماد");
       const y = activeYear;
-      const unpaid = ((nonContrib && nonContrib.people) || []).filter(p => (p.years || {})[y] === true && !(p.exempt && p.exempt !== "غير معفي")).length;
+      const unpaid = ((nonContrib && nonContrib.people) || []).filter(p => (p.years || {})[y] === true && ncObliged(p)).length;
       set("admBadgeContrib", unpaid, "غير مساهمين لهذه السنة");
     } catch (e) {}
   }
