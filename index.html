@@ -1105,6 +1105,7 @@
 <button class="btn-action btn-gold" onclick="saveBankRec()" type="button">💾 حفظ المطابقة</button>
 <span id="recStatus" style="font-size:0.84rem; font-weight:700; color:var(--muted);"></span>
 </div>
+<div id="recInvestNote" style="margin-top:10px; font-size:0.84rem; line-height:1.9; background:#F6FAF6; border:1px solid #DCE8DC; border-radius:10px; padding:8px 12px;"></div>
 </div>
 <!-- Change log -->
 <div class="admin-box" style="grid-column: 1 / -1;">
@@ -1993,7 +1994,7 @@
         const json = JSON.stringify(data[key]);
         if (portalLastJson[key] === json || portalDirty.has(key)) return;
         portalLastJson[key] = json;
-        if (typeof data[key] === "object") { investData = portalClone(data[key]); setTimeout(renderInvest, 0); }
+        if (typeof data[key] === "object") { investData = portalClone(data[key]); setTimeout(() => { renderInvest(); if (isAdmin) renderBankRec(); }, 0); }
         return;
       }
       if (key === "settings" && data[key] != null) {
@@ -5036,7 +5037,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     if (key === "bankrec") {
       const old = oldJson ? JSON.parse(oldJson) : {};
       return Object.keys(newVal || {}).filter(a => JSON.stringify(newVal[a]) !== JSON.stringify(old[a])).map(a =>
-        ({ t: now, y: "", p: "bankrec", d: `رصيد كشف ${a}: ${money(newVal[a].balance)} بتاريخ ${newVal[a].date || "—"}` }));
+        ({ t: now, y: "", p: "bankrec", d: `رصيد كشف ${a.startsWith("محفظة: ") ? (((INV().portfolios || []).find(p => "محفظة: " + p.id === a) || {}).name || a) : a}: ${money(newVal[a].balance)} بتاريخ ${newVal[a].date || "—"}` }));
     }
     const k = parseYearKey(key);
     if (!k || !PORTAL_PARTS.includes(k.part)) return [];
@@ -5135,21 +5136,60 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     u.entries.forEach(e => { if (e.acc === acc && e.g <= date) bal += e.rev - e.exp; });
     return Math.round(bal * 100) / 100;
   }
+  // Portfolio "book" value at a date: last recorded value (if any) adjusted by later deposits/withdrawals/profit transfers
+  const REC_PF = "محفظة: ";
+  function portfolioBookAt(pid, date) {
+    const p = (INV().portfolios || []).find(x => x.id === pid);
+    if (!p) return null;
+    let bal = 0;
+    (p.moves || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach(m => {
+      if (!m.date || m.date > date) return;
+      const a = Number(m.amount || 0);
+      if (m.kind === "value") bal = a;
+      else if (m.kind === "deposit") bal += a;
+      else if (m.kind === "withdraw" || m.kind === "profit") bal -= a;
+    });
+    return Math.round(bal * 100) / 100;
+  }
+  function recRows() {
+    return allAccountNames().map(n => ({ key: n, label: n }))
+      .concat((INV().portfolios || []).map(p => ({ key: REC_PF + p.id, label: "📈 " + p.name, pid: p.id })));
+  }
+  function recBook(key, date) { return key.startsWith(REC_PF) ? portfolioBookAt(key.slice(REC_PF.length), date) : bookBalanceAt(key, date); }
+  // Check that every portfolio move flagged "بالكشف" has its transfer line in the ledger (same amount, same portfolio)
+  function renderRecInvestNote() {
+    const el = document.getElementById("recInvestNote");
+    if (!el) return;
+    const pf = INV().portfolios || [];
+    if (!pf.length) { el.innerHTML = ""; return; }
+    const led = {};
+    PORTAL_YEARS.forEach(y => { const src = portalYearSource(y); const tx = (src && src.txData) || {};
+      Object.keys(tx).forEach(m => (tx[m] || []).forEach(t => { if (!t.invest) return; const o = led[t.invest] = led[t.invest] || { out: 0, back: 0 }; o.out += Number(t.exp || 0); o.back += Number(t.rev || 0); })); });
+    const lines = pf.map(p => {
+      const mv = { out: 0, back: 0 };
+      (p.moves || []).forEach(m => { if (!m.ledger) return; if (m.kind === "deposit") mv.out += Number(m.amount || 0); else if (m.kind === "withdraw" || m.kind === "profit") mv.back += Number(m.amount || 0); });
+      const l = led[p.id] || { out: 0, back: 0 };
+      const ok = Math.abs(l.out - mv.out) < 0.01 && Math.abs(l.back - mv.back) < 0.01;
+      return `<div>${ok ? "✅" : "⚠️"} <b>${escHtml(p.name)}</b>: المحوَّل إليها من ${escHtml(p.source || "الحساب")} <b>${money(l.out)}</b>${l.back ? ` — المُعاد للحساب <b>${money(l.back)}</b>` : ""}${ok ? " — مسجّل في كشف الحساب ومخصوم من رصيده الدفتري" : ` — <span style="color:#B42318;">لا يطابق حركات المحفظة (${money(mv.out)}${mv.back ? " / " + money(mv.back) : ""})</span>`}</div>`;
+    });
+    el.innerHTML = `<div style="font-weight:800; margin-bottom:4px;">تحويلات محافظ الاستثمار ضمن المطابقة</div>` + lines.join("");
+  }
   function renderBankRec() {
     const body = document.getElementById("recBody");
     if (!body || !isAdmin) return;
     const today = new Date().toISOString().slice(0, 10);
     const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest("#recBody");
     if (focused) return; // don't redraw while the admin is typing
-    body.innerHTML = allAccountNames().map((n, i) => {
+    renderRecInvestNote();
+    body.innerHTML = recRows().map((row, i) => { const n = row.key;
       const r = bankRec[n] || {};
       return `<tr data-acc="${escHtml(n)}">
-        <td style="font-weight:800;">${escHtml(n)}</td>
+        <td style="font-weight:800;">${escHtml(row.label)}</td>
         <td><input class="rec-input" data-f="balance" inputmode="decimal" oninput="recRowUpdate(${i})" placeholder="0.00" type="text" value="${r.balance != null ? r.balance : ""}"/></td>
         <td><input class="rec-input" data-f="date" onchange="recRowUpdate(${i})" type="date" value="${r.date || today}"/></td>
         <td class="rec-book">—</td><td class="rec-diff">—</td><td class="rec-state">—</td></tr>`;
     }).join("");
-    allAccountNames().forEach((_, i) => recRowUpdate(i));
+    recRows().forEach((_, i) => recRowUpdate(i));
   }
   function recRowUpdate(i) {
     const tr = document.querySelectorAll("#recBody tr")[i];
@@ -5157,7 +5197,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const acc = tr.dataset.acc;
     const raw = tr.querySelector('[data-f="balance"]').value.replace(/[,\s]/g, "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
     const date = tr.querySelector('[data-f="date"]').value;
-    const book = date ? bookBalanceAt(acc, date) : null;
+    const book = date ? recBook(acc, date) : null;
     tr.querySelector(".rec-book").textContent = book == null ? "—" : money(book);
     if (raw === "" || isNaN(Number(raw)) || book == null) { tr.querySelector(".rec-diff").textContent = "—"; tr.querySelector(".rec-state").textContent = "أدخل رصيد الكشف"; tr.querySelector(".rec-state").className = "rec-state"; return; }
     const diff = Math.round((Number(raw) - book) * 100) / 100;
@@ -5173,7 +5213,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       const raw = tr.querySelector('[data-f="balance"]').value.replace(/[,\s]/g, "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
       const date = tr.querySelector('[data-f="date"]').value;
       if (raw === "" || isNaN(Number(raw)) || !date) return;
-      next[tr.dataset.acc] = { balance: Number(raw), date, book: bookBalanceAt(tr.dataset.acc, date), savedAt: new Date().toISOString() };
+      next[tr.dataset.acc] = { balance: Number(raw), date, book: recBook(tr.dataset.acc, date), savedAt: new Date().toISOString() };
     });
     bankRec = next;
     portalDirty.add("bankrec"); clearTimeout(portalFlushTimer); portalFlushTimer = setTimeout(portalFlush, 200);
@@ -6471,6 +6511,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   }
   function invSave() {
     if (!invCtx || !isAdmin) return;
+    if (!investData && ledgerHas(t => t.invest)) { alert("لم تُحمَّل بيانات المحافظ من الخادم بعد. حدّث الصفحة ثم أعد المحاولة."); return; }
     const msg = document.getElementById("invMsg");
     const data = portalClone(INV());
     const k = invCtx.kind;
@@ -6556,18 +6597,24 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   let eventsData = null, evEditId = null;
   function EVD() { return eventsData && Array.isArray(eventsData.list) && eventsData.list.length ? eventsData : EV_DEFAULT(); }
   function EVC() { const d = EVD(); return d.list.find(e => e.id === d.current) || d.list[0]; }
+  function ledgerHas(pred) { return Object.keys(txData || {}).some(m => (txData[m] || []).some(pred)); }
   function evSave(mutator) {
+    // حماية: لا نعدّل الفعالية إن لم تُحمَّل بياناتها من الخادم بعد بينما توجد حركات مرتبطة بها في الكشوفات
+    if (!eventsData && ledgerHas(t => t.evEvent)) { alert("لم تُحمَّل بيانات الفعالية من الخادم بعد. حدّث الصفحة ثم أعد المحاولة."); return; }
     const d = portalClone(EVD());
     const ev = d.list.find(e => e.id === d.current) || d.list[0];
+    const before = new Set((ev.entries || []).map(x => x.id));
     mutator(ev, d);
+    const after = new Set((ev.entries || []).map(x => x.id));
+    const removed = new Set([...before].filter(id => !after.has(id)));
     eventsData = d;
     portalDirty.add("events"); clearTimeout(portalFlushTimer); portalFlushTimer = setTimeout(portalFlush, 400);
-    evSyncLedger(ev);
+    evSyncLedger(ev, removed);
     renderEvents();
   }
   // Every paid amount is a revenue line in the ledger (contributions account), one line per girl, kept in sync.
   const EV_ACCOUNT = "المساهمات و الدعم";
-  function evSyncLedger(ev) {
+  function evSyncLedger(ev, removed) {
     if (!isAdmin || !txData || String(ev.year) !== String(activeYear)) return 0;
     const linked = {};
     Object.keys(txData).forEach(m => (txData[m] || []).forEach((t, i) => { if (t.evId && t.evEvent === ev.id) linked[t.evId] = { m, t }; }));
@@ -6587,7 +6634,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       } else if (cur) { txData[cur.m] = txData[cur.m].filter(x => x !== cur.t); changed++; }
       delete linked[en.id];
     });
-    Object.values(linked).forEach(({ m, t }) => { txData[m] = txData[m].filter(x => x !== t); changed++; });   // deleted girls
+    // احذف فقط حركات من حُذف تسجيلهن صراحةً — لا نحذف أي حركة لمجرد أنها غير موجودة في البيانات المحمّلة
+    Object.entries(linked).forEach(([id, { m, t }]) => { if (removed && removed.has(id)) { txData[m] = txData[m].filter(x => x !== t); changed++; } });
     if (changed) saveTxAndFin();
     return changed;
   }
