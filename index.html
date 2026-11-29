@@ -6338,7 +6338,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => { try { r.update(); } catch (e) {} }).catch(() => {});
       // when a new version takes over, reload once so the newest page is shown
-      let reloaded = false;
+      let reloaded = !navigator.serviceWorker.controller; // first install: no reload needed
       navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded && !document.querySelector("input:focus")) { reloaded = true; location.reload(); } });
     });
   }
