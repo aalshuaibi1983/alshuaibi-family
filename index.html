@@ -1774,7 +1774,7 @@
 <span style="font-weight:900;">🖨️ الطباعة:</span>
 <select class="rec-input" id="evPrintKind">
 <option value="full">الكشف المالي الكامل</option>
-<option value="branches">كشف حسب الفروع (كل فرع في صفحة)</option>
+<option value="branches">قائمة الأسماء حسب الفروع مع ملخص الفروع</option>
 <option value="due">المتبقي عليهم مبالغ فقط</option>
 <option value="attend">كشف الحضور والتسليم (بدون مبالغ)</option>
 <option value="summary">الملخص المالي حسب الفروع</option>
@@ -6936,7 +6936,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const ev = EVC(), kind = document.getElementById("evPrintKind").value, br = document.getElementById("evPrintBranch").value;
     let list = ev.entries.map(en => Object.assign({ en }, evCalc(en, ev))).filter(x => !br || evFamily(x.en) === br);
     if (kind === "due") list = list.filter(x => x.diff > 0);
-    list.sort((a, b) => evFamily(a.en).localeCompare(evFamily(b.en), "ar") || a.en.name.localeCompare(b.en.name, "ar"));
+    // فروع الأسرة أولاً ثم العائلات من خارج الأسرة
+    list.sort((a, b) => ((a.en.branch === EV_OTHER) - (b.en.branch === EV_OTHER)) || evFamily(a.en).localeCompare(evFamily(b.en), "ar") || a.en.name.localeCompare(b.en.name, "ar"));
     let prefs = {}; try { prefs = JSON.parse(localStorage.getItem("shuaibi_official_report_prefs") || "{}"); } catch (e) {}
     const entity = prefs.ofEntity || "المجلس الإداري لأسرة الشعيبي بالأحساء";
     const KT = { full: "الكشف المالي للمشاركات", branches: "كشف المشاركات حسب الفروع", due: "كشف المبالغ المتبقية", attend: "كشف الحضور والتسليم", summary: "الملخص المالي" };
@@ -6955,15 +6956,21 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
         ${Object.keys(g).map(k => `<tr><td>${hEsc(k)}</td><td class="c">${g[k].length}</td><td class="c">${g[k].filter(x => x.en.cat === "contrib").length}</td><td class="c">${g[k].filter(x => x.en.cat !== "contrib").length}</td><td class="c">${g[k].filter(x => x.en.maid).length}</td><td class="n">${n(sumOf(g[k], "due"))}</td><td class="n">${n(sumOf(g[k], "paid"))}</td><td class="n">${n(sumOf(g[k], "rem"))}</td></tr>`).join("")}
         <tr class="tot"><td>الإجمالي</td><td class="c">${arr.length}</td><td class="c">${arr.filter(x => x.en.cat === "contrib").length}</td><td class="c">${arr.filter(x => x.en.cat !== "contrib").length}</td><td class="c">${arr.filter(x => x.en.maid).length}</td><td class="n">${n(sumOf(arr, "due"))}</td><td class="n">${n(sumOf(arr, "paid"))}</td><td class="n">${n(sumOf(arr, "rem"))}</td></tr></tbody></table>`;
     };
-    if (kind === "branches" || (kind === "attend" && !br)) {
+    if (kind !== "summary") {
+      // كل فرع/عائلة كتلة واحدة متصلة: تتتابع الكتل دون صفحة مستقلة لكل فرع، ولا تنقسم الكتلة على صفحتين
       const g = {}; list.forEach(x => { const k = evFamily(x.en); (g[k] = g[k] || []).push(x); });
-      body = Object.keys(g).map((k, i) => `<div class="fr-section${i ? " fr-break" : ""}"><div class="fr-head"><h3>${hEsc(k)}</h3><span class="fr-no">${g[k].length} طفلة</span></div>${kind === "attend" ? attendTable(g[k]) : finTable(g[k])}</div>`).join("");
-    } else if (kind === "attend") body = `<div class="fr-section">${attendTable(list)}</div>`;
-    else if (kind === "summary") body = `<div class="fr-section"><div class="fr-head"><h3>الملخص المالي حسب الفروع</h3></div>${summary(list)}</div>
+      const keys = Object.keys(g);
+      body = keys.length ? keys.map(k => `<div class="ev-grp"><div class="ev-grp-h"><b>${hEsc(k)}</b><span>${g[k].length === 2 ? "طفلتان" : g[k].length + " " + (g[k].length >= 3 && g[k].length <= 10 ? "طفلات" : "طفلة")}</span></div>${kind === "attend" ? attendTable(g[k]) : finTable(g[k])}</div>`).join("")
+        + (kind === "branches" && keys.length > 1 ? `<div class="ev-grp"><div class="ev-grp-h"><b>الإجمالي العام</b><span>${list.length}</span></div>${summary(list)}</div>` : "")
+        : `<div class="fr-section">${finTable([])}</div>`;
+    } else if (kind === "summary") body = `<div class="fr-section"><div class="fr-head"><h3>الملخص المالي حسب الفروع</h3></div>${summary(list)}</div>
       <div class="fr-section"><table><tbody><tr><td>رسوم بنت المساهم</td><td class="n">${n(ev.fees.contrib)}</td></tr><tr><td>رسوم بنت غير المساهم</td><td class="n">${n(ev.fees.non)}</td></tr><tr><td>رسوم العاملة</td><td class="n">${n(ev.fees.maid)}</td></tr></tbody></table></div>`;
-    else body = `<div class="fr-section">${finTable(list)}</div>`;
     const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${hEsc(ev.title)} ${ev.year}هـ — ${KT[kind]}</title><style>${OFFICIAL_CSS}
       body{margin:18px;background:#fff}.fr .fr-cover{padding:16px 18px;min-height:0;margin-bottom:14px}.fr .fr-cover img{width:70px}.fr .fr-cover h1{font-size:1.15rem;margin:6px 0 2px}.fr .fr-cover h2{font-size:1.05rem;margin:2px 0 8px}
+      .ev-grp{break-inside:avoid;page-break-inside:avoid;margin:0 0 12px}
+      .ev-grp-h{display:flex;justify-content:space-between;align-items:center;background:#2F5233;color:#fff;padding:5px 12px;border-radius:8px 8px 0 0;font-size:.92rem}
+      .ev-grp-h span{background:#F4E7B8;color:#2F5233;border-radius:999px;padding:1px 10px;font-weight:800;font-size:.8rem}
+      .ev-grp table{margin-top:0}.ev-grp thead{display:table-header-group}.ev-grp tr{break-inside:avoid}
       @page{size:A4 ${kind === "attend" ? "portrait" : "landscape"};margin:10mm}</style></head><body><div class="fr">
       <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>${hEsc(ev.title)} ${ev.year}هـ — ${KT[kind]}</h2>
       <div class="fr-meta"><div><strong>الفرع:</strong> ${br ? hEsc(br) : "جميع الفروع"} — <strong>عدد الأسماء:</strong> ${list.length}</div>
