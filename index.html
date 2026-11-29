@@ -6694,7 +6694,9 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const fee = Number(en.cat === "contrib" ? f.contrib : f.non) || 0;
     const maidFee = en.maid ? Number(f.maid) || 0 : 0;
     const due = r2(fee + maidFee), paid = r2(en.paid || 0);
-    return { fee, maidFee, due, paid, diff: r2(due - paid) };
+    const diff = r2(due - paid);
+    // rem = المتبقي على هذه الطفلة فقط، over = الزيادة المدفوعة — لا يُقاصّ أحدهما بالآخر
+    return { fee, maidFee, due, paid, diff, rem: diff > 0 ? diff : 0, over: diff < 0 ? -diff : 0 };
   }
   function evFamily(en) { return en.branch === EV_OTHER ? (en.family || "أسرة أخرى") : en.branch; }
   // Is the girl's father (her 2nd–4th name) a recorded contributor this year?
@@ -6736,7 +6738,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       stat("مع عاملة", fmtInt(all.filter(x => x.en.maid).length)) +
       stat("إجمالي المستحق", fmtNum(sum("due")), "gold") +
       stat("إجمالي المدفوع", fmtNum(sum("paid")), "green") +
-      stat("المتبقي (الفرق)", fmtNum(sum("diff")), sum("diff") > 0 ? "red" : "green");
+      stat("المتبقي (الفرق)", fmtNum(sum("rem")) + (all.some(x => x.rem) ? ` <small style="font-size:0.7em;">(${all.filter(x => x.rem).length})</small>` : ""), sum("rem") > 0 ? "red" : "green") +
+      (sum("over") ? stat("زيادة مدفوعة", fmtNum(sum("over")) + ` <small style="font-size:0.7em;">(${all.filter(x => x.over).length})</small>`, "gold") : "");
     // table
     const q = nameTokens((document.getElementById("evSearch") || {}).value || "");
     const fbv = (filt || {}).value || "", st = (document.getElementById("evFilterStatus") || {}).value || "";
@@ -6763,7 +6766,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       </tr>`;
     }).join("") : `<tr><td colspan="10" style="text-align:center; color:var(--muted);">${all.length ? "لا توجد نتائج بهذه التصفية" : "لم تُسجَّل أي طفلة بعد — ابدأ من النموذج أعلاه"}</td></tr>`;
     const rs = k => r2(rows.reduce((s, x) => s + x[k], 0));
-    document.getElementById("evFoot").innerHTML = `<tr><td colspan="6" class="m-desc">الإجمالي (${rows.length})</td><td data-label="المستحق">${fmtNum(rs("due"))}</td><td data-label="المدفوع">${fmtNum(rs("paid"))}</td><td data-label="الفرق">${fmtNum(rs("diff"))}</td><td class="m-hide"></td></tr>`;
+    document.getElementById("evFoot").innerHTML = `<tr><td colspan="6" class="m-desc">الإجمالي (${rows.length})</td><td data-label="المستحق">${fmtNum(rs("due"))}</td><td data-label="المدفوع">${fmtNum(rs("paid"))}</td><td data-label="الفرق">${fmtNum(rs("rem"))}${rs("over") ? ` <small style="color:var(--muted);">(+ زيادة ${fmtNum(rs("over"))})</small>` : ""}</td><td class="m-hide"></td></tr>`;
     evFormPreview();
   }
 
@@ -6882,8 +6885,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const n = v => fmtNum(v);
     const sumOf = (arr, k) => r2(arr.reduce((s, x) => s + x[k], 0));
     const finTable = arr => `<table><thead><tr><th>م</th><th>اسم الطفلة</th><th>الفرع / الأسرة</th><th>اسم الوالدة</th><th>الاستحقاق</th><th>العاملة</th><th>المستحق</th><th>المدفوع</th><th>الفرق</th></tr></thead><tbody>
-      ${arr.map((x, i) => `<tr><td class="c">${i + 1}</td><td>${hEsc(x.en.name)}</td><td>${hEsc(evFamily(x.en))}</td><td>${hEsc(x.en.mother || "—")}</td><td class="c">${x.en.cat === "contrib" ? "بنت مساهم" : "بنت غير مساهم"} (${n(x.fee)})</td><td class="c">${x.en.maid ? "نعم (" + n(x.maidFee) + ")" : "لا"}</td><td class="n">${n(x.due)}</td><td class="n">${n(x.paid)}</td><td class="n">${x.diff ? n(x.diff) : "✓"}</td></tr>`).join("") || '<tr><td colspan="9" class="c">لا توجد أسماء</td></tr>'}
-      <tr class="tot"><td colspan="6">الإجمالي (${arr.length})</td><td class="n">${n(sumOf(arr, "due"))}</td><td class="n">${n(sumOf(arr, "paid"))}</td><td class="n">${n(sumOf(arr, "diff"))}</td></tr></tbody></table>`;
+      ${arr.map((x, i) => `<tr><td class="c">${i + 1}</td><td>${hEsc(x.en.name)}</td><td>${hEsc(evFamily(x.en))}</td><td>${hEsc(x.en.mother || "—")}</td><td class="c">${x.en.cat === "contrib" ? "بنت مساهم" : "بنت غير مساهم"} (${n(x.fee)})</td><td class="c">${x.en.maid ? "نعم (" + n(x.maidFee) + ")" : "لا"}</td><td class="n">${n(x.due)}</td><td class="n">${n(x.paid)}</td><td class="n">${x.diff > 0 ? n(x.diff) : x.diff < 0 ? "زيادة " + n(-x.diff) : "✓"}</td></tr>`).join("") || '<tr><td colspan="9" class="c">لا توجد أسماء</td></tr>'}
+      <tr class="tot"><td colspan="6">الإجمالي (${arr.length})</td><td class="n">${n(sumOf(arr, "due"))}</td><td class="n">${n(sumOf(arr, "paid"))}</td><td class="n">${n(sumOf(arr, "rem"))}${sumOf(arr, "over") ? `<br><small>زيادة ${n(sumOf(arr, "over"))}</small>` : ""}</td></tr></tbody></table>`;
     const attendTable = arr => `<table><thead><tr><th style="width:36px;">م</th><th>اسم الطفلة</th><th>الفرع / الأسرة</th><th>العاملة</th><th style="width:70px;">حضور ✓</th><th style="width:150px;">ملاحظات / توقيع</th></tr></thead><tbody>
       ${arr.map((x, i) => `<tr><td class="c">${i + 1}</td><td>${hEsc(x.en.name)}</td><td>${hEsc(evFamily(x.en))}</td><td class="c">${x.en.maid ? "نعم" : "—"}</td><td></td><td></td></tr>`).join("")}</tbody></table>`;
     let body = "";
@@ -6891,8 +6894,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       const g = {};
       arr.forEach(x => { const k = evFamily(x.en); g[k] = g[k] || []; g[k].push(x); });
       return `<table><thead><tr><th>الفرع / الأسرة</th><th>العدد</th><th>بنات المساهمين</th><th>غير المساهمين</th><th>العاملات</th><th>المستحق</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>
-        ${Object.keys(g).map(k => `<tr><td>${hEsc(k)}</td><td class="c">${g[k].length}</td><td class="c">${g[k].filter(x => x.en.cat === "contrib").length}</td><td class="c">${g[k].filter(x => x.en.cat !== "contrib").length}</td><td class="c">${g[k].filter(x => x.en.maid).length}</td><td class="n">${n(sumOf(g[k], "due"))}</td><td class="n">${n(sumOf(g[k], "paid"))}</td><td class="n">${n(sumOf(g[k], "diff"))}</td></tr>`).join("")}
-        <tr class="tot"><td>الإجمالي</td><td class="c">${arr.length}</td><td class="c">${arr.filter(x => x.en.cat === "contrib").length}</td><td class="c">${arr.filter(x => x.en.cat !== "contrib").length}</td><td class="c">${arr.filter(x => x.en.maid).length}</td><td class="n">${n(sumOf(arr, "due"))}</td><td class="n">${n(sumOf(arr, "paid"))}</td><td class="n">${n(sumOf(arr, "diff"))}</td></tr></tbody></table>`;
+        ${Object.keys(g).map(k => `<tr><td>${hEsc(k)}</td><td class="c">${g[k].length}</td><td class="c">${g[k].filter(x => x.en.cat === "contrib").length}</td><td class="c">${g[k].filter(x => x.en.cat !== "contrib").length}</td><td class="c">${g[k].filter(x => x.en.maid).length}</td><td class="n">${n(sumOf(g[k], "due"))}</td><td class="n">${n(sumOf(g[k], "paid"))}</td><td class="n">${n(sumOf(g[k], "rem"))}</td></tr>`).join("")}
+        <tr class="tot"><td>الإجمالي</td><td class="c">${arr.length}</td><td class="c">${arr.filter(x => x.en.cat === "contrib").length}</td><td class="c">${arr.filter(x => x.en.cat !== "contrib").length}</td><td class="c">${arr.filter(x => x.en.maid).length}</td><td class="n">${n(sumOf(arr, "due"))}</td><td class="n">${n(sumOf(arr, "paid"))}</td><td class="n">${n(sumOf(arr, "rem"))}</td></tr></tbody></table>`;
     };
     if (kind === "branches" || (kind === "attend" && !br)) {
       const g = {}; list.forEach(x => { const k = evFamily(x.en); (g[k] = g[k] || []).push(x); });
