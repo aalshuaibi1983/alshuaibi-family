@@ -1522,6 +1522,7 @@
 <!-- VIEW 2: CONTRIBUTORS DASHBOARD -->
 <div id="contributorsView" style="display: none;">
 <div class="page-updated">🕒 آخر تحديث لهذه الصفحة: <strong id="puContrib"></strong></div>
+<div class="page-updated" style="font-size:0.75rem; opacity:0.7;">إصدار البوابة: <span class="app-ver"></span></div>
 <div class="mystatus-card">
 <h3 style="color:var(--primary-dark); margin:0 0 6px; font-size:1.02rem;">🔎 حالة مساهمتي</h3>
 <p style="font-size:0.85rem; color:var(--muted); margin:0 0 10px;">اكتب اسمك الثلاثي أو الرباعي (مثال: محمد عبدالله إبراهيم) لمعرفة هل سُجّلت مساهمتك في كل سنة.</p>
@@ -2972,7 +2973,7 @@
         const matchB = branch === "all" || (w.branch && (w.branch.includes(branch) || branch.includes(w.branch)));
         const matchQ = !q || w.name.toLowerCase().includes(q) || (w.branch && w.branch.toLowerCase().includes(q));
         return matchB && matchQ;
-      }).sort((x, y) => String(x.name).localeCompare(String(y.name), "ar"));
+      }).sort((x, y) => arCmp(x.name, y.name));
       if (wFiltered.length > 0) {
         html += `<div class="branch-card">
           <div class="branch-card-head">
@@ -3126,7 +3127,7 @@
       bodyHtml += buildMenSection(filteredMen);
     }
     if (genderScope === "WOMEN" || genderScope === "BOTH") {
-      const filteredWomen = (contribData.womenList || []).filter(w => matchesBranch(w.branch, branchScope)).sort((x, y) => String(x.name).localeCompare(String(y.name), "ar"));
+      const filteredWomen = (contribData.womenList || []).filter(w => matchesBranch(w.branch, branchScope)).sort((x, y) => arCmp(x.name, y.name));
       const suffix = branchScope === "ALL" ? "— جميع الفروع" : `— فرع ${branchScope}`;
       bodyHtml += buildWomenSection(filteredWomen, suffix);
     }
@@ -5339,6 +5340,11 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   function tokensStartWith(full, part) { if (part.length > full.length) return false; for (let i = 0; i < part.length; i++) if (full[i] !== part[i]) return false; return true; }
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
+  // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
+  const APP_VERSION = "1 ديسمبر — 2";
+  document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".app-ver").forEach(e => e.textContent = APP_VERSION));
+  function arNorm(t) { return String(t || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/\s+/g, " ").trim(); }
+  function arCmp(a, b) { return arNorm(a).localeCompare(arNorm(b), "ar") || String(a).localeCompare(String(b), "ar"); }
   function yearContributors(year) {
     const src = portalYearSource(year);
     const c = src && src.contribData;
