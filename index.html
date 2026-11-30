@@ -5341,10 +5341,21 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "1 ديسمبر — 2";
+  const APP_VERSION = "1 ديسمبر — 3";
   document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".app-ver").forEach(e => e.textContent = APP_VERSION));
-  function arNorm(t) { return String(t || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/\s+/g, " ").trim(); }
-  function arCmp(a, b) { return arNorm(a).localeCompare(arNorm(b), "ar") || String(a).localeCompare(String(b), "ar"); }
+  // الترتيب الأبجدي العربي كما في ملف الأسرة: ا ثم إ ثم أ ثم آ ثم بقية الحروف (ة = ه، ى = ي)
+  const AR_ORDER = "اإأآءبتثجحخدذرزسشصضطظعغفقكلمنهوي";
+  function arNorm(t) { return String(t || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/ٱ/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/\s+/g, " ").trim(); }
+  function arCmp(a, b) {
+    const x = arNorm(a), y = arNorm(b);
+    for (let i = 0; i < Math.min(x.length, y.length); i++) {
+      if (x[i] === y[i]) continue;
+      const rx = x[i] === " " ? -1 : AR_ORDER.indexOf(x[i]), ry = y[i] === " " ? -1 : AR_ORDER.indexOf(y[i]);
+      if (rx !== ry) return (rx < -1 ? 999 : rx) - (ry < -1 ? 999 : ry) || x[i].localeCompare(y[i]);
+      return x[i].localeCompare(y[i]);
+    }
+    return x.length - y.length;
+  }
   function yearContributors(year) {
     const src = portalYearSource(year);
     const c = src && src.contribData;
