@@ -1966,11 +1966,27 @@
       if (portalLastJson[n] !== json) parts[n] = JSON.parse(json);
     });
     if (!Object.keys(parts).length) { portalFlushing = false; return; }
+    // حماية من الكتابة فوق تعديلات جهاز آخر: نقارن نسخة الخادم الحالية بالنسخة التي بُني عليها التعديل
+    let serverLog = null;
+    try {
+      const fresh = await portalRead(portalAdminPin);
+      if (fresh && fresh.data) {
+        serverLog = Array.isArray(fresh.data.changelog) ? fresh.data.changelog : null;
+        const conflicts = Object.keys(parts).filter(n => n !== "changelog" && fresh.data[n] !== undefined && portalLastJson[n] !== undefined && JSON.stringify(fresh.data[n]) !== portalLastJson[n]);
+        if (conflicts.length) {
+          conflicts.forEach(n => delete parts[n]);
+          portalApply(fresh.data);
+          const labels = conflicts.map(n => (typeof PART_LABEL !== "undefined" && PART_LABEL[n.split("_")[0]]) || n).join("، ");
+          alert(`تم تعديل (${labels}) من جهاز أو نافذة أخرى قبل حفظ تعديلك الأخير، فلم يُحفظ حتى لا تضيع تعديلات الجهاز الآخر.\nتم تحديث الصفحة بأحدث البيانات — أعد تنفيذ تعديلك الأخير.`);
+          if (!Object.keys(parts).filter(n => n !== "changelog").length) { portalFlushing = false; setSyncBadge("warn", "⚠️ لم يُحفظ آخر تعديل — أعد تنفيذه على أحدث البيانات"); return; }
+        }
+      }
+    } catch (e) { console.warn("pre-write check failed", e); }
     let newLog = null;
     try {
       const lines = [];
       Object.keys(parts).forEach(n => { if (n !== "changelog") lines.push(...describeChange(n, portalLastJson[n], parts[n])); });
-      if (lines.length) { newLog = lines.concat(changeLog || []).slice(0, 500); parts.changelog = newLog; }
+      if (lines.length) { newLog = lines.concat(serverLog || changeLog || []).slice(0, 500); parts.changelog = newLog; }
     } catch (e) { console.warn("change log failed", e); }
     setSyncBadge("busy", "⏳ جاري نشر التحديث للأعضاء...");
     try {
@@ -2956,7 +2972,7 @@
         const matchB = branch === "all" || (w.branch && (w.branch.includes(branch) || branch.includes(w.branch)));
         const matchQ = !q || w.name.toLowerCase().includes(q) || (w.branch && w.branch.toLowerCase().includes(q));
         return matchB && matchQ;
-      });
+      }).sort((x, y) => String(x.name).localeCompare(String(y.name), "ar"));
       if (wFiltered.length > 0) {
         html += `<div class="branch-card">
           <div class="branch-card-head">
@@ -3110,7 +3126,7 @@
       bodyHtml += buildMenSection(filteredMen);
     }
     if (genderScope === "WOMEN" || genderScope === "BOTH") {
-      const filteredWomen = (contribData.womenList || []).filter(w => matchesBranch(w.branch, branchScope));
+      const filteredWomen = (contribData.womenList || []).filter(w => matchesBranch(w.branch, branchScope)).sort((x, y) => String(x.name).localeCompare(String(y.name), "ar"));
       const suffix = branchScope === "ALL" ? "— جميع الفروع" : `— فرع ${branchScope}`;
       bodyHtml += buildWomenSection(filteredWomen, suffix);
     }
@@ -5378,9 +5394,14 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     ((nonContrib && nonContrib.people) || []).forEach(p => Object.keys(p.years || {}).forEach(y => ys.add(y)));
     return [...ys].sort((a, b) => Number(b) - Number(a));
   }
+  // تطابق دقيق: أول 6 أسماء (لا يكفي الاسم الرباعي لأن أسماء متشابهة توجد في فروع مختلفة)
+  function ncInContribStrict(p, year) {
+    return ncContribKeys(year).has(ncKey(p.name));
+  }
+  function ncKey(n) { return nameKey(n, 6) || nameTokens(n).join(" "); }
   function ncContribKeys(year) {
     const keys = new Set();
-    yearContributors(year).forEach(p => { const k4 = nameKey(p.name, 4); if (k4) keys.add(k4); });
+    yearContributors(year).forEach(p => keys.add(ncKey(p.name)));
     return keys;
   }
   // معسر و مؤقت ملزمون بالمساهمة ويُحسبون ضمن غير المساهمين
@@ -5395,7 +5416,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const q = nameTokens((document.getElementById("ncSearch") || {}).value || "");
     const people = (nonContrib && nonContrib.people) || [];
     const matched = ncContribKeys(year);
-    return people.map((p, i) => ({ p, i, st: (p.years || {})[year], exempt: ncStatusOf(p) !== "غير معفي", obliged: ncObliged(p), inContrib: matched.has(nameKey(p.name, 4)) }))
+    return people.map((p, i) => ({ p, i, st: (p.years || {})[year], exempt: ncStatusOf(p) !== "غير معفي", obliged: ncObliged(p), inContrib: matched.has(ncKey(p.name)) }))
       .filter(r => r.st !== undefined)
       .filter(r => !branch || r.p.branch === branch)
       .filter(r => stF === "__ex" ? !r.obliged : (r.obliged && (!stF || ncStatusOf(r.p) === stF)))
@@ -5422,7 +5443,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const all = people.filter(p => (p.years || {})[y] !== undefined && ncObliged(p));
     const unpaid = all.filter(p => p.years[y] === true).length, paid = all.filter(p => p.years[y] === false).length;
     const matched = ncContribKeys(y);
-    const likely = people.filter(p => (p.years || {})[y] === true && matched.has(nameKey(p.name, 4))).length;
+    const likely = people.filter(p => (p.years || {})[y] === true && matched.has(ncKey(p.name))).length;
     const byStatus = ["غير معفي", "معسر", "مؤقت"].map(k => [k, all.filter(p => p.years[y] === true && ncStatusOf(p) === k).length]).filter(x => x[1]);
     document.getElementById("ncStats").innerHTML = `<span class="nc-chip nc-unpaid">غير مساهم: ${unpaid}</span>` + byStatus.map(([k, n]) => `<span class="nc-chip nc-exempt">${k}: ${n}</span>`).join("") + `<span class="nc-chip nc-paid">سدّد بعد التذكير: ${paid}</span>` +
       (likely ? `<span class="nc-chip nc-match">مسجّل ضمن المساهمين ويحتاج تأكيد: ${likely}</span>` : "") + `<span class="nc-chip nc-exempt">المعروض: ${rows.length}</span>`;
@@ -5477,7 +5498,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   function ncSetPaid(i, y, paid) {
     const p = nonContrib.people[i];
     if (!p) return;
-    if (paid && y === activeYear && !ncContribKeys(y).has(nameKey(p.name, 4))) { ncOpenPay(i, y); return; }
+    if (paid && y === activeYear && !ncInContribStrict(p, y)) { ncOpenPay(i, y); return; }
     ncApplyPaid(i, y, paid);
   }
   function ncApplyPaid(i, y, paid) {
