@@ -5183,10 +5183,17 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     });
     el.innerHTML = `<div style="font-weight:800; margin-bottom:4px;">تحويلات محافظ الاستثمار ضمن المطابقة</div>` + lines.join("");
   }
+  function recToday() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+  // عند كتابة رصيد جديد يُضبط تاريخ الكشف تلقائياً على اليوم (إلا إذا غيّره المدير بنفسه)
+  function recBalTyped(i) {
+    const tr = document.querySelectorAll("#recBody tr")[i];
+    if (tr) { const d = tr.querySelector('[data-f="date"]'); if (d && !d.dataset.touched) d.value = recToday(); }
+    recRowUpdate(i);
+  }
   function renderBankRec() {
     const body = document.getElementById("recBody");
     if (!body || !isAdmin) return;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = recToday();
     const focused = document.activeElement && document.activeElement.closest && document.activeElement.closest("#recBody");
     if (focused) return; // don't redraw while the admin is typing
     renderRecInvestNote();
@@ -5194,8 +5201,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       const r = bankRec[n] || {};
       return `<tr data-acc="${escHtml(n)}">
         <td style="font-weight:800;">${escHtml(row.label)}</td>
-        <td><input class="rec-input" data-f="balance" inputmode="decimal" oninput="recRowUpdate(${i})" placeholder="0.00" type="text" value="${r.balance != null ? r.balance : ""}"/></td>
-        <td><input class="rec-input" data-f="date" onchange="recRowUpdate(${i})" type="date" value="${r.date || today}"/></td>
+        <td><input class="rec-input" data-f="balance" inputmode="decimal" oninput="recBalTyped(${i})" placeholder="0.00" type="text" value="${r.balance != null ? r.balance : ""}"/></td>
+        <td><input class="rec-input" data-f="date" onchange="this.dataset.touched=1; recRowUpdate(${i})" type="date" value="${r.date || today}"/></td>
         <td class="rec-book">—</td><td class="rec-diff">—</td><td class="rec-state">—</td></tr>`;
     }).join("");
     recRows().forEach((_, i) => recRowUpdate(i));
@@ -5213,7 +5220,20 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     tr.querySelector(".rec-diff").textContent = (diff > 0 ? "+" : "") + money(diff);
     const st = tr.querySelector(".rec-state");
     if (Math.abs(diff) < 0.01) { st.textContent = "✅ مطابق"; st.className = "rec-state rec-ok"; }
-    else { st.textContent = diff > 0 ? "⚠️ البنك أعلى — حركة إيداع غير مسجّلة؟" : "⚠️ البنك أقل — حركة صرف غير مسجّلة؟"; st.className = "rec-state rec-bad"; }
+    else {
+      // هل الفرق سببه حركات مسجلة بعد تاريخ الكشف؟ (تاريخ الكشف قديم)
+      const later = Math.round((recBook(acc, "9999-12-31") - book) * 100) / 100;
+      if (later && Math.abs(Number(raw) - (book + later)) < 0.01) {
+        st.innerHTML = `⚠️ الرصيد يطابق حتى اليوم — تاريخ الكشف قديم <button type="button" class="btn-action btn-outline" style="padding:2px 8px; font-size:0.75rem;" onclick="recFixDate(${i})">اجعله ${recToday()}</button>`;
+      } else st.textContent = diff > 0 ? "⚠️ البنك أعلى — حركة إيداع غير مسجّلة؟" : "⚠️ البنك أقل — حركة صرف غير مسجّلة؟";
+      st.className = "rec-state rec-bad";
+    }
+  }
+  function recFixDate(i) {
+    const tr = document.querySelectorAll("#recBody tr")[i];
+    if (!tr) return;
+    const d = tr.querySelector('[data-f="date"]'); d.value = recToday(); d.dataset.touched = 1;
+    recRowUpdate(i);
   }
   function saveBankRec() {
     if (!isAdmin) return;
