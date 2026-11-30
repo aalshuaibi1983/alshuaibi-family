@@ -2916,11 +2916,11 @@
     let html = "";
 
     if (gender === "all" || gender === "men") {
-      (contribData.menBranches || []).forEach(b => {
+      (contribData.menBranches || []).forEach((b, bi) => {
         if (branch !== "all" && !b.name.includes(branch) && !branch.includes(b.name)) return;
         let subHtml = "";
         let matchCount = 0;
-        (b.subFamilies || []).forEach(sf => {
+        (b.subFamilies || []).forEach((sf, si) => {
           const filtered = (sf.members || []).filter(m => !q || m.toLowerCase().includes(q));
           if (filtered.length > 0 || !q) {
             matchCount += filtered.length;
@@ -2930,7 +2930,7 @@
                 <span>المساهمون: ${filtered.length} من ${sf.obligated}</span>
               </div>
               <div class="members-grid">
-                ${filtered.map((m, i) => `<div class="member-item" style="justify-content:space-between;"><div style="display:flex;align-items:center;gap:8px;"><span class="member-num">${i + 1}</span><span>${m}</span></div>${isAdmin ? `<button type="button" onclick="deleteContributorItem('men', '${b.name.replace(/'/g, "\'")}', '${sf.title.replace(/'/g, "\'")}', '${m.replace(/'/g, "\'")}')" style="background:none;border:none;color:var(--exp-red);cursor:pointer;font-size:0.8rem;" title="حذف">🗑️</button>` : ''}</div>`).join("")}
+                ${filtered.map((m, i) => `<div class="member-item" style="justify-content:space-between;"><div style="display:flex;align-items:center;gap:8px;"><span class="member-num">${i + 1}</span><span>${m}</span></div>${isAdmin ? `<span style="white-space:nowrap;"><button type="button" onclick="ceOpen('men', ${bi}, ${si}, ${sf.members.indexOf(m)})" style="background:none;border:none;cursor:pointer;font-size:0.8rem;" title="تعديل">✏️</button><button type="button" onclick="deleteContributorItem('men', '${b.name.replace(/'/g, "\'")}', '${sf.title.replace(/'/g, "\'")}', '${m.replace(/'/g, "\'")}')" style="background:none;border:none;color:var(--exp-red);cursor:pointer;font-size:0.8rem;" title="حذف">🗑️</button></span>` : ''}</div>`).join("")}
               </div>
             </div>`;
           }
@@ -2973,7 +2973,7 @@
                   <td style="width:50px;">${idx + 1}</td>
                   <td class="text-right" style="font-weight:700;">${w.name}</td>
                   <td>${w.branch || "—"}</td>
-                  ${isAdmin ? `<td style="width:60px;"><button type="button" onclick="deleteContributorItem('women', '${(w.branch || "").replace(/'/g, "\'")}', ${Number(w.id || 0)}, '${w.name.replace(/'/g, "\'")}')" style="background:none;border:none;color:var(--exp-red);cursor:pointer;font-size:0.85rem;" title="حذف">🗑️</button></td>` : ''}
+                  ${isAdmin ? `<td style="width:80px; white-space:nowrap;"><button type="button" onclick="ceOpen('women', ${(contribData.womenList || []).indexOf(w)})" style="background:none;border:none;cursor:pointer;font-size:0.85rem;" title="تعديل">✏️</button><button type="button" onclick="deleteContributorItem('women', '${(w.branch || "").replace(/'/g, "\'")}', ${Number(w.id || 0)}, '${w.name.replace(/'/g, "\'")}')" style="background:none;border:none;color:var(--exp-red);cursor:pointer;font-size:0.85rem;" title="حذف">🗑️</button></td>` : ''}
                 </tr>`).join("")}
               </tbody>
             </table>
@@ -5432,7 +5432,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       const hint = r.st && r.inContrib ? ` <span class="nc-chip nc-match">مسجّل ضمن المساهمين</span>` : "";
       const act = r.st ? `<button class="btn-action btn-outline" style="padding:3px 9px; font-size:0.78rem;" onclick="ncSetPaid(${r.i}, '${y}', true)" type="button">✓ تم السداد</button>`
         : `<button class="btn-action btn-outline" style="padding:3px 9px; font-size:0.78rem;" onclick="ncSetPaid(${r.i}, '${y}', false)" type="button">↩ تراجع</button>`;
-      return `<tr><td>${n + 1}</td><td style="white-space:nowrap;">${escHtml(r.p.branch)}</td><td style="text-align:right;">${escHtml(r.p.name)}</td><td>${r.exempt ? `<span class="nc-chip nc-exempt">${escHtml(r.p.exempt)}</span>` : "—"}</td><td>${status}${hint}</td><td style="white-space:nowrap;">${act}</td></tr>`;
+      return `<tr><td>${n + 1}</td><td style="white-space:nowrap;">${escHtml(r.p.branch)}</td><td style="text-align:right;">${escHtml(r.p.name)} <button type="button" onclick="ceOpen('nc', ${r.i})" style="background:none;border:none;cursor:pointer;font-size:0.8rem;" title="تعديل الاسم والبيانات">✏️</button></td><td>${r.exempt ? `<span class="nc-chip nc-exempt">${escHtml(r.p.exempt)}</span>` : "—"}</td><td>${status}${hint}</td><td style="white-space:nowrap;">${act}</td></tr>`;
     }).join("");
   }
   function ncPrint() {
@@ -7316,6 +7316,97 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   }
 
   // Delete contributor helper in Admin mode
+  // ---- تعديل أسماء المساهمين وغير المساهمين ----
+  let ceCtx = null;
+  function recountMen() {
+    (contribData.menBranches || []).forEach(b => {
+      b.contributorsCount = (b.subFamilies || []).reduce((a, sf) => a + (sf.members || []).length, 0);
+      const bs = (contribData.branchesSummary || []).find(x => x.name === b.name || branchKey(x.name) === branchKey(b.name));
+      if (bs) { bs.contributors = b.contributorsCount; bs.nonContributors = Math.max(0, Number(bs.obligated || 0) - bs.contributors); }
+    });
+    const bsl = contribData.branchesSummary || [];
+    const ob = bsl.reduce((a, x) => a + Number(x.obligated || 0), 0), co = bsl.reduce((a, x) => a + Number(x.contributors || 0), 0);
+    contribData.menSummary = Object.assign(contribData.menSummary || {}, { obligated: ob, contributors: co, nonContributors: Math.max(0, ob - co) });
+  }
+  function ceFillSubs(pick) {
+    const b = (contribData.menBranches || []).find(x => x.name === document.getElementById("ceBranch").value);
+    const sel = document.getElementById("ceSub");
+    sel.innerHTML = ((b && b.subFamilies) || []).map(sf => `<option value="${escHtml(sf.title)}">${escHtml(sf.title)}</option>`).join("");
+    if (pick) sel.value = pick;
+  }
+  function ceOpen(kind, a, b, c) {
+    if (!isAdmin) return;
+    const set = (id, show) => { document.getElementById(id).style.display = show ? "" : "none"; };
+    const bSel = document.getElementById("ceBranch");
+    const menNames = (contribData.menBranches || []).map(x => x.name);
+    let name = "", branch = "", sub = "", status = "";
+    if (kind === "men") {
+      const bo = contribData.menBranches[a], sf = bo && bo.subFamilies[b];
+      if (!sf || c < 0) return;
+      name = sf.members[c]; branch = bo.name; sub = sf.title;
+      bSel.innerHTML = menNames.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join("");
+    } else if (kind === "women") {
+      const w = (contribData.womenList || [])[a]; if (!w) return;
+      name = w.name; branch = w.branch || "";
+      const opts = Array.from(new Set(menNames.concat((contribData.womenList || []).map(x => x.branch).filter(Boolean))));
+      bSel.innerHTML = opts.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join("");
+    } else {
+      const p = nonContrib.people[a]; if (!p) return;
+      name = p.name; branch = p.branch || ""; status = String(p.exempt || "").trim() || "غير معفي";
+      const opts = Array.from(new Set(menNames.concat(nonContrib.people.map(x => x.branch).filter(Boolean))));
+      bSel.innerHTML = opts.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join("");
+      const st = document.getElementById("ceStatus");
+      if (![...st.options].some(o => o.value === status)) st.insertAdjacentHTML("beforeend", `<option value="${escHtml(status)}">${escHtml(status)}</option>`);
+      st.value = status;
+    }
+    ceCtx = { kind, a, b, c };
+    document.getElementById("ceTitle").textContent = kind === "nc" ? "✏️ تعديل بيانات غير مساهم" : "✏️ تعديل اسم مساهم" + (kind === "women" ? "ة" : "");
+    document.getElementById("ceName").value = name;
+    if (![...bSel.options].some(o => o.value === branch)) bSel.insertAdjacentHTML("afterbegin", `<option value="${escHtml(branch)}">${escHtml(branch || "—")}</option>`);
+    bSel.value = branch;
+    set("ceSubWrap", kind === "men"); set("ceStatusWrap", kind === "nc");
+    if (kind === "men") ceFillSubs(sub);
+    document.getElementById("ceMsg").textContent = "";
+    document.getElementById("ceModal").classList.add("show");
+    setTimeout(() => document.getElementById("ceName").focus(), 50);
+  }
+  function ceClose() { document.getElementById("ceModal").classList.remove("show"); ceCtx = null; }
+  function ceSave() {
+    if (!ceCtx || !isAdmin) return;
+    const name = document.getElementById("ceName").value.replace(/\s+/g, " ").trim();
+    const branch = document.getElementById("ceBranch").value;
+    const msg = document.getElementById("ceMsg");
+    if (!name) { msg.textContent = "اكتب الاسم"; return; }
+    const { kind, a, b, c } = ceCtx;
+    if (kind === "nc") {
+      nonContrib = portalClone(nonContrib);
+      const p = nonContrib.people[a];
+      p.name = name; p.branch = branch;
+      const st = document.getElementById("ceStatus").value;
+      p.exempt = st;
+      ncSave(); renderNonContrib(); ceClose(); return;
+    }
+    if (kind === "men") {
+      const sub = document.getElementById("ceSub").value;
+      const ob = contribData.menBranches[a], osf = ob.subFamilies[b];
+      const old = osf.members[c];
+      const nb = contribData.menBranches.find(x => x.name === branch);
+      const nsf = nb && nb.subFamilies.find(x => x.title === sub);
+      if (!nsf) { msg.textContent = "اختر الأسرة الفرعية"; return; }
+      if (nsf === osf) osf.members[c] = name;
+      else { osf.members.splice(c, 1); nsf.members.push(name); nsf.members.sort((x, y) => x.localeCompare(y, "ar")); }
+      if ((nsf.members || []).filter(m => m === name).length > 1 && !confirm("هذا الاسم موجود مسبقاً في نفس الأسرة الفرعية. حفظ على أي حال؟")) { if (nsf === osf) osf.members[c] = old; return; }
+      recountMen();
+    } else {
+      const w = contribData.womenList[a];
+      w.name = name; w.branch = branch;
+    }
+    lastUpdatedStr = formatGregorianToday();
+    portalStore.setItem("shuaibi_contrib_1448", JSON.stringify(contribData));
+    portalStore.setItem("shuaibi_updated_1448", lastUpdatedStr);
+    ceClose(); renderAll();
+  }
+
   function deleteContributorItem(gender, branchName, subTitleOrId, memberName) {
     if (!isAdmin) return;
     if (!confirm("هل أنت متأكد من حذف هذا الاسم من سجل المساهمين؟")) return;
@@ -7379,6 +7470,25 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 <button class="btn-action btn-gold" onclick="printReceipt()" type="button">🖨️ طباعة / حفظ PDF</button>
 <button class="btn-action btn-outline" onclick="copyReceiptText()" type="button">📋 نسخ نص السند للواتساب</button>
 <span id="rcptMsg" style="font-weight:800; color:var(--rev-green); font-size:0.85rem;"></span>
+</div>
+</div>
+</div>
+<div class="modal-bg" id="ceModal" onclick="if(event.target===this) ceClose()">
+<div class="modal-box" style="max-width:560px;">
+<div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+<h3 id="ceTitle">✏️ تعديل الاسم</h3>
+<button class="btn-action btn-outline" onclick="ceClose()" type="button">✕</button>
+</div>
+<div style="display:grid; gap:10px;">
+<label style="font-weight:700;">الاسم<input id="ceName" type="text" style="width:100%;" onkeydown="if(event.key==='Enter') ceSave()"/></label>
+<label style="font-weight:700;">الفرع<select id="ceBranch" onchange="if(ceCtx && ceCtx.kind==='men') ceFillSubs()" style="width:100%;"></select></label>
+<label id="ceSubWrap" style="font-weight:700;">الأسرة الفرعية<select id="ceSub" style="width:100%;"></select></label>
+<label id="ceStatusWrap" style="font-weight:700;">الحالة<select id="ceStatus" style="width:100%;"><option value="غير معفي">غير معفي</option><option value="معسر">معسر</option><option value="مؤقت">مؤقت</option><option value="معفي">معفي (غير ملزم)</option></select></label>
+</div>
+<div style="display:flex; gap:8px; align-items:center; margin-top:14px;">
+<button class="btn-action btn-gold" onclick="ceSave()" type="button">💾 حفظ</button>
+<button class="btn-action btn-outline" onclick="ceClose()" type="button">إلغاء</button>
+<span id="ceMsg" style="color:#B42318; font-weight:800; font-size:0.85rem;"></span>
 </div>
 </div>
 </div>
