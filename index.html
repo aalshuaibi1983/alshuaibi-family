@@ -5633,7 +5633,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "3 ديسمبر — 13";
+  const APP_VERSION = "3 ديسمبر — 14";
   // ---- رسالة الترحيب ----
   function showWelcome() {
     let hidden = false; try { hidden = sessionStorage.getItem("shuaibi_welcome_hide") === "1"; } catch (e) {}
@@ -6032,7 +6032,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   function renderUsers() {
     try { renderUsrRoster(); } catch (e) { console.warn("roster", e); }
     const box = document.getElementById("usrList"); if (!box) return;
-    box.innerHTML = usrCache.length ? usrCache.map(u => `<div class="att-item"><span>${u.active ? "👤" : "⛔"}</span><span class="nm"><b>${escHtml(u.name)}</b>${u.board ? " — " + BOARD_LBL[u.board] : ""}${u.committee ? " — رئيس " + escHtml(u.committee) : ""}${u.active ? "" : " (موقوف)"}${u.devices ? ` <small style="color:#166534;">🔔 الإشعارات مفعّلة على ${u.devices} ${u.devices > 1 ? "أجهزة" : "جهاز"}</small>` : ""}${u.push ? ' <small style="color:#166534;">(ntfy)</small>' : ""}${u.email ? ` <small>📧 ${escHtml(u.email)}</small>` : ""}${u.notify === false ? ' <small style="color:#B42318;">(الإشعارات متوقفة)</small>' : (!u.devices && !u.push && !u.email ? ' <small style="color:#B42318;">لم يفعّل إشعارات الجوال بعد</small>' : "")}${u.pinAt ? `<br><small style="color:var(--muted);">🔑 آخر تغيير للرمز: ${escHtml(new Date(u.pinAt).toLocaleDateString("ar-SA-u-ca-gregory"))}</small>` : ""}<br><small style="color:var(--muted);">الصفحات: ${(u.pages || USER_PAGES.map(p => p[0])).map(k => (USER_PAGES.find(p => p[0] === k) || [, k])[1]).join("، ")}</small></span>
+    box.innerHTML = usrCache.length ? usrCache.map(u => `<div class="att-item"><span>${u.active ? "👤" : "⛔"}</span><span class="nm"><b>${escHtml(u.name)}</b>${u.board ? " — " + BOARD_LBL[u.board] : ""}${u.committee ? " — رئيس " + escHtml(u.committee) : ""}${u.active ? "" : " (موقوف)"}${u.devices ? ` <small style="color:#166534;">🔔 الإشعارات مفعّلة على ${u.devices} ${u.devices > 1 ? "أجهزة" : "جهاز"}</small>` : ""}${u.push ? ' <small style="color:#166534;">(ntfy)</small>' : ""}${u.email ? ` <small>📧 ${escHtml(u.email)}</small>` : ""}${u.notify === false ? ' <small style="color:#B42318;">(الإشعارات متوقفة)</small>' : (!u.devices && !u.push && !u.email ? ' <small style="color:#B42318;">لم يفعّل إشعارات الجوال بعد</small>' : "")}<br>${usrPinView(u)}${u.pinAt ? `<br><small style="color:var(--muted);">🔑 آخر تغيير للرمز: ${escHtml(new Date(u.pinAt).toLocaleDateString("ar-SA-u-ca-gregory"))}</small>` : ""}<br><small style="color:var(--muted);">الصفحات: ${(u.pages || USER_PAGES.map(p => p[0])).map(k => (USER_PAGES.find(p => p[0] === k) || [, k])[1]).join("، ")}</small></span>
       <button type="button" class="btn-action btn-gold att-btn" onclick="usrPinOpen('${u.id}')">🔑 تغيير الرمز</button><button type="button" class="btn-action btn-outline att-btn" onclick="usrEdit('${u.id}')">✏️ تعديل</button><button type="button" class="btn-action btn-outline att-btn" onclick="usrDelete('${u.id}')">🗑️</button></div>`).join("") : '<div style="color:var(--muted); font-size:0.86rem;">لا توجد حسابات بعد.</div>';
   }
   async function admEmailSave() {
@@ -6096,13 +6096,23 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     box.innerHTML = list.map((p, i) => {
       if (p.finance) return `<div class="ur-row"><div class="ur-who"><b>${escHtml(p.name)}</b><small>${escHtml(p.label)}</small></div><span class="ur-st" style="color:var(--muted);">يدخل برمز المدير</span></div>`;
       const u = usrRosterMatch(p);
-      const st = u ? `<span class="ur-st" style="color:#166534;">✅ له حساب${u.active === false ? " (موقوف)" : ""}${u.pinAt ? " — آخر تغيير للرمز " + escHtml(new Date(u.pinAt).toLocaleDateString("ar-SA-u-ca-gregory")) : ""}</span>` : '<span class="ur-st" style="color:#B42318;">⚪ بدون حساب</span>';
+      const st = u ? `<span class="ur-st" style="color:#166534;">✅ له حساب${u.active === false ? " (موقوف)" : ""}${u.pinAt ? " — آخر تغيير للرمز " + escHtml(new Date(u.pinAt).toLocaleDateString("ar-SA-u-ca-gregory")) : ""}</span>${usrPinView(u)}` : '<span class="ur-st" style="color:#B42318;">⚪ بدون حساب</span>';
       return `<div class="ur-row" id="ur${i}"><div class="ur-who"><b>${escHtml(p.name)}</b><small>${escHtml(p.label)}</small><br>${st}</div>
         <input class="rec-input ur-pin" dir="ltr" id="urPin${i}" inputmode="numeric" autocomplete="off" placeholder="${u ? "رمز جديد" : "الرمز"}" type="text"/>
         <button class="btn-action btn-outline att-btn" onclick="usrRosterRandom(${i})" title="رمز عشوائي" type="button">🎲</button>
         <button class="btn-action btn-gold att-btn" onclick="usrRosterSave(${i})" type="button">${u ? "🔑 تغيير الرمز" : "💾 إنشاء الحساب"}</button>
         <span class="ur-st" id="urMsg${i}"></span></div>`;
     }).join("");
+  }
+  function usrPinView(u) {
+    if (!u) return "";
+    return u.pinView ? ` <span class="ur-st" style="color:var(--primary-dark);">🔑 الرمز: <b class="pin-mask" dir="ltr" data-pin="${escHtml(u.pinView)}" style="letter-spacing:2px;">••••</b> <button type="button" class="btn-action btn-outline att-btn" style="padding:2px 10px;" onclick="usrTogglePin(this)">👁 إظهار</button></span>`
+      : ' <span class="ur-st" style="color:var(--muted);">🔑 الرمز غير محفوظ للعرض — غيّره مرة ليُحفظ</span>';
+  }
+  function usrTogglePin(btn) {
+    const b = btn.parentElement.querySelector(".pin-mask"); if (!b) return;
+    const show = b.textContent.indexOf("•") >= 0;
+    b.textContent = show ? b.dataset.pin : "••••"; btn.textContent = show ? "🙈 إخفاء" : "👁 إظهار";
   }
   function usrRosterRandom(i) { const a = new Uint32Array(1); crypto.getRandomValues(a); const el = document.getElementById("urPin" + i); el.value = String(1000 + a[0] % 9000); el.focus(); const m = document.getElementById("urMsg" + i); if (m) { m.style.color = "var(--muted)"; m.textContent = "عدّله إن شئت ثم اضغط حفظ"; } }
   async function usrRosterSave(i) {
