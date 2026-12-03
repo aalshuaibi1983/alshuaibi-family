@@ -1143,7 +1143,7 @@
 <button class="btn-action btn-outline" onclick="admEmailSave()" type="button">حفظ</button><span id="admEmailMsg" style="font-weight:800; font-size:0.82rem;"></span>
 </div>
 <div class="usr-roster">
-<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;"><b style="color:var(--primary-dark);">📋 أعضاء المجلس ورؤساء اللجان (من صفحة اللجان)</b><small style="color:var(--muted);">اكتب رمزاً لكل شخص واضغط حفظ — يُنشأ حسابه تلقائياً بمنصبه ولجنته، ويمكنك تغيير الرمز في أي وقت</small></div>
+<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;"><b style="color:var(--primary-dark);">📋 أعضاء المجلس ورؤساء اللجان (من صفحة اللجان)</b><small style="color:var(--muted);">🎲 يولّد رمزاً من 4 أرقام يمكنك تعديله أو اعتماده — اكتب رمزاً لكل شخص واضغط حفظ — يُنشأ حسابه تلقائياً بمنصبه ولجنته، ويمكنك تغيير الرمز في أي وقت</small></div>
 <div id="usrRoster" style="margin-top:8px;"></div>
 </div>
 <details style="margin-top:12px;"><summary style="cursor:pointer; font-weight:800; color:var(--primary-dark);">➕ إضافة حساب يدوياً / تعديل التفاصيل (البريد، الصفحات، الإيقاف)</summary>
@@ -5633,7 +5633,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "3 ديسمبر — 12";
+  const APP_VERSION = "3 ديسمبر — 13";
   // ---- رسالة الترحيب ----
   function showWelcome() {
     let hidden = false; try { hidden = sessionStorage.getItem("shuaibi_welcome_hide") === "1"; } catch (e) {}
@@ -6104,7 +6104,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
         <span class="ur-st" id="urMsg${i}"></span></div>`;
     }).join("");
   }
-  function usrRosterRandom(i) { const a = new Uint32Array(1); crypto.getRandomValues(a); document.getElementById("urPin" + i).value = String(100000 + a[0] % 900000); }
+  function usrRosterRandom(i) { const a = new Uint32Array(1); crypto.getRandomValues(a); const el = document.getElementById("urPin" + i); el.value = String(1000 + a[0] % 9000); el.focus(); const m = document.getElementById("urMsg" + i); if (m) { m.style.color = "var(--muted)"; m.textContent = "عدّله إن شئت ثم اضغط حفظ"; } }
   async function usrRosterSave(i) {
     const p = usrRosterList()[i]; if (!p || !isAdmin) return;
     const pin = normalizeDigits(document.getElementById("urPin" + i).value).replace(/\s+/g, "");
@@ -6138,7 +6138,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   function usrPinClose() { document.getElementById("usrPinModal").classList.remove("show"); document.getElementById("upNew").textContent = ""; upId = null; }
   function usrPinRandom() {
     const a = new Uint32Array(1); crypto.getRandomValues(a);
-    document.getElementById("upPin").value = String(100000 + a[0] % 900000);
+    document.getElementById("upPin").value = String(1000 + a[0] % 9000);
   }
   async function usrPinSave() {
     const pin = normalizeDigits(document.getElementById("upPin").value).replace(/\s+/g, "");
