@@ -193,6 +193,28 @@
   .welcome-bar .wb-x { position: absolute; top: 10px; left: 10px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #FFF; font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .welcome-bar .wb-x:hover { background: rgba(255,255,255,0.18); }
   @media (max-width: 700px) { .welcome-bar { padding: 14px 14px 14px 40px; gap: 12px; } .welcome-bar .wb-logo { width: 50px; height: 50px; } .welcome-bar .wb-txt b { font-size: 1rem; } .welcome-bar .wb-txt span { font-size: 0.82rem; } }
+  .req-flow { background: #F6FAF6; border: 1px dashed #BFD3C0; border-radius: 10px; padding: 8px 12px; font-size: 0.84rem; font-weight: 700; color: var(--primary-dark); margin-bottom: 12px; }
+  .req-who { font-size: 0.82rem; font-weight: 700; color: var(--muted); }
+  .req-new summary { cursor: pointer; font-weight: 800; color: var(--primary-dark); padding: 8px 0; }
+  .req-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+  .req-list { display: grid; gap: 10px; }
+  .req-card { border: 1px solid #E1E8E1; border-inline-start: 5px solid #C9D6CA; border-radius: 12px; padding: 12px 14px; background: #FFF; }
+  .req-card.st-pending { border-inline-start-color: #E6A23C; } .req-card.st-approved { border-inline-start-color: #2F7D4F; }
+  .req-card.st-paid { border-inline-start-color: #2C4B2E; background: #FAFCFA; } .req-card.st-rejected { border-inline-start-color: #B42318; }
+  .req-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
+  .req-top h4 { margin: 0; color: var(--primary-dark); font-size: 1rem; }
+  .req-amt { font-weight: 800; font-size: 1.05rem; color: var(--primary-dark); white-space: nowrap; }
+  .req-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.82rem; color: #5C6A5D; margin-top: 6px; }
+  .req-st { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 0.78rem; font-weight: 800; }
+  .req-st.pending { background: #FFF4E0; color: #8A5300; } .req-st.approved { background: #E6F4EA; color: #1E6B3A; }
+  .req-st.paid { background: #2C4B2E; color: #F4E7B8; } .req-st.rejected { background: #FDECEA; color: #B42318; }
+  .req-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .req-log { font-size: 0.78rem; color: var(--muted); margin-top: 6px; line-height: 1.8; }
+  .board-card { border: 1.5px solid rgba(201,162,39,0.55); background: linear-gradient(135deg, #FFFDF3 0%, #F8F3DF 100%); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  .board-card h4 { margin: 0 0 10px; color: var(--primary-dark); }
+  .board-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .board-item { background: #FFF; border: 1px solid #EADFB8; border-radius: 10px; padding: 10px; text-align: center; }
+  .board-item b { display: block; color: var(--primary-dark); font-size: 0.98rem; } .board-item span { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
   .com-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
   .com-chips:empty { display: none; }
   .com-chip { border: 1.5px solid #D5E3D5; background: #FFF; border-radius: 999px; padding: 6px 14px; font-weight: 800; color: var(--primary-dark); cursor: pointer; font-family: inherit; }
@@ -950,6 +972,7 @@
 <button class="nav-tab" id="tabContribBtn" onclick="switchView('contributors')">👥 المساهمون</button>
 <button class="nav-tab" id="tabSupportersBtn" onclick="switchView('supporters')">🌟 صفحة الداعمين</button>
 <button class="nav-tab" id="tabAboutBtn" onclick="switchView('about')" style="display:none;">🏛️ اللجان</button>
+<button class="nav-tab" id="tabReqBtn" onclick="switchView('requests')" style="display:none;">📝 طلبات الصرف <b class="adm-badge" id="reqBadge"></b></button>
 <button class="nav-tab" id="tabEventsBtn" onclick="switchView('events')" style="display:none;">🎉 الفعاليات</button>
 </div>
 <button class="btn-pill btn-admin" id="adminToggleBtn" onclick="openAdminGate()"></button>
@@ -983,6 +1006,7 @@
 <button data-tab="finance" onclick="adminTab('finance')" type="button"><span>🏦</span>المالية والمطابقة<b class="adm-badge" id="admBadgeFinance"></b></button>
 <button data-tab="reports" onclick="adminTab('reports')" type="button"><span>📄</span>التقارير</button>
 <button data-tab="contrib" onclick="adminTab('contrib')" type="button"><span>📋</span>غير المساهمين<b class="adm-badge" id="admBadgeContrib"></b></button>
+<button data-tab="users" onclick="adminTab('users'); usrLoad()" type="button"><span>👤</span>الحسابات</button>
 <button data-tab="log" onclick="adminTab('log')" type="button"><span>🛡️</span>السجل والنسخ</button>
 </div>
 <div class="admin-hint" id="adminHint">اختر قسماً من الأعلى لعرض أدواته. اضغط القسم المفتوح مرة أخرى لإغلاقه.</div>
@@ -1097,6 +1121,21 @@
 <span id="repMsg" style="font-weight:800; font-size:0.85rem;"></span>
 </div>
 <div class="att-list" id="repList"></div>
+</div>
+<!-- Accounts -->
+<div class="admin-box" style="grid-column: 1 / -1;">
+<h4>👤 حسابات المجلس ورؤساء اللجان</h4>
+<p>لكل رئيس لجنة أو عضو في المجلس حساب برمز دخول خاص. الرمز يُحفظ في الخادم فقط (مشفّراً) ولا يظهر في الصفحة — إن نُسي يُكتب رمز جديد. صاحب الحساب يرى صفحات الأعضاء إضافة إلى «طلبات الصرف».</p>
+<form class="tx-form-grid" id="usrForm" onsubmit="return usrSave(event)">
+<input id="usrId" type="hidden"/>
+<div class="tx-field"><label>الاسم *</label><input id="usrName" required type="text"/></div>
+<div class="tx-field"><label>المنصب في المجلس</label><select id="usrBoard"><option value="">— لا يوجد —</option><option value="chair">رئيس المجلس الإداري (يعتمد ويرفض)</option><option value="vice">نائب رئيس المجلس</option><option value="secretary">أمين المجلس</option></select></div>
+<div class="tx-field"><label>رئيس لجنة (يقدّم طلبات الصرف)</label><input id="usrCom" list="evComList" placeholder="مثال: لجنة شؤون الأسرة" type="text"/></div>
+<div class="tx-field"><label>رمز الدخول <span id="usrPinHint" style="font-weight:600; color:var(--muted);"></span></label><input autocomplete="new-password" dir="ltr" id="usrPin" inputmode="numeric" placeholder="4 أرقام أو أكثر" type="password"/></div>
+<div class="tx-field"><label style="display:flex; gap:6px; align-items:center;"><input checked id="usrActive" type="checkbox"/> الحساب مفعّل</label></div>
+<div style="grid-column: 1 / -1; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><button class="btn-action btn-gold" type="submit">💾 حفظ الحساب</button><button class="btn-action btn-outline" onclick="usrReset()" type="button">جديد</button><span id="usrMsg" style="font-weight:800; font-size:0.85rem;"></span></div>
+</form>
+<div class="att-list" id="usrList" style="margin-top:10px;"></div>
 </div>
 <!-- Periodic reports -->
 <div class="admin-box" style="grid-column: 1 / -1;">
@@ -1228,12 +1267,64 @@
 <em class="wb-tag" style="font-style:normal;">إعداد وتطوير اللجنة المالية</em></div>
 <button aria-label="إغلاق" class="wb-x" onclick="hideWelcome()" type="button">✕</button>
 </div>
+<div id="reqView" style="display: none;">
+<div class="section-card">
+<div class="section-title"><span>📝 طلبات الصرف</span><span class="req-who" id="reqWho"></span></div>
+<div class="req-flow">رئيس اللجنة يقدّم الطلب ← رئيس المجلس الإداري يعتمد أو يرفض ← رئيس اللجنة المالية ينفّذ الصرف ويُقيَّد في الكشوفات</div>
+<details class="req-new" id="reqNewBox" style="display:none;"><summary>➕ طلب صرف جديد</summary>
+<form class="tx-form-grid" id="reqForm" onsubmit="return reqSubmit(event)" style="margin-top:10px;">
+<div class="tx-field" id="reqComWrap" style="display:none;"><label>اللجنة</label><input id="reqCom" list="evComList" type="text"/></div>
+<div class="tx-field" style="grid-column: 1 / -1;"><label>الغرض من الصرف *</label><input id="reqPurpose" maxlength="500" placeholder="مثال: شراء مستلزمات فعالية القرقيعان" required type="text"/></div>
+<div class="tx-field"><label>المبلغ المطلوب (ر.س) *</label><input id="reqAmount" inputmode="decimal" min="0.01" required step="0.01" type="number"/></div>
+<div class="tx-field"><label>يُصرف من حساب</label><select id="reqAccount"></select></div>
+<div class="tx-field"><label>المستفيد / الجهة</label><input id="reqBenef" maxlength="120" type="text"/></div>
+<div class="tx-field"><label>مطلوب قبل تاريخ</label><input id="reqNeedBy" type="date"/></div>
+<div class="tx-field" style="grid-column: 1 / -1;"><label>ملاحظات / تفاصيل</label><textarea id="reqNotes" maxlength="800" rows="3" style="width:100%;"></textarea></div>
+<div style="grid-column: 1 / -1; display:flex; gap:8px; align-items:center;"><button class="btn-action btn-gold" id="reqSubmitBtn" type="submit">📤 تقديم الطلب</button><span id="reqFormMsg" style="font-weight:800;"></span></div>
+</form></details>
+<div class="req-filters">
+<select class="rec-input" id="reqFilter" onchange="renderRequests()" style="max-width:220px;">
+<option value="">كل الطلبات</option><option value="pending">بانتظار اعتماد رئيس المجلس</option><option value="approved">معتمدة — بانتظار الصرف</option><option value="paid">تم الصرف</option><option value="rejected">مرفوضة</option>
+</select>
+<button class="btn-action btn-outline" onclick="reqLoad()" type="button">🔄 تحديث</button>
+<span id="reqStats" style="font-size:0.85rem; font-weight:700; color:var(--muted);"></span>
+</div>
+<div class="req-list" id="reqList"></div>
+</div>
+</div>
+<div class="modal-bg" id="reqPayModal" onclick="if(event.target===this) reqPayClose()">
+<div class="modal-box" style="max-width:560px;">
+<div style="display:flex; justify-content:space-between; align-items:center; gap:10px;"><h3>💵 تنفيذ الصرف</h3><button class="btn-action btn-outline" onclick="reqPayClose()" type="button">✕</button></div>
+<div id="reqPayInfo" style="font-size:0.88rem; color:var(--muted); font-weight:700; margin-bottom:10px;"></div>
+<div style="display:grid; gap:10px;">
+<label style="font-weight:700;">تاريخ العملية (ميلادي)<input id="rpDate" oninput="reqPayHijri()" type="date" style="width:100%;"/></label>
+<div id="rpHijri" style="font-size:0.85rem; font-weight:800; color:var(--primary-dark);"></div>
+<label style="font-weight:700;">المبلغ المصروف (ر.س)<input id="rpAmount" inputmode="decimal" step="0.01" type="number" style="width:100%;"/></label>
+<label style="font-weight:700;">من حساب<select id="rpAccount" style="width:100%;"></select></label>
+<label style="font-weight:700;">البند<select id="rpCat" style="width:100%;"></select></label>
+<label style="font-weight:700;">البيان في الكشف<input id="rpDesc" type="text" style="width:100%;"/></label>
+</div>
+<div style="display:flex; gap:8px; align-items:center; margin-top:14px;"><button class="btn-action btn-gold" onclick="reqPaySave()" type="button">💾 تنفيذ وتسجيل في الكشوفات</button><button class="btn-action btn-outline" onclick="reqPayClose()" type="button">إلغاء</button><span id="rpMsg" style="color:#B42318; font-weight:800; font-size:0.85rem;"></span></div>
+</div>
+</div>
 <div id="aboutView" style="display: none;">
 <div class="section-card">
-<div class="section-title"><span>🏛️ لجان المجلس الإداري</span>
+<div class="section-title"><span>🏛️ المجلس الإداري واللجان</span>
 <span id="aboutAdminBtns" style="display:none; gap:6px; flex-wrap:wrap;">
 <button class="btn-action btn-gold" onclick="aboutEdit(-1)" type="button">➕ إضافة لجنة</button>
 </span></div>
+<div id="boardBox"></div>
+<div class="board-card" id="boardEditor" style="display:none;">
+<h4>✏️ أعضاء المجلس الإداري</h4>
+<div class="tx-form-grid">
+<div class="tx-field"><label>رئيس المجلس الإداري</label><input id="bdChair" type="text"/></div>
+<div class="tx-field"><label>نائب رئيس المجلس</label><input id="bdVice" type="text"/></div>
+<div class="tx-field"><label>منصب إضافي للنائب (اختياري)</label><input id="bdViceExtra" placeholder="مثال: رئيس لجنة شؤون الأسرة" type="text"/></div>
+<div class="tx-field"><label>أمين المجلس</label><input id="bdSec" type="text"/></div>
+<div class="tx-field" style="grid-column: 1 / -1;"><label style="display:flex; gap:8px; align-items:center;"><input id="bdShow" type="checkbox"/> إظهار أعضاء المجلس لأفراد الأسرة</label></div>
+</div>
+<div style="display:flex; gap:8px; margin-top:8px;"><button class="btn-action btn-gold" onclick="boardSave()" type="button">💾 حفظ</button><button class="btn-action btn-outline" onclick="boardCancel()" type="button">إلغاء</button></div>
+</div>
 <div class="com-chips" id="comChips"></div>
 <div id="aboutBody"></div>
 <div id="aboutEditor" style="display:none;">
@@ -2620,6 +2711,7 @@
         portalApply(r.data);
         setSyncBadge("ok", "🟢 متصل — البيانات محدّثة تلقائياً");
         unlockApp(r.role === "admin");
+        reqDetectMe(r.role === "admin");
       } else {
         errEl.textContent = pinErrorText(r);
       }
@@ -2739,6 +2831,9 @@
     document.getElementById("supportersView").style.display = view === "supporters" ? "block" : "none";
     document.getElementById("eventsView").style.display = view === "events" && isAdmin ? "block" : "none";
     document.getElementById("aboutView").style.display = view === "about" ? "block" : "none";
+    document.getElementById("reqView").style.display = view === "requests" && reqMe ? "block" : "none";
+    document.getElementById("tabReqBtn").classList.toggle("active", view === "requests");
+    if (view === "requests") reqLoad();
     document.getElementById("tabAboutBtn").classList.toggle("active", view === "about");
     if (view === "about") renderAbout();
     document.getElementById("tabEventsBtn").classList.toggle("active", view === "events");
@@ -5450,7 +5545,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "3 ديسمبر — 5";
+  const APP_VERSION = "3 ديسمبر — 6";
   // ---- رسالة الترحيب ----
   function showWelcome() {
     let hidden = false; try { hidden = sessionStorage.getItem("shuaibi_welcome_hide") === "1"; } catch (e) {}
@@ -5460,6 +5555,220 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   function hideWelcome() {
     const el = document.getElementById("welcomeBar"); if (el) el.style.display = "none";
     try { sessionStorage.setItem("shuaibi_welcome_hide", "1"); } catch (e) {}
+  }
+  // ===== طلبات الصرف =====
+  let reqMe = null, reqData = [], reqServerOk = true;
+  const REQ_ST = { pending: "بانتظار اعتماد رئيس المجلس", approved: "معتمد — بانتظار الصرف", paid: "تم الصرف", rejected: "مرفوض" };
+  const BOARD_LBL = { chair: "رئيس المجلس الإداري", vice: "نائب رئيس المجلس", secretary: "أمين المجلس" };
+  async function reqCall(body) {
+    const res = await fetch(PORTAL_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ pin: portalAdminPin || portalPin }, body)) });
+    const out = await res.json();
+    if (!out || !out.ok) throw new Error(out && out.error ? out.error : "failed");
+    return out;
+  }
+  function reqErr(e) { const m = String(e && e.message || e); return m === "bad" ? "الخادم يحتاج تحديثاً لتفعيل طلبات الصرف" : m === "forbidden" ? "لا تملك صلاحية لهذا الإجراء" : m === "state" ? "تغيّرت حالة الطلب — حدّث الصفحة" : m === "fields" ? "أكمل الغرض والمبلغ" : "تعذر التنفيذ: " + m; }
+  async function reqDetectMe(admin) {
+    if (admin) reqMe = { id: "admin", name: "رئيس اللجنة المالية", admin: true, board: "", committee: "" };
+    else {
+      try { const out = await reqCall({ action: "me" }); reqMe = out.me || null; reqServerOk = true; } catch (e) { reqMe = null; reqServerOk = String(e.message) !== "bad"; }
+    }
+    const tab = document.getElementById("tabReqBtn"); if (tab) tab.style.display = reqMe ? "" : "none";
+    if (reqMe && (reqMe.admin || reqMe.board)) reqLoad(true);
+  }
+  function reqCanSeeAll() { return reqMe && (reqMe.admin || ["chair", "vice", "secretary"].includes(reqMe.board)); }
+  async function reqLoad(silent) {
+    if (!reqMe) return;
+    const box = document.getElementById("reqList");
+    if (!silent && box && !reqData.length) box.innerHTML = '<div style="color:var(--muted);">⏳ جارٍ التحميل...</div>';
+    try { const out = await reqCall({ action: "reqList" }); reqData = out.list || []; reqServerOk = true; }
+    catch (e) { if (box && !silent) box.innerHTML = `<div class="rec-remind" style="display:flex;">⚠️ ${escHtml(reqErr(e))}</div>`; if (String(e.message) === "bad") reqServerOk = false; return; }
+    renderRequests();
+  }
+  function reqBadge() {
+    const b = document.getElementById("reqBadge"); if (!b || !reqMe) return;
+    const n = reqData.filter(r => (reqMe.board === "chair" && r.status === "pending") || (reqMe.admin && r.status === "approved")).length;
+    b.textContent = n ? String(n) : ""; b.style.display = n ? "" : "none";
+  }
+  function renderRequests() {
+    reqBadge();
+    const list = document.getElementById("reqList"); if (!list || !reqMe) return;
+    document.getElementById("reqWho").textContent = `👤 ${reqMe.name}${reqMe.board ? " — " + BOARD_LBL[reqMe.board] : ""}${reqMe.committee ? " — رئيس " + reqMe.committee : ""}`;
+    const canCreate = reqMe.admin || !!reqMe.committee;
+    document.getElementById("reqNewBox").style.display = canCreate ? "" : "none";
+    document.getElementById("reqComWrap").style.display = reqMe.admin ? "" : "none";
+    const accSel = document.getElementById("reqAccount");
+    if (accSel && !accSel.options.length) accSel.innerHTML = '<option value="">— يحدده رئيس اللجنة المالية —</option>' + allAccountNames().filter(n => !/الاستثمار|مشروع/.test(n)).map(n => `<option>${escHtml(n)}</option>`).join("");
+    const f = document.getElementById("reqFilter").value;
+    const rows = reqData.filter(r => !f || r.status === f);
+    const cnt = k => reqData.filter(r => r.status === k).length;
+    document.getElementById("reqStats").textContent = `الإجمالي ${reqData.length} — بانتظار الاعتماد ${cnt("pending")} — بانتظار الصرف ${cnt("approved")} — تم الصرف ${cnt("paid")} — مرفوضة ${cnt("rejected")}`;
+    if (!rows.length) { list.innerHTML = `<div style="color:var(--muted); padding:10px;">${reqCanSeeAll() ? "لا توجد طلبات." : "لم تقدّم أي طلب بعد."}</div>`; return; }
+    const d = iso => iso ? fmtDateAr(String(iso).slice(0, 10)) : "";
+    list.innerHTML = rows.map(r => {
+      const acts = [];
+      if (reqMe.board === "chair" && r.status === "pending") acts.push(`<button type="button" class="btn-action btn-gold" onclick="reqDecide('${r.id}','approve')">✅ اعتماد</button>`, `<button type="button" class="btn-action btn-outline" style="color:#B42318;" onclick="reqDecide('${r.id}','reject')">✖ رفض</button>`);
+      if (reqMe.admin && r.status === "approved") acts.push(`<button type="button" class="btn-action btn-gold" onclick="reqPayOpen('${r.id}')">💵 تنفيذ الصرف</button>`);
+      if (reqMe.admin && r.status === "paid") acts.push(`<button type="button" class="btn-action btn-outline" style="color:#B42318;" onclick="reqUnpay('${r.id}')">🗑️ حذف العملية من الكشوفات</button>`);
+      if (reqMe.admin || (r.by === reqMe.id && r.status === "pending")) acts.push(`<button type="button" class="btn-action btn-outline" onclick="reqDelete('${r.id}')">${reqMe.admin ? "🗑️ حذف الطلب" : "↩ سحب الطلب"}</button>`);
+      acts.push(`<button type="button" class="btn-action btn-outline" onclick="reqPrint('${r.id}')">🖨️ النموذج</button>`);
+      const amt = r.approvedAmount && r.approvedAmount !== r.amount ? `${fmtNum(r.approvedAmount)} <small style="text-decoration:line-through; color:var(--muted);">${fmtNum(r.amount)}</small>` : fmtNum(r.amount);
+      return `<div class="req-card st-${r.status}"><div class="req-top"><div><h4>طلب رقم ${r.no} — ${escHtml(r.purpose)}</h4>
+        <div class="req-meta"><span>🏛️ ${escHtml(r.committee)}</span><span>👤 ${escHtml(r.byName)}</span><span>📅 ${d(r.at)}</span>${r.account ? `<span>🏦 ${escHtml(r.account)}</span>` : ""}${r.beneficiary ? `<span>🎯 ${escHtml(r.beneficiary)}</span>` : ""}${r.needBy ? `<span>⏰ قبل ${escHtml(r.needBy)}</span>` : ""}</div></div>
+        <div style="text-align:left;"><div class="req-amt">${amt} ر.س</div><span class="req-st ${r.status}">${REQ_ST[r.status] || r.status}</span></div></div>
+        ${r.notes ? `<div style="margin-top:6px; font-size:0.86rem;">${escHtml(r.notes)}</div>` : ""}
+        ${r.decidedBy ? `<div style="margin-top:6px; font-size:0.85rem; font-weight:700; color:${r.status === "rejected" ? "#B42318" : "#1E6B3A"};">${r.status === "rejected" ? "رُفض" : "اعتُمد"} من ${escHtml(r.decidedBy)} بتاريخ ${d(r.decidedAt)}${r.decisionNote ? " — " + escHtml(r.decisionNote) : ""}</div>` : ""}
+        ${r.pay ? `<div style="margin-top:4px; font-size:0.85rem; font-weight:700; color:var(--primary-dark);">💵 صُرف ${fmtNum(r.pay.amount)} ر.س من ${escHtml(r.pay.account)} بتاريخ ${escHtml(r.pay.date)} — مقيّد في كشف ${escHtml(r.pay.month)}</div>` : ""}
+        <div class="req-acts">${acts.join("")}</div></div>`;
+    }).join("");
+  }
+  async function reqSubmit(e) {
+    if (e) e.preventDefault();
+    const msg = document.getElementById("reqFormMsg"), btn = document.getElementById("reqSubmitBtn");
+    const req = { purpose: document.getElementById("reqPurpose").value.trim(), amount: Number(document.getElementById("reqAmount").value), account: document.getElementById("reqAccount").value,
+      beneficiary: document.getElementById("reqBenef").value.trim(), needBy: document.getElementById("reqNeedBy").value, notes: document.getElementById("reqNotes").value.trim(), committee: document.getElementById("reqCom").value.trim() };
+    if (!req.purpose || !(req.amount > 0)) { msg.style.color = "#B42318"; msg.textContent = "أكمل الغرض والمبلغ"; return false; }
+    btn.disabled = true; msg.style.color = "var(--muted)"; msg.textContent = "⏳ جارٍ الإرسال...";
+    try {
+      const out = await reqCall({ action: "reqCreate", req });
+      reqData = out.list || reqData; document.getElementById("reqForm").reset();
+      msg.style.color = "var(--rev-green)"; msg.textContent = `✅ قُدّم الطلب رقم ${out.req.no} وأُرسل لرئيس المجلس للاعتماد`;
+      renderRequests();
+    } catch (err) { msg.style.color = "#B42318"; msg.textContent = reqErr(err); }
+    btn.disabled = false;
+    return false;
+  }
+  async function reqDecide(id, decision) {
+    const r = reqData.find(x => x.id === id); if (!r) return;
+    let amount = null;
+    if (decision === "approve") {
+      const v = prompt(`اعتماد الطلب رقم ${r.no} — ${r.purpose}\nالمبلغ المعتمد (يمكن تعديله):`, String(r.amount));
+      if (v === null) return;
+      amount = Number(String(v).replace(/[^\d.]/g, "")); if (!(amount > 0)) { alert("مبلغ غير صحيح"); return; }
+    }
+    const note = prompt(decision === "approve" ? "ملاحظة على الاعتماد (اختياري):" : "سبب الرفض:", "");
+    if (note === null) return;
+    try { const out = await reqCall({ action: "reqDecide", id, decision, note, amount }); reqData = out.list || reqData; renderRequests(); } catch (e) { alert(reqErr(e)); }
+  }
+  let reqPayId = null;
+  function reqPayOpen(id) {
+    const r = reqData.find(x => x.id === id); if (!r || !isAdmin) return;
+    reqPayId = id;
+    document.getElementById("reqPayInfo").textContent = `طلب رقم ${r.no} — ${r.committee} — ${r.purpose}${r.decidedBy ? " — معتمد من " + r.decidedBy : ""}`;
+    document.getElementById("rpDate").value = todayG();
+    document.getElementById("rpAmount").value = r.approvedAmount || r.amount;
+    const accs = allAccountNames();
+    document.getElementById("rpAccount").innerHTML = accs.map(n => `<option>${escHtml(n)}</option>`).join("");
+    document.getElementById("rpAccount").value = r.account && accs.includes(r.account) ? r.account : accs[0];
+    const cats = S().cats;
+    document.getElementById("rpCat").innerHTML = cats.map(c => `<option>${escHtml(c)}</option>`).join("");
+    document.getElementById("rpCat").value = cats.includes("المناسبات والفعاليات") && /فعال|مناسب|لقاء|قرقيعان/.test(r.purpose) ? "المناسبات والفعاليات" : cats[cats.length - 1];
+    document.getElementById("rpDesc").value = `${r.purpose} — طلب صرف رقم ${r.no} (${r.committee})`;
+    document.getElementById("rpMsg").textContent = "";
+    reqPayHijri();
+    document.getElementById("reqPayModal").classList.add("show");
+  }
+  function reqPayHijri() {
+    const d = document.getElementById("rpDate").value, el = document.getElementById("rpHijri");
+    if (!d) { el.textContent = ""; return; }
+    const m = invMonthOf(d);
+    el.innerHTML = m.month ? `التاريخ الهجري: <bdi>${escHtml(m.h)}</bdi> — يُقيَّد في كشف شهر <b>${m.month}</b>${m.ok ? "" : ` <span style="color:#B42318;">(خارج سنة ${activeYear}هـ)</span>`}` : '<span style="color:#B42318;">تاريخ غير صالح</span>';
+  }
+  function reqPayClose() { document.getElementById("reqPayModal").classList.remove("show"); reqPayId = null; }
+  async function reqPaySave() {
+    const r = reqData.find(x => x.id === reqPayId); if (!r) return;
+    const msg = document.getElementById("rpMsg");
+    const date = document.getElementById("rpDate").value, amount = Math.round(Number(document.getElementById("rpAmount").value) * 100) / 100;
+    const account = document.getElementById("rpAccount").value, cat = document.getElementById("rpCat").value, desc = document.getElementById("rpDesc").value.trim();
+    const m = invMonthOf(date);
+    if (!m.month || !m.ok) { msg.textContent = `اختر تاريخاً ضمن سنة ${activeYear}هـ`; return; }
+    if (!(amount > 0) || !desc) { msg.textContent = "أكمل المبلغ والبيان"; return; }
+    if (ledgerHas(t => t.reqId === r.id)) { msg.textContent = "هذا الطلب مقيّد مسبقاً في الكشوفات"; return; }
+    const tx = { id: Date.now(), gDate: date, hDate: m.h, desc, type: "صرف", rev: 0, exp: amount, account, accOverride: true, cat, reqId: r.id,
+      appr: { by: r.decidedBy || "رئيس المجلس الإداري", at: String(r.decidedAt || "").slice(0, 10) } };
+    msg.style.color = "var(--muted)"; msg.textContent = "⏳ جارٍ التنفيذ...";
+    try {
+      const out = await reqCall({ action: "reqPay", id: r.id, pay: { date, amount, account, month: m.month, txId: tx.id } });
+      (txData[m.month] = txData[m.month] || []).push(tx);
+      saveTxAndFin();
+      reqData = out.list || reqData; reqPayClose(); renderRequests();
+      alert(`✅ تم الصرف وقُيّد في كشف شهر ${m.month} بتاريخ ${date}`);
+    } catch (e) { msg.style.color = "#B42318"; msg.textContent = reqErr(e); }
+  }
+  async function reqUnpay(id) {
+    const r = reqData.find(x => x.id === id); if (!r || !isAdmin) return;
+    if (!confirm(`حذف عملية صرف الطلب رقم ${r.no} (${fmtNum((r.pay || {}).amount || 0)} ر.س) من كشوفات الإيرادات والمصروفات؟\nيعود الطلب إلى «معتمد — بانتظار الصرف».`)) return;
+    try {
+      const out = await reqCall({ action: "reqUnpay", id });
+      let n = 0;
+      Object.keys(txData).forEach(mo => { const before = (txData[mo] || []).length; txData[mo] = (txData[mo] || []).filter(t => t.reqId !== id); n += before - txData[mo].length; });
+      if (n) saveTxAndFin();
+      reqData = out.list || reqData; renderRequests();
+    } catch (e) { alert(reqErr(e)); }
+  }
+  async function reqDelete(id) {
+    const r = reqData.find(x => x.id === id); if (!r) return;
+    if (r.status === "paid") { alert("احذف عملية الصرف من الكشوفات أولاً."); return; }
+    if (!confirm(isAdmin ? `حذف الطلب رقم ${r.no} نهائياً؟` : `سحب الطلب رقم ${r.no}؟`)) return;
+    try { const out = await reqCall({ action: "reqDelete", id }); reqData = out.list || []; renderRequests(); } catch (e) { alert(reqErr(e)); }
+  }
+  function reqPrint(id) {
+    const r = reqData.find(x => x.id === id); if (!r) return;
+    let prefs = {}; try { prefs = JSON.parse(localStorage.getItem("shuaibi_official_report_prefs") || "{}"); } catch (e) {}
+    const entity = prefs.ofEntity || "المجلس الإداري لأسرة الشعيبي بالأحساء";
+    const row = (k, v) => `<tr><th style="width:32%;">${k}</th><td>${v || "—"}</td></tr>`;
+    const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>طلب صرف رقم ${r.no}</title><style>${OFFICIAL_CSS} body{margin:18px;background:#fff}.fr .fr-cover{padding:14px;min-height:0;margin-bottom:12px}.fr .fr-cover img{width:64px}.fr .fr-cover h1{font-size:1.1rem}.fr .fr-cover h2{font-size:1.05rem}.fr th{background:#F1F6F1;color:#2F5233;text-align:right}.fr .sg td{height:90px;vertical-align:top;width:33%}@page{size:A4 portrait;margin:12mm}</style></head><body><div class="fr">
+      <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>نموذج طلب صرف رقم ${r.no}</h2><div><span class="fr-status draft">${REQ_ST[r.status] || ""}</span></div></div>
+      <table><tbody>${row("اللجنة الطالبة", hEsc(r.committee))}${row("مقدّم الطلب", hEsc(r.byName))}${row("تاريخ الطلب", fmtDateAr(String(r.at).slice(0, 10)))}${row("الغرض من الصرف", hEsc(r.purpose))}
+      ${row("المبلغ المطلوب", fmtAcc(r.amount) + " ر.س")}${r.approvedAmount ? row("المبلغ المعتمد", fmtAcc(r.approvedAmount) + " ر.س") : ""}${row("يُصرف من حساب", hEsc(r.account))}${row("المستفيد / الجهة", hEsc(r.beneficiary))}${row("مطلوب قبل", hEsc(r.needBy))}${row("ملاحظات", hEsc(r.notes))}
+      ${r.decidedBy ? row(r.status === "rejected" ? "قرار الرفض" : "قرار الاعتماد", `${hEsc(r.decidedBy)} — ${fmtDateAr(String(r.decidedAt).slice(0, 10))}${r.decisionNote ? " — " + hEsc(r.decisionNote) : ""}`) : ""}
+      ${r.pay ? row("تنفيذ الصرف", `${fmtAcc(r.pay.amount)} ر.س من ${hEsc(r.pay.account)} بتاريخ ${hEsc(r.pay.date)}`) : ""}</tbody></table>
+      <table class="sg" style="margin-top:14px;"><tr><td><strong>رئيس اللجنة الطالبة</strong><br>${hEsc(r.byName)}<br>التوقيع:</td><td><strong>رئيس المجلس الإداري</strong><br>${hEsc(r.decidedBy || "")}<br>التوقيع:</td><td><strong>رئيس اللجنة المالية</strong><br><br>التوقيع:</td></tr></table>
+      <div class="fr-foot">${hEsc(entity)} — طلب صرف رقم ${r.no}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
+    const w = window.open("", "_blank"); if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة."); return; }
+    w.document.write(html); w.document.close();
+  }
+  // ===== إدارة الحسابات (المدير) =====
+  let usrCache = [];
+  async function usrLoad() {
+    if (!isAdmin) return;
+    const box = document.getElementById("usrList"); if (!box) return;
+    box.innerHTML = '<div style="color:var(--muted);">⏳ جارٍ التحميل...</div>';
+    try { const out = await bkCall({ action: "userList" }); usrCache = out.users || []; renderUsers(); }
+    catch (e) { box.innerHTML = `<div class="rec-remind" style="display:flex;">⚠️ ${escHtml(reqErr(e))}</div>`; }
+  }
+  function renderUsers() {
+    const box = document.getElementById("usrList"); if (!box) return;
+    box.innerHTML = usrCache.length ? usrCache.map(u => `<div class="att-item"><span>${u.active ? "👤" : "⛔"}</span><span class="nm"><b>${escHtml(u.name)}</b>${u.board ? " — " + BOARD_LBL[u.board] : ""}${u.committee ? " — رئيس " + escHtml(u.committee) : ""}${u.active ? "" : " (موقوف)"}</span>
+      <button type="button" class="btn-action btn-outline att-btn" onclick="usrEdit('${u.id}')">✏️ تعديل</button><button type="button" class="btn-action btn-outline att-btn" onclick="usrDelete('${u.id}')">🗑️</button></div>`).join("") : '<div style="color:var(--muted); font-size:0.86rem;">لا توجد حسابات بعد.</div>';
+  }
+  function usrReset() { document.getElementById("usrForm").reset(); document.getElementById("usrId").value = ""; document.getElementById("usrPinHint").textContent = ""; document.getElementById("usrActive").checked = true; }
+  function usrEdit(id) {
+    const u = usrCache.find(x => x.id === id); if (!u) return;
+    document.getElementById("usrId").value = u.id; document.getElementById("usrName").value = u.name; document.getElementById("usrBoard").value = u.board || "";
+    document.getElementById("usrCom").value = u.committee || ""; document.getElementById("usrPin").value = ""; document.getElementById("usrActive").checked = u.active;
+    document.getElementById("usrPinHint").textContent = "(اتركه فارغاً لإبقاء الرمز الحالي)";
+    document.getElementById("usrName").focus();
+  }
+  async function usrSave(e) {
+    if (e) e.preventDefault();
+    const msg = document.getElementById("usrMsg");
+    const user = { id: document.getElementById("usrId").value || undefined, name: document.getElementById("usrName").value.trim(), board: document.getElementById("usrBoard").value,
+      committee: document.getElementById("usrCom").value.trim(), pin: normalizeDigits(document.getElementById("usrPin").value), active: document.getElementById("usrActive").checked };
+    if (!user.id && !user.pin) { msg.style.color = "#B42318"; msg.textContent = "اكتب رمز الدخول للحساب الجديد"; return false; }
+    if (!user.board && !user.committee) { msg.style.color = "#B42318"; msg.textContent = "حدّد المنصب في المجلس أو اللجنة"; return false; }
+    msg.style.color = "var(--muted)"; msg.textContent = "⏳ جارٍ الحفظ...";
+    try {
+      const out = await bkCall({ action: "userSave", user }); usrCache = out.users || []; renderUsers(); usrReset();
+      msg.style.color = "var(--rev-green)"; msg.textContent = "✅ حُفظ الحساب";
+    } catch (err) {
+      const m = String(err.message);
+      msg.style.color = "#B42318"; msg.textContent = m === "taken" ? "هذا الرمز مستخدم — اختر رمزاً آخر" : m === "short" ? "الرمز 4 أرقام على الأقل" : reqErr(err);
+    }
+    return false;
+  }
+  async function usrDelete(id) {
+    const u = usrCache.find(x => x.id === id); if (!u || !confirm(`حذف حساب «${u.name}»؟ لن يتمكن من الدخول بعد ذلك.`)) return;
+    try { const out = await bkCall({ action: "userDelete", id }); usrCache = out.users || []; renderUsers(); } catch (e) { alert(reqErr(e)); }
   }
   // ---- اللجان ----
   const FIN_INTRO = "اللجنة المالية إحدى لجان المجلس الإداري لأسرة الشعيبي بالأحساء، وتتولى إدارة الموارد المالية للأسرة وتسجيل الإيرادات والمصروفات ومتابعة المساهمات السنوية وإعداد التقارير المالية الدورية، وقد قامت بإعداد وتطوير هذه البوابة لتعزيز الشفافية وتيسير اطلاع أفراد الأسرة على الوضع المالي.";
@@ -5472,16 +5781,39 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       members: a.members || [], phone: a.phone || "", email: a.email || "", accounts: a.accounts || [] }];
   }
   function comVisible() { return COMS().filter(c => isAdmin || c.show); }
-  function updateAboutTab() { const b = document.getElementById("tabAboutBtn"); if (b) b.style.display = comVisible().length ? "" : "none"; }
+  function BOARD() { return (portalSettings && portalSettings.board) || {}; }
+  function boardVisible() { const b = BOARD(); return isAdmin || (b.show && (b.chair || b.vice || b.secretary)); }
+  function updateAboutTab() { const b = document.getElementById("tabAboutBtn"); if (b) b.style.display = comVisible().length || boardVisible() ? "" : "none"; }
+  function renderBoard() {
+    const box = document.getElementById("boardBox"); if (!box) return;
+    const b = BOARD();
+    if (!boardVisible()) { box.innerHTML = ""; return; }
+    const item = (name, role, extra) => `<div class="board-item"><b>${name ? escHtml(name) : '<span style="color:var(--muted); font-weight:600;">لم يُحدَّد</span>'}</b><span>${role}</span>${extra ? `<span style="display:block; margin-top:2px;">${escHtml(extra)}</span>` : ""}</div>`;
+    box.innerHTML = `<div class="board-card"><h4 style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">🏛️ أعضاء المجلس الإداري
+      ${isAdmin ? `<span style="display:flex; gap:6px;"><span class="req-who">${b.show ? "👁️ ظاهر للأعضاء" : "🔒 مخفي عن الأعضاء"}</span><button type="button" class="btn-action btn-outline" style="padding:3px 10px; font-size:0.8rem;" onclick="boardEdit()">✏️ تعديل</button></span>` : ""}</h4>
+      <div class="board-grid">${item(b.chair, "رئيس المجلس الإداري")}${item(b.vice, "نائب رئيس المجلس", b.viceExtra)}${item(b.secretary, "أمين المجلس")}</div></div>`;
+  }
+  function boardEdit() {
+    const b = BOARD();
+    document.getElementById("bdChair").value = b.chair || ""; document.getElementById("bdVice").value = b.vice || ""; document.getElementById("bdViceExtra").value = b.viceExtra || "";
+    document.getElementById("bdSec").value = b.secretary || ""; document.getElementById("bdShow").checked = !!b.show;
+    document.getElementById("boardEditor").style.display = ""; document.getElementById("boardBox").style.display = "none";
+  }
+  function boardCancel() { document.getElementById("boardEditor").style.display = "none"; document.getElementById("boardBox").style.display = ""; }
+  function boardSave() {
+    saveSettings({ board: { chair: document.getElementById("bdChair").value.trim(), vice: document.getElementById("bdVice").value.trim(), viceExtra: document.getElementById("bdViceExtra").value.trim(),
+      secretary: document.getElementById("bdSec").value.trim(), show: document.getElementById("bdShow").checked } });
+    boardCancel(); updateAboutTab(); renderBoard();
+  }
   function renderAbout() {
-    updateAboutTab();
+    updateAboutTab(); renderBoard();
     const box = document.getElementById("aboutBody"); if (!box) return;
     document.getElementById("aboutAdminBtns").style.display = isAdmin ? "flex" : "none";
     const all = COMS(), list = comVisible();
     if (comSel >= list.length) comSel = 0;
     document.getElementById("comChips").innerHTML = list.length > 1 || isAdmin ? list.map((c, i) => `<button type="button" class="com-chip${i === comSel ? " on" : ""}" onclick="comSel=${i}; renderAbout()">${escHtml(c.name)}${isAdmin ? (c.show ? ' <small>👁️ ظاهرة</small>' : ' <small>🔒 مخفية</small>') : ""}</button>`).join("") : "";
     const c = list[comSel];
-    if (!c) { box.innerHTML = '<div style="color:var(--muted);">لا توجد لجان معروضة حالياً.</div>'; return; }
+    if (!c) { box.innerHTML = list.length || isAdmin ? '<div style="color:var(--muted);">لا توجد لجان معروضة حالياً.</div>' : ""; return; }
     const realIdx = all.indexOf(c);
     const accs = (c.accounts || []).filter(x => isAdmin || x.show);
     const wa = c.phone ? String(c.phone).replace(/\D/g, "").replace(/^0/, "966") : "";
@@ -7029,7 +7361,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   const ADMIN_TAB_MAP = [["إضافة داعم", "entry"], ["تحديث البيانات من ملف", "entry"], ["المزامنة التلقائية", "entry"], ["إدارة المساهمين", "entry"],
     ["التقرير المالي والقوائم", "reports"], ["التقارير الشهرية", "reports"], ["التقارير الدورية", "reports"],
     ["بنود المصروفات", "finance"], ["المطابقة البنكية", "finance"], ["بدء سنة مالية", "finance"],
-    ["قائمة غير المساهمين", "contrib"], ["سجل التعديلات", "log"], ["النسخ الاحتياطي", "log"]];
+    ["قائمة غير المساهمين", "contrib"], ["حسابات المجلس ورؤساء اللجان", "users"], ["سجل التعديلات", "log"], ["النسخ الاحتياطي", "log"]];
   function initAdminTabs() {
     document.querySelectorAll("#adminPanel .admin-box").forEach(b => {
       const h = (b.querySelector("h4") || {}).textContent || "";
