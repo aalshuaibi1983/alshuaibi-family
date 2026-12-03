@@ -298,6 +298,7 @@
   .att-has { background:#FFFBEA; border-color:var(--gold); }
   .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; display:none; align-items:center; justify-content:center; padding:14px; }
   .modal-bg.show { display:flex; }
+  .push-nudge { position:fixed; bottom:12px; left:12px; right:12px; max-width:620px; margin:0 auto; z-index:9000; background:#2C4B2E; color:#F4E7B8; border:2px solid #C9A646; border-radius:14px; padding:10px 12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-weight:800; font-size:0.9rem; box-shadow:0 8px 24px rgba(0,0,0,.25); }
   .modal-box { background:#FFF; border-radius:16px; width:min(760px,100%); max-height:92vh; overflow:auto; padding:18px; box-shadow:0 20px 60px rgba(0,0,0,0.35); }
   .modal-box h3 { color:var(--primary-dark); margin:0 0 10px; font-size:1.05rem; }
   .att-list { display:flex; flex-direction:column; gap:8px; margin:10px 0; }
@@ -1294,7 +1295,7 @@
 <div class="section-title"><span>📝 طلبات الصرف</span><span class="req-who" id="reqWho"></span></div>
 <div class="req-flow">رئيس اللجنة (أو أمين المجلس نيابةً عنه) يقدّم الطلب ← رئيس المجلس الإداري أو من يفوّضه يعتمد أو يرفض ← رئيس اللجنة المالية ينفّذ الصرف ويُقيَّد في الكشوفات</div>
 <div class="req-deleg" id="reqDelegBox" style="display:none;"></div>
-<div style="margin:-4px 0 10px; display:flex; gap:6px; flex-wrap:wrap;"><button class="btn-action btn-gold" id="pushBtn" onclick="pushOpen()" style="font-size:0.8rem;" type="button">📱 إشعارات تطبيق الجوال</button><button class="btn-action btn-outline" id="reqNotifBtn" onclick="reqNotifEnable()" style="display:none; font-size:0.8rem;" type="button">🔔 تنبيهات المتصفح أثناء فتح البوابة</button></div>
+<div style="margin:-4px 0 10px; display:flex; gap:6px; flex-wrap:wrap;"><button class="btn-action btn-gold" id="pushBtn" onclick="pushOpen()" style="font-size:0.8rem;" type="button">🔔 إشعارات الجوال</button><button class="btn-action btn-outline" id="reqNotifBtn" onclick="reqNotifEnable()" style="display:none; font-size:0.8rem;" type="button">🔔 تنبيهات المتصفح أثناء فتح البوابة</button></div>
 <details class="req-new" id="reqNewBox" style="display:none;"><summary>➕ طلب صرف جديد</summary>
 <form class="tx-form-grid" id="reqForm" onsubmit="return reqSubmit(event)" style="margin-top:10px;">
 <div class="tx-field" id="reqComWrap" style="display:none;"><label>اللجنة (يقدّم الطلب نيابةً عنها) *</label><input id="reqCom" list="reqComList" type="text"/><datalist id="reqComList"></datalist></div>
@@ -1333,19 +1334,29 @@
 </div>
 <div class="modal-bg" id="pushModal" onclick="if(event.target===this) pushClose()">
 <div class="modal-box" style="max-width:520px;">
-<div style="display:flex; justify-content:space-between; align-items:center; gap:10px;"><h3>📱 إشعارات تطبيق الجوال</h3><button class="btn-action btn-outline" onclick="pushClose()" type="button">✕</button></div>
-<div style="font-size:0.88rem; line-height:1.9;">
-<p style="margin:0 0 8px;">تصلك إشعارات طلبات الصرف التي تخصك فقط على جوالك حتى لو كانت البوابة مغلقة، عن طريق تطبيق <b>ntfy</b> المجاني (بدون تسجيل).</p>
-<ol style="margin:0 0 10px; padding-inline-start:20px;">
+<div style="display:flex; justify-content:space-between; align-items:center; gap:10px;"><h3>🔔 إشعارات الجوال</h3><button class="btn-action btn-outline" onclick="pushClose()" type="button">✕</button></div>
+<div style="font-size:0.9rem; line-height:1.9;">
+<p style="margin:0 0 10px;">تصلك إشعارات طلبات الصرف التي تخصك فقط على هذا الجهاز، حتى لو كانت البوابة مغلقة.</p>
+<div id="pushIosBox" class="rec-remind" style="display:none; flex-direction:column; align-items:flex-start; gap:4px;">
+<b>📲 على الآيفون: ثبّت البوابة أولاً (مرة واحدة)</b>
+<span>1) افتح البوابة في <b>Safari</b> واضغط زر المشاركة <b>⎋</b> أسفل الشاشة.</span>
+<span>2) اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم «إضافة».</span>
+<span>3) افتح البوابة من أيقونتها في الشاشة الرئيسية، وادخل برمزك، ثم اضغط زر التفعيل.</span>
+</div>
+<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:6px 0;"><button class="btn-action btn-gold" id="pushOnBtn" onclick="pushEnableDevice()" style="font-size:1rem; padding:10px 18px;" type="button">🔔 تفعيل الإشعارات على هذا الجهاز</button><button class="btn-action btn-outline" id="pushTestBtn" onclick="pushTest()" style="display:none;" type="button">إرسال إشعار تجريبي</button><button class="btn-action btn-outline" id="pushOffBtn" onclick="pushDisableDevice()" style="display:none;" type="button">إيقاف على هذا الجهاز</button></div>
+<div id="pushMsg" style="font-weight:800; font-size:0.88rem; min-height:1.4em;"></div>
+<details id="pushNtfyBox" style="margin-top:10px;" ontoggle="if(this.open) pushNtfyLoad()"><summary style="cursor:pointer; color:var(--muted); font-size:0.85rem;">طريقة بديلة: تطبيق ntfy</summary>
+<ol style="margin:6px 0; padding-inline-start:20px; font-size:0.85rem;">
 <li>ثبّت التطبيق: <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">آيفون</a> — <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">أندرويد</a></li>
-<li>افتح التطبيق واضغط <b>+</b> (اشتراك في موضوع)، ثم الصق الرمز التالي واضغط اشتراك:</li>
+<li>اضغط <b>+</b> في التطبيق، والصق هذا الرمز ثم اشترك:</li>
 </ol>
-<div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"><code id="pushTopic" style="direction:ltr; background:var(--bg,#F3F6F3); border:1px solid #DCE5DC; padding:6px 10px; border-radius:8px; font-weight:800; user-select:all;">...</code><button class="btn-action btn-outline" onclick="pushCopy()" type="button">📋 نسخ</button><a class="btn-action btn-outline" id="pushLink" href="#" style="text-decoration:none;">فتح في التطبيق</a></div>
-<p style="margin:10px 0 0; color:var(--muted); font-size:0.8rem;">⚠️ هذا الرمز خاص بك — لا تشاركه مع أحد. إن شاركته بالخطأ اضغط «تغيير الرمز» ثم اشترك بالرمز الجديد.</p>
+<div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"><code id="pushTopic" style="direction:ltr; background:#F3F6F3; border:1px solid #DCE5DC; padding:6px 10px; border-radius:8px; font-weight:800; user-select:all;">...</code><button class="btn-action btn-outline" onclick="pushCopy()" type="button">📋 نسخ</button><button class="btn-action btn-outline" onclick="pushReset()" type="button">🔄 تغيير الرمز</button></div>
+<p style="margin:6px 0 0; color:var(--muted); font-size:0.78rem;">⚠️ الرمز خاص بك — لا تشاركه.</p>
+</details>
 </div>
-<div style="display:flex; gap:8px; align-items:center; margin-top:14px; flex-wrap:wrap;"><button class="btn-action btn-gold" onclick="pushTest()" type="button">🔔 إرسال إشعار تجريبي</button><button class="btn-action btn-outline" onclick="pushReset()" type="button">🔄 تغيير الرمز</button><span id="pushMsg" style="font-weight:800; font-size:0.85rem;"></span></div>
 </div>
 </div>
+<div class="push-nudge" id="pushNudge" style="display:none;"><span style="flex:1;">🔔 فعّل إشعارات طلبات الصرف على جوالك لتصلك أولاً بأول</span><button class="btn-action btn-gold" onclick="pushNudgeGo()" type="button">تفعيل</button><button class="btn-action btn-outline" onclick="pushNudgeLater()" type="button">لاحقاً</button></div>
 <div id="aboutView" style="display: none;">
 <div class="section-card">
 <div class="section-title"><span>🏛️ المجلس الإداري واللجان</span>
@@ -5589,7 +5600,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "3 ديسمبر — 9";
+  const APP_VERSION = "3 ديسمبر — 10";
   // ---- رسالة الترحيب ----
   function showWelcome() {
     let hidden = false; try { hidden = sessionStorage.getItem("shuaibi_welcome_hide") === "1"; } catch (e) {}
@@ -5618,7 +5629,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     }
     const tab = document.getElementById("tabReqBtn"); if (tab) tab.style.display = reqMe ? "" : "none";
     if (reqMe && !reqMe.admin) applyUserPages();
-    if (reqMe) { reqLoad(true); clearInterval(reqPollTimer); reqPollTimer = setInterval(() => { if (!document.hidden) reqLoad(true); }, 180000); }
+    if (reqMe) { setTimeout(pushNudgeCheck, 2500); reqLoad(true); clearInterval(reqPollTimer); reqPollTimer = setInterval(() => { if (!document.hidden) reqLoad(true); }, 180000); }
   }
   const USER_PAGES = [["finance", "📊 المؤشرات المالية", "tabFinanceBtn"], ["ledger", "📝 كشف الإيرادات والمصروفات", "tabLedgerBtn"], ["contributors", "👥 المساهمون", "tabContribBtn"],
     ["supporters", "🌟 صفحة الداعمين", "tabSupportersBtn"], ["about", "🏛️ المجلس واللجان", "tabAboutBtn"], ["events", "🎉 فعاليات لجنته", "tabEvUserBtn"], ["requests", "📝 طلبات الصرف", "tabReqBtn"]];
@@ -5710,34 +5721,89 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     try { const out = await reqCall({ action: "delegSet", userId, until: (until || "").trim() }); reqDeleg = out.delegate || null; renderDeleg(); reqLoad(true); }
     catch (e) { alert(reqErr(e)); }
   }
-  // ---- إشعارات تطبيق الجوال (ntfy) — كل شخص له رمز خاص يُنشئه الخادم ----
+  // ---- إشعارات الجوال: Web Push من البوابة نفسها (+ ntfy طريقة بديلة) ----
   let pushTopicVal = "";
-  function pushShow(t) {
-    pushTopicVal = t || "";
-    document.getElementById("pushTopic").textContent = pushTopicVal || "—";
-    document.getElementById("pushLink").href = pushTopicVal ? "ntfy://ntfy.sh/" + pushTopicVal : "#";
+  const pushIsIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const pushStandalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && location.protocol === "https:";
+  function pushMsgSet(t, color) { const m = document.getElementById("pushMsg"); if (m) { m.style.color = color || "var(--muted)"; m.textContent = t; } }
+  async function pushCurrentSub() { try { if (!pushSupported()) return null; const reg = await navigator.serviceWorker.getRegistration(); return reg ? await reg.pushManager.getSubscription() : null; } catch (e) { return null; } }
+  async function pushRefreshUi() {
+    const sub = await pushCurrentSub(), on = !!sub && Notification.permission === "granted";
+    const iosNeedsInstall = pushIsIos() && !pushStandalone();
+    document.getElementById("pushIosBox").style.display = iosNeedsInstall ? "flex" : "none";
+    document.getElementById("pushOnBtn").style.display = on || iosNeedsInstall ? "none" : "";
+    document.getElementById("pushTestBtn").style.display = on ? "" : "none";
+    document.getElementById("pushOffBtn").style.display = on ? "" : "none";
+    if (on) pushMsgSet("✅ الإشعارات مفعّلة على هذا الجهاز", "#166534");
+    else if (iosNeedsInstall) pushMsgSet("");
+    else if (!pushSupported()) pushMsgSet("هذا المتصفح لا يدعم الإشعارات — جرّب Chrome على أندرويد، أو Safari على الآيفون بعد إضافة البوابة للشاشة الرئيسية، أو الطريقة البديلة بالأسفل.", "#B42318");
+    else if (Notification.permission === "denied") pushMsgSet("الإشعارات محظورة لهذا الموقع في إعدادات الجوال/المتصفح — اسمح بها ثم اضغط التفعيل.", "#B42318");
+    else pushMsgSet("");
+    return on;
   }
-  async function pushOpen() {
-    document.getElementById("pushModal").classList.add("show");
-    const msg = document.getElementById("pushMsg"); msg.style.color = "var(--muted)"; msg.textContent = "⏳ جارٍ التحميل...";
-    try { const out = await reqCall({ action: "pushMe" }); pushShow(out.topic); msg.textContent = ""; }
-    catch (e) { pushShow(""); msg.style.color = "#B42318"; msg.textContent = String(e.message) === "bad" ? "الخادم يحتاج تحديثاً لتفعيل إشعارات الجوال" : reqErr(e); }
-  }
+  async function pushOpen() { document.getElementById("pushModal").classList.add("show"); pushNudgeHide(); await pushRefreshUi(); }
   function pushClose() { document.getElementById("pushModal").classList.remove("show"); }
-  function pushCopy() {
-    const msg = document.getElementById("pushMsg");
-    try { navigator.clipboard.writeText(pushTopicVal).then(() => { msg.style.color = "#166534"; msg.textContent = "✅ تم النسخ"; }); } catch (e) {}
+  function pushKeyBytes(b64) { const s = atob(b64.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((b64.length + 3) % 4)); return Uint8Array.from(s, c => c.charCodeAt(0)); }
+  async function pushEnableDevice() {
+    if (pushIsIos() && !pushStandalone()) { await pushRefreshUi(); return; }
+    if (!pushSupported()) { await pushRefreshUi(); return; }
+    pushMsgSet("⏳ جارٍ التفعيل...");
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") { await pushRefreshUi(); if (perm !== "denied") pushMsgSet("لم تُمنح الموافقة — اضغط التفعيل ثم «سماح».", "#B42318"); return; }
+      const reg = await navigator.serviceWorker.ready;
+      const { key } = await reqCall({ action: "pushKey" });
+      let sub = await reg.pushManager.getSubscription();
+      if (sub && sub.options && sub.options.applicationServerKey) {
+        const cur = new Uint8Array(sub.options.applicationServerKey), want = pushKeyBytes(key);
+        if (cur.length !== want.length || cur.some((v, i) => v !== want[i])) { await sub.unsubscribe(); sub = null; }
+      }
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKeyBytes(key) });
+      const dev = (pushIsIos() ? "آيفون" : /android/i.test(navigator.userAgent) ? "أندرويد" : "متصفح") + " — " + new Date().toLocaleDateString("ar-SA-u-ca-gregory");
+      await reqCall({ action: "pushSub", sub: sub.toJSON(), device: dev });
+      try { localStorage.setItem("shuaibi_push_on", "1"); } catch (e) {}
+      await pushRefreshUi();
+      const out = await reqCall({ action: "pushTest" });
+      pushMsgSet(out.sent ? "✅ تم التفعيل — وصلك إشعار تجريبي" : "✅ تم التفعيل على هذا الجهاز", "#166534");
+    } catch (e) { pushMsgSet(String(e && e.message) === "bad" ? "الخادم يحتاج تحديثاً لتفعيل الإشعارات" : "تعذّر التفعيل: " + (e && e.message || e), "#B42318"); }
+  }
+  async function pushDisableDevice() {
+    const sub = await pushCurrentSub();
+    if (sub) { try { await reqCall({ action: "pushUnsub", endpoint: sub.endpoint }); } catch (e) {} try { await sub.unsubscribe(); } catch (e) {} }
+    try { localStorage.removeItem("shuaibi_push_on"); } catch (e) {}
+    await pushRefreshUi(); pushMsgSet("أُوقفت الإشعارات على هذا الجهاز");
   }
   async function pushTest() {
-    const msg = document.getElementById("pushMsg"); msg.style.color = "var(--muted)"; msg.textContent = "⏳ جارٍ الإرسال...";
-    try { await reqCall({ action: "pushTest" }); msg.style.color = "#166534"; msg.textContent = "✅ أُرسل — تحقق من جوالك"; }
-    catch (e) { msg.style.color = "#B42318"; msg.textContent = reqErr(e); }
+    pushMsgSet("⏳ جارٍ الإرسال...");
+    try { const out = await reqCall({ action: "pushTest" }); pushMsgSet(out.sent || out.topic ? "✅ أُرسل — تحقق من جوالك" : "لا يوجد جهاز مفعّل بعد", out.sent || out.topic ? "#166534" : "#B42318"); }
+    catch (e) { pushMsgSet(reqErr(e), "#B42318"); }
   }
+  async function pushNtfyLoad() {
+    try { const out = await reqCall({ action: "pushNtfy" }); pushTopicVal = out.topic || ""; document.getElementById("pushTopic").textContent = pushTopicVal || "—"; }
+    catch (e) { document.getElementById("pushTopic").textContent = "—"; }
+  }
+  function pushCopy() { try { navigator.clipboard.writeText(pushTopicVal).then(() => pushMsgSet("✅ تم نسخ الرمز", "#166534")); } catch (e) {} }
   async function pushReset() {
-    if (!confirm("سيتوقف الرمز الحالي عن استقبال الإشعارات، وستحتاج للاشتراك بالرمز الجديد. متابعة؟")) return;
-    try { const out = await reqCall({ action: "pushReset" }); pushShow(out.topic); const msg = document.getElementById("pushMsg"); msg.style.color = "#166534"; msg.textContent = "✅ تم تغيير الرمز — اشترك به في التطبيق"; }
+    if (!confirm("سيتوقف الرمز الحالي في تطبيق ntfy، وستحتاج للاشتراك بالرمز الجديد. متابعة؟")) return;
+    try { const out = await reqCall({ action: "pushReset" }); pushTopicVal = out.topic || ""; document.getElementById("pushTopic").textContent = pushTopicVal; pushMsgSet("✅ تم تغيير الرمز", "#166534"); }
     catch (e) { alert(reqErr(e)); }
   }
+  // تذكير لطيف بعد الدخول لمن لم يفعّل الإشعارات على جهازه
+  async function pushNudgeCheck() {
+    if (!reqMe) return;
+    let later = 0; try { later = Number(localStorage.getItem("shuaibi_push_later") || 0); } catch (e) {}
+    if (Date.now() - later < 3 * 86400000) return;
+    if (pushSupported() || pushIsIos()) {
+      const sub = await pushCurrentSub();
+      if (sub && Notification.permission === "granted") { try { await reqCall({ action: "pushSub", sub: sub.toJSON() }); } catch (e) {} return; }
+      if ("Notification" in window && Notification.permission === "denied") return;
+      document.getElementById("pushNudge").style.display = "flex";
+    }
+  }
+  function pushNudgeHide() { const n = document.getElementById("pushNudge"); if (n) n.style.display = "none"; }
+  function pushNudgeGo() { pushNudgeHide(); pushOpen().then(() => { if (!(pushIsIos() && !pushStandalone())) pushEnableDevice(); }); }
+  function pushNudgeLater() { pushNudgeHide(); try { localStorage.setItem("shuaibi_push_later", String(Date.now())); } catch (e) {} }
   // ---- تنبيهات المتصفح/الجوال أثناء فتح البوابة ----
   function reqNotifEnable() {
     if (!("Notification" in window)) { alert("هذا المتصفح لا يدعم التنبيهات. على الآيفون أضف البوابة للشاشة الرئيسية أولاً."); return; }
@@ -5932,7 +5998,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   }
   function renderUsers() {
     const box = document.getElementById("usrList"); if (!box) return;
-    box.innerHTML = usrCache.length ? usrCache.map(u => `<div class="att-item"><span>${u.active ? "👤" : "⛔"}</span><span class="nm"><b>${escHtml(u.name)}</b>${u.board ? " — " + BOARD_LBL[u.board] : ""}${u.committee ? " — رئيس " + escHtml(u.committee) : ""}${u.active ? "" : " (موقوف)"}${u.push ? ' <small style="color:#166534;">📱 فعّل إشعارات الجوال</small>' : ""}${u.email ? ` <small>📧 ${escHtml(u.email)}</small>` : ""}${u.notify === false ? ' <small style="color:#B42318;">(الإشعارات متوقفة)</small>' : (!u.push && !u.email ? ' <small style="color:#B42318;">لم يفعّل إشعارات الجوال بعد</small>' : "")}<br><small style="color:var(--muted);">الصفحات: ${(u.pages || USER_PAGES.map(p => p[0])).map(k => (USER_PAGES.find(p => p[0] === k) || [, k])[1]).join("، ")}</small></span>
+    box.innerHTML = usrCache.length ? usrCache.map(u => `<div class="att-item"><span>${u.active ? "👤" : "⛔"}</span><span class="nm"><b>${escHtml(u.name)}</b>${u.board ? " — " + BOARD_LBL[u.board] : ""}${u.committee ? " — رئيس " + escHtml(u.committee) : ""}${u.active ? "" : " (موقوف)"}${u.devices ? ` <small style="color:#166534;">🔔 الإشعارات مفعّلة على ${u.devices} ${u.devices > 1 ? "أجهزة" : "جهاز"}</small>` : ""}${u.push ? ' <small style="color:#166534;">(ntfy)</small>' : ""}${u.email ? ` <small>📧 ${escHtml(u.email)}</small>` : ""}${u.notify === false ? ' <small style="color:#B42318;">(الإشعارات متوقفة)</small>' : (!u.devices && !u.push && !u.email ? ' <small style="color:#B42318;">لم يفعّل إشعارات الجوال بعد</small>' : "")}<br><small style="color:var(--muted);">الصفحات: ${(u.pages || USER_PAGES.map(p => p[0])).map(k => (USER_PAGES.find(p => p[0] === k) || [, k])[1]).join("، ")}</small></span>
       <button type="button" class="btn-action btn-outline att-btn" onclick="usrEdit('${u.id}')">✏️ تعديل</button><button type="button" class="btn-action btn-outline att-btn" onclick="usrDelete('${u.id}')">🗑️</button></div>`).join("") : '<div style="color:var(--muted); font-size:0.86rem;">لا توجد حسابات بعد.</div>';
   }
   async function admEmailSave() {
