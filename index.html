@@ -298,6 +298,14 @@
   .att-has { background:#FFFBEA; border-color:var(--gold); }
   .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; display:none; align-items:center; justify-content:center; padding:14px; }
   .modal-bg.show { display:flex; }
+  .usr-roster { background:#F6FAF6; border:1px solid #DCE5DC; border-radius:12px; padding:10px 12px; margin-top:10px; }
+  .ur-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:8px 0; border-bottom:1px dashed #DCE5DC; }
+  .ur-row:last-child { border-bottom:none; }
+  .ur-who { flex:1 1 220px; min-width:0; }
+  .ur-who b { display:block; }
+  .ur-who small { color:var(--muted); }
+  .ur-pin { width:120px; text-align:center; letter-spacing:2px; font-weight:800; }
+  .ur-st { font-size:0.8rem; font-weight:800; }
   .push-nudge { position:fixed; bottom:12px; left:12px; right:12px; max-width:620px; margin:0 auto; z-index:9000; background:#2C4B2E; color:#F4E7B8; border:2px solid #C9A646; border-radius:14px; padding:10px 12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-weight:800; font-size:0.9rem; box-shadow:0 8px 24px rgba(0,0,0,.25); }
   .modal-box { background:#FFF; border-radius:16px; width:min(760px,100%); max-height:92vh; overflow:auto; padding:18px; box-shadow:0 20px 60px rgba(0,0,0,0.35); }
   .modal-box h3 { color:var(--primary-dark); margin:0 0 10px; font-size:1.05rem; }
@@ -1134,6 +1142,11 @@
 <input class="rec-input" dir="ltr" id="admEmail" placeholder="name@gmail.com" style="max-width:260px;" type="email"/>
 <button class="btn-action btn-outline" onclick="admEmailSave()" type="button">حفظ</button><span id="admEmailMsg" style="font-weight:800; font-size:0.82rem;"></span>
 </div>
+<div class="usr-roster">
+<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;"><b style="color:var(--primary-dark);">📋 أعضاء المجلس ورؤساء اللجان (من صفحة اللجان)</b><small style="color:var(--muted);">اكتب رمزاً لكل شخص واضغط حفظ — يُنشأ حسابه تلقائياً بمنصبه ولجنته، ويمكنك تغيير الرمز في أي وقت</small></div>
+<div id="usrRoster" style="margin-top:8px;"></div>
+</div>
+<details style="margin-top:12px;"><summary style="cursor:pointer; font-weight:800; color:var(--primary-dark);">➕ إضافة حساب يدوياً / تعديل التفاصيل (البريد، الصفحات، الإيقاف)</summary>
 <form class="tx-form-grid" id="usrForm" onsubmit="return usrSave(event)">
 <input id="usrId" type="hidden"/>
 <div class="tx-field"><label>الاسم *</label><input id="usrName" required type="text"/></div>
@@ -1146,6 +1159,7 @@
 <div class="tx-field" style="grid-column: 1 / -1;"><label>الصفحات التي تظهر لصاحب الحساب</label><div class="pr-secs" id="usrPages" style="margin:4px 0 0;"></div></div>
 <div style="grid-column: 1 / -1; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><button class="btn-action btn-gold" type="submit">💾 حفظ الحساب</button><button class="btn-action btn-outline" onclick="usrReset()" type="button">جديد</button><span id="usrMsg" style="font-weight:800; font-size:0.85rem;"></span></div>
 </form>
+</details>
 <div class="att-list" id="usrList" style="margin-top:10px;"></div>
 </div>
 <!-- Periodic reports -->
@@ -1357,6 +1371,25 @@
 </div>
 </div>
 <div class="push-nudge" id="pushNudge" style="display:none;"><span style="flex:1;">🔔 فعّل إشعارات طلبات الصرف على جوالك لتصلك أولاً بأول</span><button class="btn-action btn-gold" onclick="pushNudgeGo()" type="button">تفعيل</button><button class="btn-action btn-outline" onclick="pushNudgeLater()" type="button">لاحقاً</button></div>
+<div class="modal-bg" id="usrPinModal" onclick="if(event.target===this) usrPinClose()">
+<div class="modal-box" style="max-width:440px;">
+<div style="display:flex; justify-content:space-between; align-items:center; gap:10px;"><h3>🔑 تغيير رمز الدخول</h3><button class="btn-action btn-outline" onclick="usrPinClose()" type="button">✕</button></div>
+<div id="upWho" style="font-weight:800; color:var(--primary-dark); margin-bottom:8px;"></div>
+<div id="upForm">
+<label style="font-weight:700; display:block;">الرمز الجديد (4 أرقام أو أكثر)
+<input autocomplete="off" dir="ltr" id="upPin" inputmode="numeric" type="text" style="width:100%; font-size:1.2rem; letter-spacing:3px; text-align:center;"/></label>
+<div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;"><button class="btn-action btn-outline" onclick="usrPinRandom()" type="button">🎲 رمز عشوائي</button><button class="btn-action btn-gold" id="upSaveBtn" onclick="usrPinSave()" type="button">💾 حفظ الرمز الجديد</button></div>
+<p style="margin:10px 0 0; color:var(--muted); font-size:0.8rem;">بعد الحفظ يتوقف الرمز القديم فوراً، ولا يستطيع أحد غيرك تغيير الرمز.</p>
+</div>
+<div id="upDone" style="display:none; text-align:center;">
+<div style="font-weight:800; color:#166534; margin-bottom:6px;">✅ تم تغيير الرمز</div>
+<div style="font-size:0.85rem; color:var(--muted);">الرمز الجديد — أبلغه لصاحب الحساب (لن يظهر مرة أخرى):</div>
+<div id="upNew" dir="ltr" style="font-size:1.8rem; font-weight:900; letter-spacing:6px; margin:8px 0; user-select:all;"></div>
+<button class="btn-action btn-outline" onclick="usrPinCopy()" type="button">📋 نسخ الرمز</button> <button class="btn-action btn-gold" onclick="usrPinClose()" type="button">تم</button>
+</div>
+<div id="upMsg" style="font-weight:800; font-size:0.85rem; color:#B42318; margin-top:8px;"></div>
+</div>
+</div>
 <div id="aboutView" style="display: none;">
 <div class="section-card">
 <div class="section-title"><span>🏛️ المجلس الإداري واللجان</span>
@@ -5600,7 +5633,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "3 ديسمبر — 10";
+  const APP_VERSION = "3 ديسمبر — 12";
   // ---- رسالة الترحيب ----
   function showWelcome() {
     let hidden = false; try { hidden = sessionStorage.getItem("shuaibi_welcome_hide") === "1"; } catch (e) {}
@@ -5997,9 +6030,10 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     catch (e) { box.innerHTML = `<div class="rec-remind" style="display:flex;">⚠️ ${escHtml(reqErr(e))}</div>`; }
   }
   function renderUsers() {
+    try { renderUsrRoster(); } catch (e) { console.warn("roster", e); }
     const box = document.getElementById("usrList"); if (!box) return;
-    box.innerHTML = usrCache.length ? usrCache.map(u => `<div class="att-item"><span>${u.active ? "👤" : "⛔"}</span><span class="nm"><b>${escHtml(u.name)}</b>${u.board ? " — " + BOARD_LBL[u.board] : ""}${u.committee ? " — رئيس " + escHtml(u.committee) : ""}${u.active ? "" : " (موقوف)"}${u.devices ? ` <small style="color:#166534;">🔔 الإشعارات مفعّلة على ${u.devices} ${u.devices > 1 ? "أجهزة" : "جهاز"}</small>` : ""}${u.push ? ' <small style="color:#166534;">(ntfy)</small>' : ""}${u.email ? ` <small>📧 ${escHtml(u.email)}</small>` : ""}${u.notify === false ? ' <small style="color:#B42318;">(الإشعارات متوقفة)</small>' : (!u.devices && !u.push && !u.email ? ' <small style="color:#B42318;">لم يفعّل إشعارات الجوال بعد</small>' : "")}<br><small style="color:var(--muted);">الصفحات: ${(u.pages || USER_PAGES.map(p => p[0])).map(k => (USER_PAGES.find(p => p[0] === k) || [, k])[1]).join("، ")}</small></span>
-      <button type="button" class="btn-action btn-outline att-btn" onclick="usrEdit('${u.id}')">✏️ تعديل</button><button type="button" class="btn-action btn-outline att-btn" onclick="usrDelete('${u.id}')">🗑️</button></div>`).join("") : '<div style="color:var(--muted); font-size:0.86rem;">لا توجد حسابات بعد.</div>';
+    box.innerHTML = usrCache.length ? usrCache.map(u => `<div class="att-item"><span>${u.active ? "👤" : "⛔"}</span><span class="nm"><b>${escHtml(u.name)}</b>${u.board ? " — " + BOARD_LBL[u.board] : ""}${u.committee ? " — رئيس " + escHtml(u.committee) : ""}${u.active ? "" : " (موقوف)"}${u.devices ? ` <small style="color:#166534;">🔔 الإشعارات مفعّلة على ${u.devices} ${u.devices > 1 ? "أجهزة" : "جهاز"}</small>` : ""}${u.push ? ' <small style="color:#166534;">(ntfy)</small>' : ""}${u.email ? ` <small>📧 ${escHtml(u.email)}</small>` : ""}${u.notify === false ? ' <small style="color:#B42318;">(الإشعارات متوقفة)</small>' : (!u.devices && !u.push && !u.email ? ' <small style="color:#B42318;">لم يفعّل إشعارات الجوال بعد</small>' : "")}${u.pinAt ? `<br><small style="color:var(--muted);">🔑 آخر تغيير للرمز: ${escHtml(new Date(u.pinAt).toLocaleDateString("ar-SA-u-ca-gregory"))}</small>` : ""}<br><small style="color:var(--muted);">الصفحات: ${(u.pages || USER_PAGES.map(p => p[0])).map(k => (USER_PAGES.find(p => p[0] === k) || [, k])[1]).join("، ")}</small></span>
+      <button type="button" class="btn-action btn-gold att-btn" onclick="usrPinOpen('${u.id}')">🔑 تغيير الرمز</button><button type="button" class="btn-action btn-outline att-btn" onclick="usrEdit('${u.id}')">✏️ تعديل</button><button type="button" class="btn-action btn-outline att-btn" onclick="usrDelete('${u.id}')">🗑️</button></div>`).join("") : '<div style="color:var(--muted); font-size:0.86rem;">لا توجد حسابات بعد.</div>';
   }
   async function admEmailSave() {
     const m = document.getElementById("admEmailMsg");
@@ -6039,6 +6073,89 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     }
     return false;
   }
+  // ---- قائمة المجلس ورؤساء اللجان من صفحة اللجان ← الحسابات ----
+  function usrRosterList() {
+    const out = [], b = BOARD();
+    if (b.chair) out.push({ key: "chair", name: b.chair, board: "chair", committee: "", label: "رئيس المجلس الإداري" });
+    if (b.vice) { const com = String(b.viceExtra || "").replace(/^رئيس(ة)?\s+/, "").trim(); out.push({ key: "vice", name: b.vice, board: "vice", committee: com, label: "نائب رئيس المجلس" + (b.viceExtra ? " — " + b.viceExtra : "") }); }
+    if (b.secretary) out.push({ key: "secretary", name: b.secretary, board: "secretary", committee: "", label: "أمين المجلس" });
+    COMS().forEach(c => {
+      const heads = (c.members || []).filter(m => m.name && /رئيس/.test(m.role || ""));
+      heads.forEach(m => out.push({ key: "c:" + c.id + ":" + m.name, name: m.name, board: "", committee: c.name, label: (m.role || "رئيس اللجنة") + " — " + c.name, finance: c.id === "finance" }));
+    });
+    return out;
+  }
+  function usrRosterMatch(p) {
+    const n = x => arNorm(x).replace(/\s+/g, "");
+    return usrCache.find(u => p.board && u.board === p.board) || usrCache.find(u => !p.board && u.committee && n(u.committee) === n(p.committee)) || usrCache.find(u => n(u.name) === n(p.name));
+  }
+  function renderUsrRoster() {
+    const box = document.getElementById("usrRoster"); if (!box) return;
+    const list = usrRosterList();
+    if (!list.length) { box.innerHTML = '<div style="color:var(--muted); font-size:0.86rem;">لا توجد أسماء في صفحة اللجان بعد — أضف رئيس المجلس ونائبه والأمين ورؤساء اللجان من صفحة «🏛️ اللجان».</div>'; return; }
+    box.innerHTML = list.map((p, i) => {
+      if (p.finance) return `<div class="ur-row"><div class="ur-who"><b>${escHtml(p.name)}</b><small>${escHtml(p.label)}</small></div><span class="ur-st" style="color:var(--muted);">يدخل برمز المدير</span></div>`;
+      const u = usrRosterMatch(p);
+      const st = u ? `<span class="ur-st" style="color:#166534;">✅ له حساب${u.active === false ? " (موقوف)" : ""}${u.pinAt ? " — آخر تغيير للرمز " + escHtml(new Date(u.pinAt).toLocaleDateString("ar-SA-u-ca-gregory")) : ""}</span>` : '<span class="ur-st" style="color:#B42318;">⚪ بدون حساب</span>';
+      return `<div class="ur-row" id="ur${i}"><div class="ur-who"><b>${escHtml(p.name)}</b><small>${escHtml(p.label)}</small><br>${st}</div>
+        <input class="rec-input ur-pin" dir="ltr" id="urPin${i}" inputmode="numeric" autocomplete="off" placeholder="${u ? "رمز جديد" : "الرمز"}" type="text"/>
+        <button class="btn-action btn-outline att-btn" onclick="usrRosterRandom(${i})" title="رمز عشوائي" type="button">🎲</button>
+        <button class="btn-action btn-gold att-btn" onclick="usrRosterSave(${i})" type="button">${u ? "🔑 تغيير الرمز" : "💾 إنشاء الحساب"}</button>
+        <span class="ur-st" id="urMsg${i}"></span></div>`;
+    }).join("");
+  }
+  function usrRosterRandom(i) { const a = new Uint32Array(1); crypto.getRandomValues(a); document.getElementById("urPin" + i).value = String(100000 + a[0] % 900000); }
+  async function usrRosterSave(i) {
+    const p = usrRosterList()[i]; if (!p || !isAdmin) return;
+    const pin = normalizeDigits(document.getElementById("urPin" + i).value).replace(/\s+/g, "");
+    const msg = document.getElementById("urMsg" + i);
+    if (!/^\d{4,}$/.test(pin)) { msg.style.color = "#B42318"; msg.textContent = "اكتب رمزاً من 4 أرقام أو أكثر"; return; }
+    msg.style.color = "var(--muted)"; msg.textContent = "⏳";
+    const u = usrRosterMatch(p);
+    try {
+      const out = u ? await bkCall({ action: "userSetPin", id: u.id, newPin: pin })
+        : await bkCall({ action: "userSave", user: { name: p.name, board: p.board, committee: p.committee, pin, active: true, notify: true } });
+      usrCache = out.users || usrCache; renderUsers();
+      const m2 = document.getElementById("urMsg" + i);
+      if (m2) { m2.style.color = "#166534"; m2.innerHTML = `✅ الرمز: <b dir="ltr" style="letter-spacing:2px;">${escHtml(pin)}</b> — أبلغه به`; }
+    } catch (err) {
+      const m = String(err.message);
+      msg.style.color = "#B42318"; msg.textContent = m === "taken" ? "الرمز مستخدم لحساب آخر" : m === "short" ? "4 أرقام على الأقل" : m === "bad" ? "الخادم يحتاج تحديثاً" : reqErr(err);
+    }
+  }
+  // ---- تغيير رمز الدخول (المدير فقط) ----
+  let upId = null;
+  function usrPinOpen(id) {
+    if (!isAdmin) return;
+    const u = usrCache.find(x => x.id === id); if (!u) return;
+    upId = id;
+    document.getElementById("upWho").textContent = u.name + (u.board ? " — " + BOARD_LBL[u.board] : "") + (u.committee ? " — رئيس " + u.committee : "");
+    document.getElementById("upPin").value = ""; document.getElementById("upMsg").textContent = "";
+    document.getElementById("upForm").style.display = ""; document.getElementById("upDone").style.display = "none";
+    document.getElementById("usrPinModal").classList.add("show");
+    setTimeout(() => document.getElementById("upPin").focus(), 50);
+  }
+  function usrPinClose() { document.getElementById("usrPinModal").classList.remove("show"); document.getElementById("upNew").textContent = ""; upId = null; }
+  function usrPinRandom() {
+    const a = new Uint32Array(1); crypto.getRandomValues(a);
+    document.getElementById("upPin").value = String(100000 + a[0] % 900000);
+  }
+  async function usrPinSave() {
+    const pin = normalizeDigits(document.getElementById("upPin").value).replace(/\s+/g, "");
+    const msg = document.getElementById("upMsg"); msg.textContent = "";
+    if (!/^\d{4,}$/.test(pin)) { msg.textContent = "اكتب رمزاً من 4 أرقام أو أكثر (أرقام فقط)"; return; }
+    const btn = document.getElementById("upSaveBtn"); btn.disabled = true;
+    try {
+      const out = await bkCall({ action: "userSetPin", id: upId, newPin: pin });
+      usrCache = out.users || usrCache; renderUsers();
+      document.getElementById("upNew").textContent = pin;
+      document.getElementById("upForm").style.display = "none"; document.getElementById("upDone").style.display = "";
+    } catch (err) {
+      const m = String(err.message);
+      msg.textContent = m === "taken" ? "هذا الرمز مستخدم لحساب آخر — اختر رمزاً غيره" : m === "short" ? "الرمز 4 أرقام على الأقل" : m === "bad" ? "الخادم يحتاج تحديثاً" : reqErr(err);
+    } finally { btn.disabled = false; }
+  }
+  function usrPinCopy() { try { navigator.clipboard.writeText(document.getElementById("upNew").textContent); } catch (e) {} }
   async function usrDelete(id) {
     const u = usrCache.find(x => x.id === id); if (!u || !confirm(`حذف حساب «${u.name}»؟ لن يتمكن من الدخول بعد ذلك.`)) return;
     try { const out = await bkCall({ action: "userDelete", id }); usrCache = out.users || []; renderUsers(); } catch (e) { alert(reqErr(e)); }
