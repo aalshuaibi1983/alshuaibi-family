@@ -5666,7 +5666,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "3 ديسمبر — 15";
+  const APP_VERSION = "3 ديسمبر — 16";
   // ---- رسالة الترحيب ----
   function showWelcome() {
     let hidden = false; try { hidden = sessionStorage.getItem("shuaibi_welcome_hide") === "1"; } catch (e) {}
@@ -6244,7 +6244,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     try { renderUsrRoster(); } catch (e) { console.warn("roster", e); }
     const box = document.getElementById("usrList"); if (!box) return;
     box.innerHTML = usrCache.length ? usrCache.map(u => `<div class="att-item"><span>${u.active ? "👤" : "⛔"}</span><span class="nm"><b>${escHtml(u.name)}</b>${u.board ? " — " + BOARD_LBL[u.board] : ""}${u.committee ? " — رئيس " + escHtml(u.committee) : ""}${u.active ? "" : " (موقوف)"}${u.devices ? ` <small style="color:#166534;">🔔 الإشعارات مفعّلة على ${u.devices} ${u.devices > 1 ? "أجهزة" : "جهاز"}</small>` : ""}${u.push ? ' <small style="color:#166534;">(ntfy)</small>' : ""}${u.email ? ` <small>📧 ${escHtml(u.email)}</small>` : ""}${u.notify === false ? ' <small style="color:#B42318;">(الإشعارات متوقفة)</small>' : (!u.devices && !u.push && !u.email ? ' <small style="color:#B42318;">لم يفعّل إشعارات الجوال بعد</small>' : "")}<br>${usrPinView(u)}${u.pinAt ? `<br><small style="color:var(--muted);">🔑 آخر تغيير للرمز: ${escHtml(new Date(u.pinAt).toLocaleDateString("ar-SA-u-ca-gregory"))}</small>` : ""}<br><small style="color:var(--muted);">الصفحات: ${(u.pages || USER_PAGES.map(p => p[0])).map(k => (USER_PAGES.find(p => p[0] === k) || [, k])[1]).join("، ")}</small></span>
-      <button type="button" class="btn-action btn-gold att-btn" onclick="usrPinOpen('${u.id}')">🔑 تغيير الرمز</button><button type="button" class="btn-action btn-outline att-btn" onclick="usrEdit('${u.id}')">✏️ تعديل</button><button type="button" class="btn-action btn-outline att-btn" onclick="usrDelete('${u.id}')">🗑️</button></div>`).join("") : '<div style="color:var(--muted); font-size:0.86rem;">لا توجد حسابات بعد.</div>';
+      <button type="button" class="btn-action btn-gold att-btn" onclick="usrPinOpen('${u.id}')">🔑 تغيير الرمز</button><button type="button" class="btn-action btn-outline att-btn" onclick="usrEdit('${u.id}')">✏️ تعديل / الصفحات</button><button type="button" class="btn-action btn-outline att-btn" onclick="usrDelete('${u.id}')">🗑️</button></div>`).join("") : '<div style="color:var(--muted); font-size:0.86rem;">لا توجد حسابات بعد.</div>';
   }
   async function admEmailSave() {
     const m = document.getElementById("admEmailMsg");
@@ -6263,7 +6263,9 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     document.getElementById("usrEmail").value = u.email || ""; document.getElementById("usrNotify").checked = u.notify !== false;
     document.getElementById("usrPinHint").textContent = "(اتركه فارغاً لإبقاء الرمز الحالي)";
     usrPagesRender(u.pages);
-    document.getElementById("usrName").focus();
+    const det = document.getElementById("usrForm").closest("details"); if (det) det.open = true;
+    const msg = document.getElementById("usrMsg"); if (msg) { msg.style.color = "var(--primary-dark)"; msg.textContent = `✏️ تعديل حساب «${u.name}» — اختر الصفحات ثم اضغط «💾 حفظ الحساب»`; }
+    setTimeout(() => { const pg = document.getElementById("usrPages"); (pg || document.getElementById("usrForm")).scrollIntoView({ behavior: "smooth", block: "center" }); }, 50);
   }
   async function usrSave(e) {
     if (e) e.preventDefault();
@@ -6311,7 +6313,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       return `<div class="ur-row" id="ur${i}"><div class="ur-who"><b>${escHtml(p.name)}</b><small>${escHtml(p.label)}</small><br>${st}</div>
         <input class="rec-input ur-pin" dir="ltr" id="urPin${i}" inputmode="numeric" autocomplete="off" placeholder="${u ? "رمز جديد" : "الرمز"}" type="text"/>
         <button class="btn-action btn-outline att-btn" onclick="usrRosterRandom(${i})" title="رمز عشوائي" type="button">🎲</button>
-        <button class="btn-action btn-gold att-btn" onclick="usrRosterSave(${i})" type="button">${u ? "🔑 تغيير الرمز" : "💾 إنشاء الحساب"}</button>
+        <button class="btn-action btn-gold att-btn" onclick="usrRosterSave(${i})" type="button">${u ? "🔑 تغيير الرمز" : "💾 إنشاء الحساب"}</button>${u ? `<button class="btn-action btn-outline att-btn" onclick="usrEdit('${u.id}')" type="button">📄 الصفحات</button>` : ""}
         <span class="ur-st" id="urMsg${i}"></span></div>`;
     }).join("");
   }
