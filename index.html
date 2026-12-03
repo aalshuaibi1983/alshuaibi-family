@@ -176,6 +176,11 @@
   .hdr-updated strong { color: var(--gold-light); font-weight: 800; }
   .hdr-title { text-align: center; }
   .hdr-title h1 { font-size: 1.35rem; color: var(--gold-light); font-weight: 800; line-height: 1.5; margin: 0; }
+  .remember-me { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.82rem; font-weight: 700; color: #5C6A5D; margin: 10px 0 2px; cursor: pointer; }
+  .me-chip { display: flex; align-items: center; gap: 10px; background: linear-gradient(135deg, #2C4B2E, #1F3A21); color: #F4E7B8; border: 1.5px solid #C9A646; border-radius: 14px; padding: 6px 14px 6px 12px; line-height: 1.35; }
+  .me-chip .me-ic { width: 34px; height: 34px; border-radius: 50%; background: #C9A646; color: #1F3A21; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; flex: none; }
+  .me-chip b { display: block; font-size: 0.95rem; color: #FFF7DC; }
+  .me-chip small { display: block; font-size: 0.78rem; color: #E8D79B; font-weight: 700; }
   .welcome-bar {
     position: relative; overflow: hidden; margin: 0 0 24px; padding: 18px 22px; display: flex; gap: 16px; align-items: center;
     background-color: #244026;
@@ -968,6 +973,7 @@
 <svg fill="none" height="20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="20"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
 </button>
 </div>
+<label class="remember-me"><input checked id="rememberMe" type="checkbox"/> البقاء مسجلاً على هذا الجهاز (لأصحاب الحسابات الخاصة)</label>
 <button class="btn-unlock" type="submit">دخول</button>
 </form>
 <div class="lock-error" id="lockErrorMsg"></div>
@@ -1004,7 +1010,7 @@
 <button class="nav-tab" id="tabEvUserBtn" onclick="switchView('evuser')" style="display:none;">🎉 فعاليات لجنتي</button>
 </div>
 <button class="btn-pill btn-admin" id="adminToggleBtn" onclick="openAdminGate()"></button>
-<button class="btn-pill" onclick="lockApp()">🔒 قفل</button>
+<button class="btn-pill" id="lockBtn" onclick="lockApp(true)">🔒 قفل</button>
 </div>
 </div>
 </header>
@@ -1013,6 +1019,7 @@
 <div class="update-banner-inner">
 <span class="update-badge" id="syncStatusBadge" style="font-size:0.8rem;"></span>
 <div id="roleBadge" style="font-weight:700; color:var(--primary);"></div>
+<div class="me-chip" id="meChip" style="display:none;"><span class="me-ic">👤</span><span><b id="meName"></b><small id="meRole"></small></span></div>
 </div>
 </div>
 <!-- Main Content -->
@@ -1304,8 +1311,8 @@
 <!-- VIEW 1: FINANCIAL DASHBOARD -->
 <div class="welcome-bar" id="welcomeBar" style="display:none;">
 <div class="wb-logo"><img alt="شعار الأسرة" id="wbLogo"/></div>
-<div class="wb-txt"><b>حياك الله في بوابة أسرة الشعيبي بالأحساء</b>
-<span>هنا تجد المؤشرات المالية للأسرة، وكشف الإيرادات والمصروفات، وسجل المساهمين والداعمين — بشفافية ومتابعة مستمرة.</span>
+<div class="wb-txt"><b id="wbTitle">حياك الله في بوابة أسرة الشعيبي بالأحساء</b>
+<span id="wbSub">هنا تجد المؤشرات المالية للأسرة، وكشف الإيرادات والمصروفات، وسجل المساهمين والداعمين — بشفافية ومتابعة مستمرة.</span>
 <em class="wb-tag" style="font-style:normal;">إعداد وتطوير اللجنة المالية</em></div>
 <button aria-label="إغلاق" class="wb-x" onclick="hideWelcome()" type="button">✕</button>
 </div>
@@ -2424,6 +2431,7 @@
       portalApply(r.data);
       setSyncBadge("ok", "🟢 متصل — البيانات محدّثة تلقائياً");
     } else if (r && r.error) {
+      if (r.error === "pin") forgetPin();
       lockApp();
     } else if (first) {
       setSyncBadge("warn", "⚠️ تعذر جلب أحدث البيانات، تحقق من الاتصال");
@@ -2854,10 +2862,45 @@
   }
 
   // Locking reloads the page so no data stays in memory or on screen.
-  function lockApp() {
+  function lockApp(manual) {
+    if (manual === true && reqMe && !reqMe.admin && rememberedPin()) {
+      if (!confirm("تسجيل الخروج من هذا الجهاز؟\nستحتاج إلى إدخال رمزك عند الدخول القادم.")) return;
+    }
+    if (manual === true) forgetPin();
     portalPin = ""; portalAdminPin = "";
     try { location.reload(); } catch (e) {}
   }
+  // ---- البقاء مسجلاً (للحسابات الخاصة فقط: رؤساء اللجان وأعضاء المجلس) ----
+  const REMEMBER_KEY = "shuaibi_remember_v1";
+  function rememberedPin() { try { return localStorage.getItem(REMEMBER_KEY) || ""; } catch (e) { return ""; } }
+  function forgetPin() { try { localStorage.removeItem(REMEMBER_KEY); } catch (e) {} }
+  function rememberPinIfPersonal() {
+    const box = document.getElementById("rememberMe");
+    if (!reqMe || reqMe.admin || !reqMe.id || !portalPin || portalAdminPin) return;
+    if (box && !box.checked && !rememberedPin()) return;
+    try { localStorage.setItem(REMEMBER_KEY, portalPin); } catch (e) {}
+    const lb = document.getElementById("lockBtn"); if (lb) lb.textContent = "🚪 تسجيل خروج";
+  }
+  async function autoLoginRemembered() {
+    const pin = rememberedPin(); if (!pin) return;
+    const lock = document.getElementById("lockScreen"), err = document.getElementById("lockErrorMsg");
+    if (err) err.textContent = "⏳ جارٍ الدخول تلقائياً...";
+    const r = await portalRead(pin);
+    if (r && r.data && r.role === "member") {
+      portalPin = pin; portalAdminPin = "";
+      portalServerKeys = Object.keys(r.data);
+      portalApply(r.data);
+      setSyncBadge("ok", "🟢 متصل — البيانات محدّثة تلقائياً");
+      unlockApp(false);
+      await reqDetectMe(false);
+      if (!reqMe || !reqMe.id) { forgetPin(); lockApp(); }
+    } else {
+      if (r && r.error === "pin") forgetPin();
+      if (err) err.textContent = r && r.error === "pin" ? "تغيّر رمز الدخول — أدخل رمزك الجديد" : r ? pinErrorText(r) : "تعذر الاتصال — أدخل رمزك أو أعد المحاولة";
+      if (lock) lock.style.display = "";
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(autoLoginRemembered, 0)); else setTimeout(autoLoginRemembered, 0);
 
   function setAdminState(flag) {
     isAdmin = !!flag;
@@ -5666,7 +5709,28 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "3 ديسمبر — 16";
+  const APP_VERSION = "3 ديسمبر — 17";
+  // ---- هوية صاحب الحساب (الاسم والصفة) ----
+  function meRoleText(m) {
+    const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
+    if (m.board === "vice") return "نائب رئيس المجلس الإداري" + (com ? " — " + com : "");
+    if (m.board === "chair") return "رئيس المجلس الإداري" + (com ? " — " + com : "");
+    if (m.board === "secretary") return "أمين المجلس الإداري" + (com ? " — " + com : "");
+    return com;
+  }
+  function renderMe() {
+    const chip = document.getElementById("meChip"), rb = document.getElementById("roleBadge");
+    const personal = reqMe && !reqMe.admin && reqMe.id;
+    if (chip) chip.style.display = personal ? "flex" : "none";
+    if (rb) rb.style.display = personal ? "none" : "";
+    if (!personal) return;
+    document.getElementById("meName").textContent = reqMe.name;
+    document.getElementById("meRole").textContent = meRoleText(reqMe);
+    const t = document.getElementById("wbTitle"), sb = document.getElementById("wbSub");
+    if (t) t.textContent = `حياك الله ${reqMe.name}`;
+    if (sb) sb.textContent = `${meRoleText(reqMe)} — أهلاً بك في بوابة أسرة الشعيبي بالأحساء، ومن صفحة «📝 طلبات الصرف» تتابع طلباتك وإشعاراتك.`;
+    showWelcome();
+  }
   // ---- رسالة الترحيب ----
   function showWelcome() {
     let hidden = false; try { hidden = sessionStorage.getItem("shuaibi_welcome_hide") === "1"; } catch (e) {}
@@ -5694,6 +5758,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       try { const out = await reqCall({ action: "me" }); reqMe = out.me || null; reqServerOk = true; } catch (e) { reqMe = null; reqServerOk = String(e.message) !== "bad"; }
     }
     const tab = document.getElementById("tabReqBtn"); if (tab) tab.style.display = reqMe ? "" : "none";
+    try { renderMe(); rememberPinIfPersonal(); } catch (e) { console.warn("me", e); }
     if (reqMe && !reqMe.admin) applyUserPages();
     if (reqMe) { setTimeout(pushNudgeCheck, 2500); reqLoad(true); clearInterval(reqPollTimer); reqPollTimer = setInterval(() => { if (!document.hidden) reqLoad(true); }, 180000); }
   }
