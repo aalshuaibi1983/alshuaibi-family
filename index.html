@@ -211,6 +211,8 @@
   .ev-committee { margin-top: 10px; font-size: 0.88rem; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .ev-committee:empty { display: none; }
   .ev-com-chip { background: #F1F6F1; border: 1px solid #D5E3D5; border-radius: 999px; padding: 3px 10px; font-weight: 700; }
+  .ev-com-main { background: var(--primary-dark); color: var(--gold-light); border-color: var(--primary-dark); }
+  .ev-com-missing { color: #7A4B00; background: #FFF7E6; border: 1px solid #F0C36D; border-radius: 10px; padding: 4px 10px; font-weight: 700; font-size: 0.84rem; }
   .ev-com-chip small { color: var(--muted); font-weight: 600; }
   .pr-secs { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 4px; padding: 10px 12px; background: #F6FAF6; border: 1px solid #DCE8DC; border-radius: 10px; }
   .pr-secs label { display: flex; gap: 6px; align-items: center; font-size: 0.86rem; font-weight: 700; cursor: pointer; }
@@ -1811,8 +1813,11 @@
 </div></details>
 <details class="ev-fees"><summary>👥 اللجنة المسؤولة</summary>
 <div style="margin-top:8px;">
-<label style="font-weight:700; font-size:0.85rem;">كل عضو في سطر: الاسم — المهمة (مثال: نورة محمد الشعيبي — رئيسة اللجنة)</label>
-<textarea class="rec-input" id="evCommittee" rows="5" style="width:100%; text-align:right;"></textarea>
+<label style="font-weight:700; font-size:0.85rem; display:block;">اسم اللجنة المسؤولة *
+<input class="rec-input" id="evComName" list="evComList" placeholder="مثال: اللجنة الاجتماعية" style="width:100%; text-align:right;" type="text"/></label>
+<datalist id="evComList"></datalist>
+<label style="font-weight:700; font-size:0.85rem; display:block; margin-top:8px;">أعضاء اللجنة (اختياري) — كل عضو في سطر: الاسم — المهمة</label>
+<textarea class="rec-input" id="evCommittee" placeholder="اختياري" rows="4" style="width:100%; text-align:right;"></textarea>
 <button class="btn-action btn-gold" onclick="evSaveCommittee()" type="button">حفظ اللجنة</button><span id="evComMsg" style="color:var(--rev-green); font-weight:800; margin-inline-start:8px;"></span>
 </div></details>
 </div>
@@ -5445,7 +5450,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "3 ديسمبر — 4";
+  const APP_VERSION = "3 ديسمبر — 5";
   // ---- رسالة الترحيب ----
   function showWelcome() {
     let hidden = false; try { hidden = sessionStorage.getItem("shuaibi_welcome_hide") === "1"; } catch (e) {}
@@ -6612,7 +6617,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     if (has("events")) {
       const evs = (EVD().list || []).filter(e => String(e.year) === String(year));
       if (evs.length) h += `<div class="fr-section">${head(N(), "الفعاليات", `فعاليات عام ${year}هـ`)}<table><thead><tr><th>الفعالية</th><th>عدد المشاركين</th><th>إجمالي الرسوم المحصلة</th><th>اللجنة المسؤولة</th></tr></thead><tbody>
-        ${evs.map(e => `<tr><td>${hEsc(e.title)}</td><td class="c">${fmtInt((e.entries || []).length)}</td><td class="n">${fa((e.entries || []).reduce((a, x) => a + Number(x.paid || 0), 0))}</td><td>${(e.committee || []).map(m => hEsc(m.name) + (m.role ? ` (${hEsc(m.role)})` : "")).join("، ") || "—"}</td></tr>`).join("")}</tbody></table></div>`;
+        ${evs.map(e => `<tr><td>${hEsc(e.title)}</td><td class="c">${fmtInt((e.entries || []).length)}</td><td class="n">${fa((e.entries || []).reduce((a, x) => a + Number(x.paid || 0), 0))}</td><td>${hEsc(e.committeeName || "") || "—"}</td></tr>`).join("")}</tbody></table></div>`;
     }
     if (has("invest")) {
       const ps = INV().portfolios || [];
@@ -7164,7 +7169,11 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     document.getElementById("evFeeMaid").value = ev.fees.maid;
     const com = ev.committee || [];
     const ta = document.getElementById("evCommittee"); if (ta && document.activeElement !== ta) ta.value = com.map(m => m.role ? `${m.name} — ${m.role}` : m.name).join("\n");
-    document.getElementById("evComView").innerHTML = com.length ? `<b>👥 اللجنة المسؤولة:</b> ${com.map(m => `<span class="ev-com-chip">${escHtml(m.name)}${m.role ? ` <small>— ${escHtml(m.role)}</small>` : ""}</span>`).join("")}` : "";
+    const cn = document.getElementById("evComName"); if (cn && document.activeElement !== cn) cn.value = ev.committeeName || "";
+    const dl = document.getElementById("evComList"); if (dl) dl.innerHTML = COMS().map(c => `<option value="${escHtml(c.name)}"></option>`).join("");
+    document.getElementById("evComView").innerHTML = ev.committeeName
+      ? `<b>👥 اللجنة المسؤولة:</b> <span class="ev-com-chip ev-com-main">${escHtml(ev.committeeName)}</span>${com.map(m => `<span class="ev-com-chip">${escHtml(m.name)}${m.role ? ` <small>— ${escHtml(m.role)}</small>` : ""}</span>`).join("")}`
+      : `<span class="ev-com-missing">⚠️ لم تُحدَّد اللجنة المسؤولة عن الفعالية — أضفها من «👥 اللجنة المسؤولة»</span>`;
     document.querySelectorAll("[data-evfee]").forEach(el => { el.textContent = fmtNum(ev.fees[el.dataset.evfee]).replace(".00", ""); });
     // branch selects
     const bs = evBranches();
@@ -7350,15 +7359,18 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   }
   function evPayFull(id) { evPayLater(id); }
   function evSaveCommittee() {
+    const m = document.getElementById("evComMsg");
+    const name = document.getElementById("evComName").value.replace(/\s+/g, " ").trim();
+    if (!name) { m.style.color = "#B42318"; m.textContent = "اسم اللجنة إجباري"; document.getElementById("evComName").focus(); return; }
     const lines = document.getElementById("evCommittee").value.split("\n").map(x => x.trim()).filter(Boolean);
     const com = lines.map(l => { const k = l.split(/\s+[—–-]\s+/); return { name: k[0].trim(), role: (k.slice(1).join(" — ") || "").trim() }; });
-    evSave(ev => { ev.committee = com; });
-    const m = document.getElementById("evComMsg"); m.textContent = "✅ حُفظت اللجنة"; setTimeout(() => { m.textContent = ""; }, 2500);
+    evSave(ev => { ev.committeeName = name; ev.committee = com; });
+    m.style.color = "var(--rev-green)"; m.textContent = "✅ حُفظت اللجنة"; setTimeout(() => { m.textContent = ""; }, 2500);
   }
   function evCommitteeHtml(ev) {
     const com = ev.committee || [];
     if (!com.length) return "";
-    return `<div class="ev-grp" style="margin-bottom:14px;"><div class="ev-grp-h"><b>👥 اللجنة المسؤولة عن الفعالية</b><span>${com.length}</span></div>
+    return `<div class="ev-grp" style="margin-bottom:14px;"><div class="ev-grp-h"><b>👥 أعضاء ${hEsc(ev.committeeName || "اللجنة المسؤولة")}</b><span>${com.length}</span></div>
       <table class="ev-fix"><colgroup><col style="width:6%"><col style="width:50%"><col style="width:44%"></colgroup><thead><tr><th>م</th><th>الاسم</th><th>المهمة</th></tr></thead><tbody>
       ${com.map((m, i) => `<tr><td class="c">${i + 1}</td><td>${hEsc(m.name)}</td><td>${hEsc(m.role || "")}</td></tr>`).join("")}</tbody></table></div>`;
   }
@@ -7413,8 +7425,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       @page{size:A4 ${kind === "attend" ? "portrait" : "landscape"};margin:10mm}</style></head><body><div class="fr">
       <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>${hEsc(ev.title)} ${ev.year}هـ — ${KT[kind]}</h2>
       <div class="fr-meta"><div><strong>الفرع:</strong> ${br ? hEsc(br) : "جميع الفروع"} — <strong>عدد الأسماء:</strong> ${list.length}</div>
-      <div><strong>الرسوم:</strong> بنت المساهم ${n(ev.fees.contrib)} — بنت غير المساهم ${n(ev.fees.non)} — العاملة ${n(ev.fees.maid)} ر.س</div><div><strong>تاريخ الطباعة:</strong> ${formatGregorianToday()}</div></div></div>
-      ${evCommitteeHtml(ev)}${body}<div class="fr-foot">${hEsc(entity)} — ${hEsc(ev.title)} ${ev.year}هـ${(ev.committee || []).length ? " — اللجنة المسؤولة: " + ev.committee.map(m => hEsc(m.name)).join("، ") : ""}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
+      <div><strong>الرسوم:</strong> بنت المساهم ${n(ev.fees.contrib)} — بنت غير المساهم ${n(ev.fees.non)} — العاملة ${n(ev.fees.maid)} ر.س</div><div><strong>تاريخ الطباعة:</strong> ${formatGregorianToday()}</div>${ev.committeeName ? `<div><strong>اللجنة المسؤولة:</strong> ${hEsc(ev.committeeName)}</div>` : ""}</div></div>
+      ${evCommitteeHtml(ev)}${body}<div class="fr-foot">${hEsc(entity)} — ${hEsc(ev.title)} ${ev.year}هـ${ev.committeeName ? " — " + hEsc(ev.committeeName) : ""}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
     const w = window.open("", "_blank");
     if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة."); return; }
     w.document.write(html); w.document.close();
@@ -7427,7 +7439,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       const ws = XLSX.utils.aoa_to_sheet(rows); ws["!cols"] = [{ wch: 5 }, { wch: 34 }, { wch: 18 }, { wch: 10 }, { wch: 24 }, { wch: 14 }, { wch: 10 }, { wch: 9 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 20 }];
       ws["!views"] = [{ RTL: true }];
       const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; XLSX.utils.book_append_sheet(wb, ws, "المشاركات");
-      if ((ev.committee || []).length) { const wc = XLSX.utils.aoa_to_sheet([["م", "الاسم", "المهمة"]].concat(ev.committee.map((m, i) => [i + 1, m.name, m.role || ""]))); wc["!cols"] = [{ wch: 5 }, { wch: 34 }, { wch: 26 }]; wc["!views"] = [{ RTL: true }]; XLSX.utils.book_append_sheet(wb, wc, "اللجنة المسؤولة"); }
+      if (ev.committeeName || (ev.committee || []).length) { const wc = XLSX.utils.aoa_to_sheet([["اللجنة المسؤولة", ev.committeeName || ""], [], ["م", "الاسم", "المهمة"]].concat(ev.committee.map((m, i) => [i + 1, m.name, m.role || ""]))); wc["!cols"] = [{ wch: 5 }, { wch: 34 }, { wch: 26 }]; wc["!views"] = [{ RTL: true }]; XLSX.utils.book_append_sheet(wb, wc, "اللجنة المسؤولة"); }
       XLSX.writeFile(wb, `${ev.title}_${ev.year}.xlsx`);
     });
   }
