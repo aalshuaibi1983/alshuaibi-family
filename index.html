@@ -176,6 +176,27 @@
   .hdr-updated strong { color: var(--gold-light); font-weight: 800; }
   .hdr-title { text-align: center; }
   .hdr-title h1 { font-size: 1.35rem; color: var(--gold-light); font-weight: 800; line-height: 1.5; margin: 0; }
+  .welcome-bar { max-width: 1200px; margin: 14px auto 0; padding: 12px 16px; display: flex; gap: 12px; align-items: center;
+    background: linear-gradient(135deg, #FFFDF3 0%, #F6F1DA 100%); border: 1.5px solid rgba(201,162,39,0.55); border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.05); }
+  .welcome-bar .wb-ico { font-size: 1.7rem; }
+  .welcome-bar .wb-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .welcome-bar .wb-txt b { color: var(--primary-dark); font-size: 1.05rem; }
+  .welcome-bar .wb-txt span { color: #5C6A5D; font-size: 0.85rem; line-height: 1.7; }
+  .welcome-bar .wb-x { background: none; border: none; font-size: 1rem; color: #7A867B; cursor: pointer; align-self: flex-start; }
+  @media (max-width: 700px) { .welcome-bar { margin: 10px 10px 0; } }
+  .about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 10px; }
+  .about-card { border: 1px solid #E3E9E3; border-radius: 12px; padding: 14px; background: #FBFCFB; }
+  .about-card h4 { color: var(--primary-dark); margin: 0 0 8px; font-size: 0.98rem; }
+  .about-card .ab-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed #E3E9E3; font-size: 0.9rem; }
+  .about-card .ab-row:last-child { border-bottom: none; }
+  .about-card .ab-role { color: var(--muted); font-size: 0.82rem; }
+  .ev-committee { margin-top: 10px; font-size: 0.88rem; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ev-committee:empty { display: none; }
+  .ev-com-chip { background: #F1F6F1; border: 1px solid #D5E3D5; border-radius: 999px; padding: 3px 10px; font-weight: 700; }
+  .ev-com-chip small { color: var(--muted); font-weight: 600; }
+  .pr-secs { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 4px; padding: 10px 12px; background: #F6FAF6; border: 1px solid #DCE8DC; border-radius: 10px; }
+  .pr-secs label { display: flex; gap: 6px; align-items: center; font-size: 0.86rem; font-weight: 700; cursor: pointer; }
+  .rec-remind { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: #FFF7E6; border: 1px solid #F0C36D; color: #7A4B00; font-weight: 700; font-size: 0.88rem; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .hdr-yr { display: inline-block; white-space: nowrap; font-size: 0.82em; color: #FFFFFF; background: rgba(255,255,255,0.12); border: 1px solid rgba(230,196,83,0.5); border-radius: 999px; padding: 0 10px; margin-inline-start: 4px; vertical-align: middle; }
   .hdr-credit { font-size: 0.76rem; color: #D7E4D8; opacity: 0.85; font-weight: 700; margin-top: 2px; }
   .hdr-logo { justify-self: start; display: flex; align-items: center; }
@@ -908,6 +929,7 @@
 <button class="nav-tab" id="tabLedgerBtn" onclick="switchView('ledger')">📝 كشف الإيرادات والمصروفات</button>
 <button class="nav-tab" id="tabContribBtn" onclick="switchView('contributors')">👥 المساهمون</button>
 <button class="nav-tab" id="tabSupportersBtn" onclick="switchView('supporters')">🌟 صفحة الداعمين</button>
+<button class="nav-tab" id="tabAboutBtn" onclick="switchView('about')">ℹ️ اللجنة المالية</button>
 <button class="nav-tab" id="tabEventsBtn" onclick="switchView('events')" style="display:none;">🎉 الفعاليات</button>
 </div>
 <button class="btn-pill btn-admin" id="adminToggleBtn" onclick="openAdminGate()"></button>
@@ -935,6 +957,7 @@
 <button class="btn-action btn-outline" onclick="exitAdminMode()" type="button">🚪 خروج من وضع المدير</button>
 </div>
 </div>
+<div class="rec-remind" id="recRemind" style="display:none;"></div>
 <div class="admin-tabs" id="adminTabs">
 <button data-tab="entry" onclick="adminTab('entry')" type="button"><span>➕</span>الإدخال والتحديث</button>
 <button data-tab="finance" onclick="adminTab('finance')" type="button"><span>🏦</span>المالية والمطابقة<b class="adm-badge" id="admBadgeFinance"></b></button>
@@ -1055,6 +1078,19 @@
 </div>
 <div class="att-list" id="repList"></div>
 </div>
+<!-- Periodic reports -->
+<div class="admin-box" style="grid-column: 1 / -1;">
+<h4>📊 التقارير الدورية للأسرة</h4>
+<p>تقرير ربع سنوي ونصف سنوي وسنوي لتوزيعه على أفراد الأسرة. اختر البيانات التي تظهر فيه — يُحفظ اختيارك ويُستخدم أيضاً للتقرير التلقائي الذي يُنشأ ويُحفظ في Google Drive عند أول دخول للمدير بعد انتهاء الفترة.</p>
+<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+<select class="rec-input" id="prPeriod" style="max-width:240px;"></select>
+<button class="btn-action btn-gold" onclick="savePeriodReport()" type="button">💾 حفظ PDF في Drive</button>
+<button class="btn-action btn-outline" onclick="previewPeriodReport()" type="button">👁️ عرض / طباعة</button>
+<span id="prMsg" style="font-weight:800; font-size:0.85rem;"></span>
+</div>
+<div class="pr-secs" id="prSecs"></div>
+<div class="att-list" id="prList"></div>
+</div>
 <!-- Non-contributors -->
 <div class="admin-box" style="grid-column: 1 / -1;">
 <h4>📋 قائمة غير المساهمين</h4>
@@ -1165,6 +1201,29 @@
 <div id="adminStatusMsg" style="margin-top:12px; font-size:0.86rem; font-weight:700; color:var(--primary-dark);"></div>
 </div>
 <!-- VIEW 1: FINANCIAL DASHBOARD -->
+<div class="welcome-bar" id="welcomeBar" style="display:none;">
+<div class="wb-ico">🌿</div>
+<div class="wb-txt"><b>حياك الله في بوابة أسرة الشعيبي بالأحساء</b>
+<span>هنا تجد المؤشرات المالية للأسرة، وكشف الإيرادات والمصروفات، وسجل المساهمين والداعمين — بشفافية ومتابعة مستمرة من اللجنة المالية.</span></div>
+<button aria-label="إغلاق" class="wb-x" onclick="hideWelcome()" type="button">✕</button>
+</div>
+<div id="aboutView" style="display: none;">
+<div class="section-card">
+<div class="section-title"><span>ℹ️ عن اللجنة المالية</span>
+<button class="btn-action btn-outline" id="aboutEditBtn" onclick="aboutEdit()" style="display:none;" type="button">✏️ تعديل</button></div>
+<div id="aboutBody"></div>
+<div id="aboutEditor" style="display:none;">
+<div class="tx-form-grid">
+<div class="tx-field" style="grid-column: 1 / -1;"><label>نبذة عن اللجنة</label><textarea id="abIntro" rows="3" style="width:100%;"></textarea></div>
+<div class="tx-field" style="grid-column: 1 / -1;"><label>أعضاء اللجنة — كل عضو في سطر: الاسم — الصفة</label><textarea id="abMembers" placeholder="محمد عبدالله الشعيبي — رئيس اللجنة" rows="5" style="width:100%;"></textarea></div>
+<div class="tx-field"><label>رقم التواصل (واتساب)</label><input dir="ltr" id="abPhone" placeholder="05xxxxxxxx" type="text"/></div>
+<div class="tx-field"><label>البريد الإلكتروني</label><input dir="ltr" id="abEmail" type="email"/></div>
+<div class="tx-field" style="grid-column: 1 / -1;"><label>الحسابات البنكية المعتمدة — كل حساب في سطر: اسم الحساب | البنك | رقم الآيبان | يظهر للأعضاء (نعم/لا)</label><textarea dir="auto" id="abAccounts" placeholder="حساب المساهمات و الدعم | مصرف الراجحي | SA00 0000 0000 0000 0000 0000 | لا" rows="5" style="width:100%;"></textarea></div>
+</div>
+<div style="display:flex; gap:8px; align-items:center; margin-top:10px;"><button class="btn-action btn-gold" onclick="aboutSave()" type="button">💾 حفظ</button><button class="btn-action btn-outline" onclick="aboutCancel()" type="button">إلغاء</button><span id="abMsg" style="font-weight:800; color:var(--rev-green);"></span></div>
+</div>
+</div>
+</div>
 <div id="financeView" style="display: block;">
 <div class="page-updated">🕒 آخر تحديث لهذه الصفحة: <strong id="puFinance"></strong></div>
 <div class="install-bar" id="installBar"><span id="installTxt" style="flex:1;"></span>
@@ -1725,8 +1784,15 @@
 <label>العاملة<input class="rec-input" id="evFeeMaid" min="0" step="1" type="number"/></label>
 <button class="btn-action btn-gold" onclick="evSaveFees()" type="button">حفظ</button><span id="evFeeMsg" style="color:var(--rev-green); font-weight:800;"></span>
 </div></details>
+<details class="ev-fees"><summary>👥 اللجنة المسؤولة</summary>
+<div style="margin-top:8px;">
+<label style="font-weight:700; font-size:0.85rem;">كل عضو في سطر: الاسم — المهمة (مثال: نورة محمد الشعيبي — رئيسة اللجنة)</label>
+<textarea class="rec-input" id="evCommittee" rows="5" style="width:100%; text-align:right;"></textarea>
+<button class="btn-action btn-gold" onclick="evSaveCommittee()" type="button">حفظ اللجنة</button><span id="evComMsg" style="color:var(--rev-green); font-weight:800; margin-inline-start:8px;"></span>
+</div></details>
 </div>
 <div class="ev-stats" id="evStats"></div>
+<div class="ev-committee" id="evComView"></div>
 </div>
 <div class="section-card" id="evFormCard">
 <div class="section-title"><span id="evFormTitle">➕ تسجيل طفلة</span></div>
@@ -2034,7 +2100,7 @@
         const json = JSON.stringify(data[key]);
         if (portalLastJson[key] === json || portalDirty.has(key)) return;
         portalLastJson[key] = json;
-        if (typeof data[key] === "object") { portalSettings = portalClone(data[key]); setTimeout(() => { renderFinanceExtras(); if (isAdmin) renderReportsBox(); }, 0); }
+        if (typeof data[key] === "object") { portalSettings = portalClone(data[key]); setTimeout(() => { renderFinanceExtras(); renderAbout(); if (isAdmin) { renderReportsBox(); renderPeriodBox(); recReminder(); } }, 0); }
         return;
       }
       if (key === "noncontrib" && data[key] != null) {
@@ -2049,7 +2115,7 @@
         if (portalLastJson[key] === json || portalDirty.has(key)) return;
         portalLastJson[key] = json;
         if (key === "changelog" && Array.isArray(data[key])) { changeLog = portalClone(data[key]); renderChangeLog(); }
-        if (key === "bankrec" && typeof data[key] === "object") { bankRec = portalClone(data[key]); renderBankRec(); }
+        if (key === "bankrec" && typeof data[key] === "object") { bankRec = portalClone(data[key]); renderBankRec(); recReminder(); }
         return;
       }
       const kk = parseYearKey(key);
@@ -2542,6 +2608,7 @@
     document.getElementById("accessPinInput").value = "";
     setAdminState(adminMode);
     renderAll();
+    showWelcome();
 
   }
 
@@ -2554,7 +2621,7 @@
   function setAdminState(flag) {
     isAdmin = !!flag;
     if (!isAdmin) portalAdminPin = "";
-    else { setTimeout(portalSeedMissing, 0); setTimeout(loadBackupList, 400); setTimeout(() => { renderBankRec(); renderChangeLog(); renderNewYearNote(); renderNonContrib(); renderSettingsBox(); renderReportsBox(); updateTxFormExtras(); initTxFormDate(); setTimeout(fixFeeAccounts, 1500); initAdminTabs(); document.getElementById('tabEventsBtn').style.display = ''; renderEvents(); setTimeout(autoMonthlyReport, 2500); }, 100); }
+    else { setTimeout(portalSeedMissing, 0); setTimeout(loadBackupList, 400); setTimeout(() => { renderBankRec(); renderChangeLog(); renderNewYearNote(); renderNonContrib(); renderSettingsBox(); renderReportsBox(); renderPeriodBox(); recReminder(); updateTxFormExtras(); initTxFormDate(); setTimeout(fixFeeAccounts, 1500); initAdminTabs(); document.getElementById('tabEventsBtn').style.display = ''; renderEvents(); setTimeout(autoMonthlyReport, 2500); setTimeout(autoPeriodReports, 6000); }, 100); }
     const panel = document.getElementById("adminPanel");
     const btn = document.getElementById("adminToggleBtn");
     const badge = document.getElementById("roleBadge");
@@ -2640,6 +2707,9 @@
     document.getElementById("contributorsView").style.display = view === "contributors" ? "block" : "none";
     document.getElementById("supportersView").style.display = view === "supporters" ? "block" : "none";
     document.getElementById("eventsView").style.display = view === "events" && isAdmin ? "block" : "none";
+    document.getElementById("aboutView").style.display = view === "about" ? "block" : "none";
+    document.getElementById("tabAboutBtn").classList.toggle("active", view === "about");
+    if (view === "about") renderAbout();
     document.getElementById("tabEventsBtn").classList.toggle("active", view === "events");
     if (view === "events") renderEvents();
 
@@ -5269,7 +5339,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       if (raw === "" || isNaN(Number(raw)) || !date) return;
       next[tr.dataset.acc] = { balance: Number(raw), date, book: recBook(tr.dataset.acc, date), savedAt: new Date().toISOString() };
     });
-    bankRec = next;
+    bankRec = next; setTimeout(recReminder, 0);
     portalDirty.add("bankrec"); clearTimeout(portalFlushTimer); portalFlushTimer = setTimeout(portalFlush, 200);
     const el = document.getElementById("recStatus");
     if (el) el.textContent = "✅ تم حفظ أرصدة الكشوف — ستبقى محفوظة للمطابقة القادمة";
@@ -5349,7 +5419,55 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "3 ديسمبر — 1";
+  const APP_VERSION = "3 ديسمبر — 2";
+  // ---- رسالة الترحيب ----
+  function showWelcome() {
+    let hidden = false; try { hidden = sessionStorage.getItem("shuaibi_welcome_hide") === "1"; } catch (e) {}
+    const el = document.getElementById("welcomeBar"); if (el && !hidden) el.style.display = "flex";
+  }
+  function hideWelcome() {
+    const el = document.getElementById("welcomeBar"); if (el) el.style.display = "none";
+    try { sessionStorage.setItem("shuaibi_welcome_hide", "1"); } catch (e) {}
+  }
+  // ---- عن اللجنة المالية ----
+  function ABOUT() {
+    const a = (portalSettings && portalSettings.about) || {};
+    return { intro: a.intro || "اللجنة المالية إحدى لجان المجلس الإداري لأسرة الشعيبي بالأحساء، وتتولى إدارة الموارد المالية للأسرة وتسجيل الإيرادات والمصروفات ومتابعة المساهمات السنوية وإعداد التقارير المالية الدورية، وقد قامت بإعداد وتطوير هذه البوابة لتعزيز الشفافية وتيسير اطلاع أفراد الأسرة على الوضع المالي.",
+      members: Array.isArray(a.members) ? a.members : [], phone: a.phone || "", email: a.email || "", accounts: Array.isArray(a.accounts) ? a.accounts : [] };
+  }
+  function renderAbout() {
+    const a = ABOUT(), box = document.getElementById("aboutBody");
+    if (!box) return;
+    document.getElementById("aboutEditBtn").style.display = isAdmin ? "" : "none";
+    const accs = a.accounts.filter(x => isAdmin || x.show);
+    const wa = a.phone ? String(a.phone).replace(/\D/g, "").replace(/^0/, "966") : "";
+    box.innerHTML = `<p style="line-height:2; color:#3C4A3D;">${escHtml(a.intro)}</p>
+      <div class="about-grid">
+        <div class="about-card"><h4>👥 أعضاء اللجنة</h4>${a.members.length ? a.members.map(m => `<div class="ab-row"><span>${escHtml(m.name)}</span><span class="ab-role">${escHtml(m.role || "")}</span></div>`).join("") : '<div class="ab-role">ستُضاف أسماء الأعضاء قريباً.</div>'}</div>
+        <div class="about-card"><h4>📞 التواصل مع اللجنة</h4>${a.phone || a.email ? `${a.phone ? `<div class="ab-row"><span>واتساب / جوال</span><a dir="ltr" href="https://wa.me/${wa}" rel="noopener" target="_blank">${escHtml(a.phone)}</a></div>` : ""}${a.email ? `<div class="ab-row"><span>البريد</span><a dir="ltr" href="mailto:${escHtml(a.email)}">${escHtml(a.email)}</a></div>` : ""}` : '<div class="ab-role">ستُضاف وسائل التواصل قريباً.</div>'}</div>
+        <div class="about-card"><h4>🏦 الحسابات البنكية المعتمدة</h4>${accs.length ? accs.map(x => `<div class="ab-row" style="flex-direction:column; gap:2px;"><b>${escHtml(x.name)}</b><span class="ab-role">${escHtml(x.bank || "")}</span>${x.iban ? `<bdi dir="ltr" style="font-weight:700;">${escHtml(x.iban)}</bdi>` : ""}${isAdmin && !x.show ? '<span class="ab-role">🔒 يظهر للمدير فقط</span>' : ""}</div>`).join("") : '<div class="ab-role">لا توجد حسابات معروضة.</div>'}</div>
+      </div>
+      <div style="margin-top:14px; color:var(--muted); font-size:0.82rem;">إعداد وتطوير البوابة: اللجنة المالية — المجلس الإداري لأسرة الشعيبي بالأحساء</div>`;
+  }
+  function aboutEdit() {
+    if (!isAdmin) return;
+    const a = ABOUT();
+    document.getElementById("abIntro").value = a.intro;
+    document.getElementById("abMembers").value = a.members.map(m => m.role ? `${m.name} — ${m.role}` : m.name).join("\n");
+    document.getElementById("abPhone").value = a.phone; document.getElementById("abEmail").value = a.email;
+    document.getElementById("abAccounts").value = a.accounts.map(x => [x.name, x.bank, x.iban, x.show ? "نعم" : "لا"].join(" | ")).join("\n");
+    document.getElementById("aboutEditor").style.display = ""; document.getElementById("aboutBody").style.display = "none";
+  }
+  function aboutCancel() { document.getElementById("aboutEditor").style.display = "none"; document.getElementById("aboutBody").style.display = ""; }
+  function aboutSave() {
+    if (!isAdmin) return;
+    const lines = id => document.getElementById(id).value.split("\n").map(x => x.trim()).filter(Boolean);
+    const members = lines("abMembers").map(l => { const k = l.split(/\s+[—–-]\s+/); return { name: k[0].trim(), role: (k.slice(1).join(" — ") || "").trim() }; });
+    const accounts = lines("abAccounts").map(l => { const k = l.split("|").map(x => x.trim()); return { name: k[0] || "", bank: k[1] || "", iban: k[2] || "", show: /^(نعم|yes|1)$/i.test(k[3] || "") }; });
+    saveSettings({ about: { intro: document.getElementById("abIntro").value.trim(), members, phone: document.getElementById("abPhone").value.trim(), email: document.getElementById("abEmail").value.trim(), accounts } });
+    aboutCancel(); renderAbout();
+    const m = document.getElementById("abMsg"); m.textContent = "✅ حُفظ"; setTimeout(() => { m.textContent = ""; }, 2500);
+  }
   document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".app-ver").forEach(e => e.textContent = APP_VERSION));
   // الترتيب الأبجدي العربي كما في ملف الأسرة: ا ثم إ ثم أ ثم آ ثم بقية الحروف (ة = ه، ى = ي)
   const AR_ORDER = "اإأآءبتثجحخدذرزسشصضطظعغفقكلمنهوي";
@@ -6329,6 +6447,182 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     h += `<div class="fr-foot">${hEsc(entity)} — التقرير المالي الشهري لشهر ${month} ${year}هـ — صدر بتاريخ ${today}</div></div></body></html>`;
     return h;
   }
+  // ===== التقارير الدورية (ربع سنوي / نصف سنوي / سنوي) =====
+  const PR_SECTIONS = [
+    ["summary", "الملخص التنفيذي"], ["accounts", "أرصدة الحسابات"], ["months", "الحركة الشهرية"],
+    ["revcat", "الإيرادات حسب البند"], ["expcat", "المصروفات حسب البند"], ["contrib", "إحصاءات المساهمين (أعداد فقط)"],
+    ["events", "الفعاليات"], ["invest", "محافظ الاستثمار"], ["sign", "خانة التوقيع والاعتماد"]];
+  const PR_DEFAULT = ["summary", "accounts", "months", "revcat", "expcat", "contrib", "sign"];
+  const PR_PERIODS = [
+    { k: "q1", t: "الربع الأول", f: 1, to: 3 }, { k: "q2", t: "الربع الثاني", f: 4, to: 6 }, { k: "q3", t: "الربع الثالث", f: 7, to: 9 }, { k: "q4", t: "الربع الرابع", f: 10, to: 12 },
+    { k: "h1", t: "النصف الأول", f: 1, to: 6 }, { k: "h2", t: "النصف الثاني", f: 7, to: 12 }, { k: "y", t: "التقرير السنوي", f: 1, to: 12 }];
+  function prSections() { const v = portalSettings && portalSettings.periodic && portalSettings.periodic.sections; return Array.isArray(v) ? v : PR_DEFAULT; }
+  function prReports() { return (portalSettings && Array.isArray(portalSettings.preports)) ? portalSettings.preports : []; }
+  function prLabel(per, year) { return `${per.t} لعام ${year}هـ (${HIJRI_MONTHS_LIST[per.f - 1]} – ${HIJRI_MONTHS_LIST[per.to - 1]})`; }
+  function renderPeriodBox() {
+    const sel = document.getElementById("prPeriod"); if (!sel || !isAdmin) return;
+    const cur = sel.value;
+    const opts = [];
+    PORTAL_YEARS.slice().sort((a, b) => Number(b) - Number(a)).forEach(y => PR_PERIODS.forEach(per => opts.push(`<option value="${y}|${per.k}">${prLabel(per, y)}</option>`)));
+    sel.innerHTML = opts.join("");
+    if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
+    else { const h = currentHijri(); if (h) { const q = PR_PERIODS.find(p => p.k.startsWith("q") && h.m >= p.f && h.m <= p.to); if (q && [...sel.options].some(o => o.value === `${h.y}|${q.k}`)) sel.value = `${h.y}|${q.k}`; } }
+    const on = prSections();
+    document.getElementById("prSecs").innerHTML = '<b style="width:100%; font-size:0.84rem; color:var(--primary-dark);">البيانات التي تظهر للأسرة في التقرير:</b>' +
+      PR_SECTIONS.map(([k, t]) => `<label><input type="checkbox" data-prsec="${k}" ${on.includes(k) ? "checked" : ""} onchange="prSaveSections()"/> ${t}</label>`).join("");
+    const list = prReports().slice().reverse();
+    document.getElementById("prList").innerHTML = list.length ? list.slice(0, 20).map(r => `<div class="att-item"><span>📊</span><span class="nm">${escHtml(r.label)}</span><span style="font-size:0.78rem; color:var(--muted);">${escHtml(r.at || "")}${r.auto ? " — تلقائي" : ""}</span>${r.url ? `<a class="btn-action btn-outline att-btn" href="${escHtml(r.url)}" rel="noopener" target="_blank">فتح في Drive</a>` : ""}</div>`).join("") : '<div style="color:var(--muted); font-size:0.86rem;">لم يُحفظ أي تقرير دوري بعد.</div>';
+  }
+  function prSaveSections() {
+    const secs = [...document.querySelectorAll("[data-prsec]")].filter(c => c.checked).map(c => c.dataset.prsec);
+    saveSettings({ periodic: Object.assign({}, (portalSettings && portalSettings.periodic) || {}, { sections: secs }) });
+  }
+  function prSelected() { const [y, k] = (document.getElementById("prPeriod").value || "").split("|"); return { year: y, per: PR_PERIODS.find(p => p.k === k) }; }
+  function periodReportHtml(year, per, secs) {
+    secs = secs || prSections();
+    const has = k => secs.includes(k);
+    const src = portalYearSource(year) || {};
+    const tx = src.txData || {};
+    let prefs = {}; try { prefs = JSON.parse(localStorage.getItem("shuaibi_official_report_prefs") || "{}"); } catch (e) {}
+    const entity = prefs.ofEntity || "المجلس الإداري لأسرة الشعيبي بالأحساء";
+    const months = HIJRI_MONTHS_LIST.slice(per.f - 1, per.to);
+    const accNames = ((src.finData && src.finData.accounts) || []).map(a => a.name);
+    const acc = {}; const A = n => (acc[n] = acc[n] || { o: 0, r: 0, p: 0 }); accNames.forEach(A);
+    const perMonth = months.map(m => ({ m, r: 0, p: 0, n: 0 }));
+    const cats = {}, rcats = {};
+    HIJRI_MONTHS_LIST.slice(0, per.to).forEach((m, k) => (tx[m] || []).forEach(t => {
+      const a = A(t.account || "—"), r = Number(t.rev || 0), e = Number(t.exp || 0);
+      if (k < per.f - 1 || isOpening(t)) { a.o += r - e; return; }
+      a.r += r; a.p += e;
+      const pm = perMonth[k - (per.f - 1)]; pm.r += r; pm.p += e; pm.n++;
+      if (e > 0) { const c = catOf(t); cats[c] = (cats[c] || 0) + e; }
+      if (r > 0) { const c = revCatOf(t); rcats[c] = (rcats[c] || 0) + r; }
+    }));
+    const names = Object.keys(acc);
+    const tot = names.reduce((x, n) => ({ o: x.o + acc[n].o, r: x.r + acc[n].r, p: x.p + acc[n].p }), { o: 0, r: 0, p: 0 });
+    const fa = v => fmtAcc(v), today = formatGregorianToday();
+    const head = (no, title, sub) => `<table class="mh"><tr><td><h3>${title}</h3><div class="fr-sub">${sub}</div></td><td class="mh-no"><span class="fr-no">${no}</span></td></tr></table>`;
+    const css = OFFICIAL_CSS + `
+      body { margin: 18px; background: #FFF; }
+      .fr .mh { width: 100%; border-collapse: collapse; border-bottom: 2.5px solid #2F5233; margin-bottom: 10px; }
+      .fr .mh td { border: none; padding: 0 0 6px; vertical-align: bottom; }
+      .fr .mh .mh-no { text-align: left; width: 120px; }
+      .fr .mh .fr-no { background: #2F5233; color: #F7E9B8; padding: 3px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 800; white-space: nowrap; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .fr .fr-section { break-inside: avoid; }
+      .fr .fr-sign { display: block; }
+      .fr .fr-sign table td { border: 1px solid #C9D6CA; height: 100px; vertical-align: top; width: 33%; line-height: 2; }
+      .fr .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 6px; }
+      .fr .kpi { border: 1px solid #C9D6CA; border-radius: 8px; padding: 8px; text-align: center; }
+      .fr .kpi b { display: block; font-size: 1.05rem; color: #2F5233; } .fr .kpi span { font-size: 0.76rem; color: #4A554B; }
+      @page { size: A4 portrait; margin: 12mm 10mm; }`;
+    const title = `${per.t} لعام ${year}هـ`;
+    let no = 0; const N = () => `قائمة (${++no})`;
+    let h = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>التقرير الدوري — ${title}</title><style>${css}</style></head><body><div class="fr">`;
+    h += `<div class="fr-cover"><img src="${LOGO_SRC}" alt="الشعار"><h1>${hEsc(entity)}</h1><h2>التقرير المالي الدوري<br>${title}</h2>
+      <div class="fr-meta"><div><strong>الفترة:</strong> من بداية ${months[0]} إلى نهاية ${months[months.length - 1]} ${year}هـ</div>
+      <div><strong>العملة:</strong> ريال سعودي (ر.س) — <strong>الأساس المحاسبي:</strong> الأساس النقدي</div>
+      <div><strong>تاريخ إصدار التقرير:</strong> ${today}</div></div>
+      <div><span class="fr-status draft">تقرير دوري لأفراد الأسرة</span></div></div>`;
+    if (has("summary")) h += `<div class="fr-section">${head("ملخص", "الملخص التنفيذي", title)}
+      <div class="kpis"><div class="kpi"><b>${fa(tot.o)}</b><span>الرصيد في بداية الفترة</span></div><div class="kpi"><b>${fa(tot.r)}</b><span>إجمالي الإيرادات</span></div>
+      <div class="kpi"><b>${fa(tot.p)}</b><span>إجمالي المصروفات</span></div><div class="kpi"><b>${fa(tot.o + tot.r - tot.p)}</b><span>الرصيد في نهاية الفترة</span></div></div>
+      <table><tbody><tr><td>فائض / (عجز) الإيرادات عن المصروفات خلال الفترة</td><td class="n">${fa(tot.r - tot.p)}</td></tr></tbody></table></div>`;
+    if (has("accounts")) h += `<div class="fr-section">${head(N(), "أرصدة الحسابات", title)}
+      <table><thead><tr><th>م</th><th>الحساب</th><th>الرصيد في بداية الفترة</th><th>الإيرادات</th><th>المصروفات</th><th>الرصيد في نهاية الفترة</th></tr></thead><tbody>
+      ${names.map((n, k) => `<tr><td class="c">${k + 1}</td><td>${hEsc(n)}</td><td class="n">${fa(acc[n].o)}</td><td class="n">${fa(acc[n].r)}</td><td class="n">${fa(acc[n].p)}</td><td class="n"><strong>${fa(acc[n].o + acc[n].r - acc[n].p)}</strong></td></tr>`).join("")}
+      <tr class="tot"><td colspan="2">الإجمالي</td><td class="n">${fa(tot.o)}</td><td class="n">${fa(tot.r)}</td><td class="n">${fa(tot.p)}</td><td class="n">${fa(tot.o + tot.r - tot.p)}</td></tr></tbody></table></div>`;
+    if (has("months")) h += `<div class="fr-section">${head(N(), "الحركة الشهرية", title)}
+      <table><thead><tr><th>الشهر</th><th>عدد الحركات</th><th>الإيرادات</th><th>المصروفات</th><th>الصافي</th></tr></thead><tbody>
+      ${perMonth.map(x => `<tr><td>${x.m}</td><td class="c">${fmtInt(x.n)}</td><td class="n">${fa(x.r)}</td><td class="n">${fa(x.p)}</td><td class="n">${fa(x.r - x.p)}</td></tr>`).join("")}
+      <tr class="tot"><td>الإجمالي</td><td class="c">${fmtInt(perMonth.reduce((a, x) => a + x.n, 0))}</td><td class="n">${fa(tot.r)}</td><td class="n">${fa(tot.p)}</td><td class="n">${fa(tot.r - tot.p)}</td></tr></tbody></table></div>`;
+    const catTable = (obj, ttl) => { const ks = Object.keys(obj).sort((a, b) => obj[b] - obj[a]), t = ks.reduce((x, c) => x + obj[c], 0);
+      return ks.length ? `<div class="fr-section">${head(N(), ttl, title)}<table><thead><tr><th>البند</th><th>المبلغ</th><th>النسبة</th></tr></thead><tbody>
+      ${ks.map(c => `<tr><td>${hEsc(c)}</td><td class="n">${fa(obj[c])}</td><td class="c">${t ? (obj[c] / t * 100).toFixed(1) : 0}%</td></tr>`).join("")}
+      <tr class="tot"><td>الإجمالي</td><td class="n">${fa(t)}</td><td class="c">100%</td></tr></tbody></table></div>` : ""; };
+    if (has("revcat")) h += catTable(rcats, "الإيرادات حسب البند");
+    if (has("expcat")) h += catTable(cats, "المصروفات حسب البند");
+    if (has("contrib") && src.contribData) {
+      const c = src.contribData, ms = c.menSummary || {}, bs = c.branchesSummary || [];
+      h += `<div class="fr-section">${head(N(), "إحصاءات المساهمين", `المساهمات السنوية لعام ${year}هـ — أعداد فقط`)}
+        <table><tbody><tr><td>عدد الرجال الملزمين</td><td class="c">${fmtInt(ms.obligated || 0)}</td></tr><tr><td>عدد المساهمين من الرجال</td><td class="c">${fmtInt(ms.contributors || 0)}</td></tr>
+        <tr><td>نسبة المساهمة</td><td class="c">${ms.obligated ? ((ms.contributors || 0) / ms.obligated * 100).toFixed(1) : 0}%</td></tr><tr><td>عدد المساهمات والداعمات من النساء</td><td class="c">${fmtInt((c.womenList || []).length)}</td></tr></tbody></table>
+        ${bs.length ? `<table style="margin-top:8px;"><thead><tr><th>الفرع</th><th>الملزمون</th><th>المساهمون</th><th>النسبة</th></tr></thead><tbody>${bs.map(b => `<tr><td>${hEsc(b.name)}</td><td class="c">${fmtInt(b.obligated || 0)}</td><td class="c">${fmtInt(b.contributors || 0)}</td><td class="c">${b.obligated ? ((b.contributors || 0) / b.obligated * 100).toFixed(1) : 0}%</td></tr>`).join("")}</tbody></table>` : ""}</div>`;
+    }
+    if (has("events")) {
+      const evs = (EVD().list || []).filter(e => String(e.year) === String(year));
+      if (evs.length) h += `<div class="fr-section">${head(N(), "الفعاليات", `فعاليات عام ${year}هـ`)}<table><thead><tr><th>الفعالية</th><th>عدد المشاركين</th><th>إجمالي الرسوم المحصلة</th><th>اللجنة المسؤولة</th></tr></thead><tbody>
+        ${evs.map(e => `<tr><td>${hEsc(e.title)}</td><td class="c">${fmtInt((e.entries || []).length)}</td><td class="n">${fa((e.entries || []).reduce((a, x) => a + Number(x.paid || 0), 0))}</td><td>${(e.committee || []).map(m => hEsc(m.name) + (m.role ? ` (${hEsc(m.role)})` : "")).join("، ") || "—"}</td></tr>`).join("")}</tbody></table></div>`;
+    }
+    if (has("invest")) {
+      const ps = INV().portfolios || [];
+      if (ps.length) h += `<div class="fr-section">${head(N(), "محافظ الاستثمار", "القيم كما في تاريخ التقرير")}<table><thead><tr><th>المحفظة</th><th>مبلغ الاستثمار</th><th>الرصيد الحالي</th><th>الربح / (الخسارة)</th></tr></thead><tbody>
+        ${ps.map(p => `<tr><td>${hEsc(p.name)}</td><td class="n">${fa(p.invested)}</td><td class="n">${fa(p.balance)}</td><td class="n">${fa(Number(p.balance || 0) - Number(p.invested || 0))}</td></tr>`).join("")}</tbody></table></div>`;
+    }
+    if (has("sign")) h += `<div class="fr-section fr-sign"><table><tr>
+      <td><strong>أعدّه</strong>${hEsc(prefs.ofPreparer || "")}<br>${hEsc(prefs.ofPreparerRole || "اللجنة المالية")}<br>التوقيع:</td>
+      <td><strong>اعتمده</strong>${hEsc(prefs.ofApprover || "")}<br>${hEsc(prefs.ofApproverRole || "رئيس مجلس الإدارة")}<br>التوقيع:</td>
+      <td><strong>ملاحظات</strong></td></tr></table></div>`;
+    h += `<div class="fr-foot">${hEsc(entity)} — التقرير المالي الدوري — ${title} — صدر بتاريخ ${today}</div></div></body></html>`;
+    return h;
+  }
+  function previewPeriodReport() {
+    const { year, per } = prSelected(); if (!per) return;
+    const w = window.open("", "_blank");
+    if (!w) { alert("اسمح بالنوافذ المنبثقة لعرض التقرير."); return; }
+    w.document.write(periodReportHtml(year, per).replace("</body>", "<script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body>"));
+    w.document.close();
+  }
+  async function savePeriodReport(year, per, auto) {
+    if (!year) { const x = prSelected(); year = x.year; per = x.per; }
+    if (!per) return false;
+    const msg = document.getElementById("prMsg"), label = prLabel(per, year);
+    if (!auto && msg) { msg.style.color = "var(--muted)"; msg.textContent = "⏳ جارٍ إنشاء التقرير وحفظه في Google Drive..."; }
+    try {
+      const out = await bkCall({ action: "saveReport", year, month: per.t, name: `التقرير الدوري - ${per.t} ${year}هـ`, html: periodReportHtml(year, per) });
+      const reps = prReports().filter(r => !(r.year === year && r.k === per.k));
+      reps.push({ year, k: per.k, label, id: out.file.id, url: out.file.url, at: new Date().toISOString().slice(0, 10), auto: !!auto });
+      saveSettings({ preports: reps.slice(-40) });
+      if (msg) { msg.style.color = "var(--rev-green)"; msg.textContent = `✅ حُفظ «${per.t} ${year}هـ» في Google Drive`; }
+      renderPeriodBox();
+      return true;
+    } catch (e) {
+      if (!auto && msg) { msg.style.color = "#B42318"; msg.textContent = String(e && e.message) === "bad" ? "⚠️ الخادم يحتاج تحديثاً لدعم التقارير" : "⚠️ تعذر الحفظ: " + e.message; }
+      return false;
+    }
+  }
+  let autoPeriodDone = false;
+  async function autoPeriodReports() {
+    if (autoPeriodDone || !isAdmin) return;
+    autoPeriodDone = true;
+    const h = currentHijri(); if (!h) return;
+    for (const per of PR_PERIODS) {
+      // آخر فترة مكتملة من هذا النوع
+      let y = String(h.y);
+      const sameKind = PR_PERIODS.filter(p => p.k[0] === per.k[0]);
+      const done = sameKind.filter(p => p.to < h.m);
+      let target = null;
+      if (done.length) target = done[done.length - 1];
+      else { y = String(Number(h.y) - 1); target = sameKind[sameKind.length - 1]; }
+      if (target.k !== per.k) continue;
+      const src = portalYearSource(y);
+      if (!src || !src.txData || !HIJRI_MONTHS_LIST.slice(per.f - 1, per.to).some(m => (src.txData[m] || []).length)) continue;
+      if (prReports().some(r => r.year === y && r.k === per.k)) continue;
+      await savePeriodReport(y, per, true);
+    }
+  }
+  // ===== تنبيه المطابقة البنكية =====
+  function recReminder() {
+    const box = document.getElementById("recRemind"); if (!box) return;
+    if (!isAdmin) { box.style.display = "none"; return; }
+    const rec = bankRec || {};
+    const times = Object.values(rec).map(r => Date.parse(r && (r.savedAt || r.date))).filter(t => !isNaN(t));
+    const last = times.length ? Math.max(...times) : 0;
+    const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
+    if (days !== null && days < 30) { box.style.display = "none"; return; }
+    box.style.display = "flex";
+    box.innerHTML = `⏰ ${days === null ? "لم تُسجَّل أي مطابقة بنكية بعد." : `مرّ ${days} يوماً على آخر مطابقة بنكية.`} يُنصح بإدخال أرصدة كشف البنك شهرياً للتأكد من تطابق الحسابات.
+      <button type="button" class="btn-action btn-outline" style="padding:4px 10px; font-size:0.8rem;" onclick="adminTab('finance'); setTimeout(()=>{const b=document.getElementById('recBody'); if(b) b.scrollIntoView({behavior:'smooth', block:'center'});},150)">فتح المطابقة البنكية</button>`;
+  }
   function renderReportsBox() {
     const sel = document.getElementById("repMonth"), list = document.getElementById("repList");
     if (!sel || !isAdmin) return;
@@ -6667,7 +6961,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // ---- Admin panel tabs ----
   const ADMIN_TAB_MAP = [["إضافة داعم", "entry"], ["تحديث البيانات من ملف", "entry"], ["المزامنة التلقائية", "entry"], ["إدارة المساهمين", "entry"],
-    ["التقرير المالي والقوائم", "reports"], ["التقارير الشهرية", "reports"],
+    ["التقرير المالي والقوائم", "reports"], ["التقارير الشهرية", "reports"], ["التقارير الدورية", "reports"],
     ["بنود المصروفات", "finance"], ["المطابقة البنكية", "finance"], ["بدء سنة مالية", "finance"],
     ["قائمة غير المساهمين", "contrib"], ["سجل التعديلات", "log"], ["النسخ الاحتياطي", "log"]];
   function initAdminTabs() {
@@ -6807,6 +7101,9 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     document.getElementById("evFeeContrib").value = ev.fees.contrib;
     document.getElementById("evFeeNon").value = ev.fees.non;
     document.getElementById("evFeeMaid").value = ev.fees.maid;
+    const com = ev.committee || [];
+    const ta = document.getElementById("evCommittee"); if (ta && document.activeElement !== ta) ta.value = com.map(m => m.role ? `${m.name} — ${m.role}` : m.name).join("\n");
+    document.getElementById("evComView").innerHTML = com.length ? `<b>👥 اللجنة المسؤولة:</b> ${com.map(m => `<span class="ev-com-chip">${escHtml(m.name)}${m.role ? ` <small>— ${escHtml(m.role)}</small>` : ""}</span>`).join("")}` : "";
     document.querySelectorAll("[data-evfee]").forEach(el => { el.textContent = fmtNum(ev.fees[el.dataset.evfee]).replace(".00", ""); });
     // branch selects
     const bs = evBranches();
@@ -6991,6 +7288,19 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     evAddPay(id, -amt, date);
   }
   function evPayFull(id) { evPayLater(id); }
+  function evSaveCommittee() {
+    const lines = document.getElementById("evCommittee").value.split("\n").map(x => x.trim()).filter(Boolean);
+    const com = lines.map(l => { const k = l.split(/\s+[—–-]\s+/); return { name: k[0].trim(), role: (k.slice(1).join(" — ") || "").trim() }; });
+    evSave(ev => { ev.committee = com; });
+    const m = document.getElementById("evComMsg"); m.textContent = "✅ حُفظت اللجنة"; setTimeout(() => { m.textContent = ""; }, 2500);
+  }
+  function evCommitteeHtml(ev) {
+    const com = ev.committee || [];
+    if (!com.length) return "";
+    return `<div class="ev-grp" style="margin-bottom:14px;"><div class="ev-grp-h"><b>👥 اللجنة المسؤولة عن الفعالية</b><span>${com.length}</span></div>
+      <table class="ev-fix"><colgroup><col style="width:6%"><col style="width:50%"><col style="width:44%"></colgroup><thead><tr><th>م</th><th>الاسم</th><th>المهمة</th></tr></thead><tbody>
+      ${com.map((m, i) => `<tr><td class="c">${i + 1}</td><td>${hEsc(m.name)}</td><td>${hEsc(m.role || "")}</td></tr>`).join("")}</tbody></table></div>`;
+  }
   function evSaveFees() {
     const v = id => Math.max(0, Number(document.getElementById(id).value || 0));
     evSave(ev => { ev.fees = { contrib: v("evFeeContrib"), non: v("evFeeNon"), maid: v("evFeeMaid") }; });
@@ -7043,7 +7353,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>${hEsc(ev.title)} ${ev.year}هـ — ${KT[kind]}</h2>
       <div class="fr-meta"><div><strong>الفرع:</strong> ${br ? hEsc(br) : "جميع الفروع"} — <strong>عدد الأسماء:</strong> ${list.length}</div>
       <div><strong>الرسوم:</strong> بنت المساهم ${n(ev.fees.contrib)} — بنت غير المساهم ${n(ev.fees.non)} — العاملة ${n(ev.fees.maid)} ر.س</div><div><strong>تاريخ الطباعة:</strong> ${formatGregorianToday()}</div></div></div>
-      ${body}<div class="fr-foot">${hEsc(entity)} — ${hEsc(ev.title)} ${ev.year}هـ</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
+      ${evCommitteeHtml(ev)}${body}<div class="fr-foot">${hEsc(entity)} — ${hEsc(ev.title)} ${ev.year}هـ${(ev.committee || []).length ? " — اللجنة المسؤولة: " + ev.committee.map(m => hEsc(m.name)).join("، ") : ""}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
     const w = window.open("", "_blank");
     if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة."); return; }
     w.document.write(html); w.document.close();
@@ -7056,6 +7366,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       const ws = XLSX.utils.aoa_to_sheet(rows); ws["!cols"] = [{ wch: 5 }, { wch: 34 }, { wch: 18 }, { wch: 10 }, { wch: 24 }, { wch: 14 }, { wch: 10 }, { wch: 9 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 20 }];
       ws["!views"] = [{ RTL: true }];
       const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; XLSX.utils.book_append_sheet(wb, ws, "المشاركات");
+      if ((ev.committee || []).length) { const wc = XLSX.utils.aoa_to_sheet([["م", "الاسم", "المهمة"]].concat(ev.committee.map((m, i) => [i + 1, m.name, m.role || ""]))); wc["!cols"] = [{ wch: 5 }, { wch: 34 }, { wch: 26 }]; wc["!views"] = [{ RTL: true }]; XLSX.utils.book_append_sheet(wb, wc, "اللجنة المسؤولة"); }
       XLSX.writeFile(wb, `${ev.title}_${ev.year}.xlsx`);
     });
   }
