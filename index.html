@@ -176,14 +176,23 @@
   .hdr-updated strong { color: var(--gold-light); font-weight: 800; }
   .hdr-title { text-align: center; }
   .hdr-title h1 { font-size: 1.35rem; color: var(--gold-light); font-weight: 800; line-height: 1.5; margin: 0; }
-  .welcome-bar { max-width: 1200px; margin: 14px auto 0; padding: 12px 16px; display: flex; gap: 12px; align-items: center;
-    background: linear-gradient(135deg, #FFFDF3 0%, #F6F1DA 100%); border: 1.5px solid rgba(201,162,39,0.55); border-radius: 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.05); }
-  .welcome-bar .wb-ico { font-size: 1.7rem; }
-  .welcome-bar .wb-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-  .welcome-bar .wb-txt b { color: var(--primary-dark); font-size: 1.05rem; }
-  .welcome-bar .wb-txt span { color: #5C6A5D; font-size: 0.85rem; line-height: 1.7; }
-  .welcome-bar .wb-x { background: none; border: none; font-size: 1rem; color: #7A867B; cursor: pointer; align-self: flex-start; }
-  @media (max-width: 700px) { .welcome-bar { margin: 10px 10px 0; } }
+  .welcome-bar {
+    position: relative; overflow: hidden; margin: 0 0 24px; padding: 18px 22px; display: flex; gap: 16px; align-items: center;
+    background-color: #244026;
+    background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(135deg, #2C4B2E 0%, #1E3821 100%);
+    background-size: 20px 20px, 100% 100%;
+    border: 1.5px solid rgba(201,162,39,0.55); border-bottom: 4px solid var(--gold); border-radius: 16px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.12); color: #FFFFFF;
+  }
+  .welcome-bar .wb-logo { flex: 0 0 auto; width: 62px; height: 62px; background: #FFF; border: 2px solid var(--gold); border-radius: 14px; display: flex; align-items: center; justify-content: center; padding: 5px; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+  .welcome-bar .wb-logo img { width: 100%; height: auto; display: block; }
+  .welcome-bar .wb-txt { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .welcome-bar .wb-txt b { color: var(--gold-light); font-size: 1.15rem; font-weight: 800; }
+  .welcome-bar .wb-txt span { color: #D7E4D8; font-size: 0.88rem; line-height: 1.8; }
+  .welcome-bar .wb-tag { align-self: flex-start; margin-top: 4px; background: rgba(230,196,83,0.14); border: 1px solid rgba(230,196,83,0.5); color: #F4E7B8; border-radius: 999px; padding: 2px 12px; font-size: 0.76rem; font-weight: 800; }
+  .welcome-bar .wb-x { position: absolute; top: 10px; left: 10px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #FFF; font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .welcome-bar .wb-x:hover { background: rgba(255,255,255,0.18); }
+  @media (max-width: 700px) { .welcome-bar { padding: 14px 14px 14px 40px; gap: 12px; } .welcome-bar .wb-logo { width: 50px; height: 50px; } .welcome-bar .wb-txt b { font-size: 1rem; } .welcome-bar .wb-txt span { font-size: 0.82rem; } }
   .about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 10px; }
   .about-card { border: 1px solid #E3E9E3; border-radius: 12px; padding: 14px; background: #FBFCFB; }
   .about-card h4 { color: var(--primary-dark); margin: 0 0 8px; font-size: 0.98rem; }
@@ -1202,9 +1211,10 @@
 </div>
 <!-- VIEW 1: FINANCIAL DASHBOARD -->
 <div class="welcome-bar" id="welcomeBar" style="display:none;">
-<div class="wb-ico">🌿</div>
+<div class="wb-logo"><img alt="شعار الأسرة" id="wbLogo"/></div>
 <div class="wb-txt"><b>حياك الله في بوابة أسرة الشعيبي بالأحساء</b>
-<span>هنا تجد المؤشرات المالية للأسرة، وكشف الإيرادات والمصروفات، وسجل المساهمين والداعمين — بشفافية ومتابعة مستمرة من اللجنة المالية.</span></div>
+<span>هنا تجد المؤشرات المالية للأسرة، وكشف الإيرادات والمصروفات، وسجل المساهمين والداعمين — بشفافية ومتابعة مستمرة.</span>
+<em class="wb-tag" style="font-style:normal;">إعداد وتطوير اللجنة المالية</em></div>
 <button aria-label="إغلاق" class="wb-x" onclick="hideWelcome()" type="button">✕</button>
 </div>
 <div id="aboutView" style="display: none;">
@@ -5419,10 +5429,11 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "3 ديسمبر — 2";
+  const APP_VERSION = "3 ديسمبر — 3";
   // ---- رسالة الترحيب ----
   function showWelcome() {
     let hidden = false; try { hidden = sessionStorage.getItem("shuaibi_welcome_hide") === "1"; } catch (e) {}
+    const lg = document.getElementById("wbLogo"); if (lg && !lg.src) lg.src = LOGO_SRC;
     const el = document.getElementById("welcomeBar"); if (el && !hidden) el.style.display = "flex";
   }
   function hideWelcome() {
