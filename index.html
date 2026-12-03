@@ -1294,7 +1294,7 @@
 <div class="section-title"><span>📝 طلبات الصرف</span><span class="req-who" id="reqWho"></span></div>
 <div class="req-flow">رئيس اللجنة (أو أمين المجلس نيابةً عنه) يقدّم الطلب ← رئيس المجلس الإداري أو من يفوّضه يعتمد أو يرفض ← رئيس اللجنة المالية ينفّذ الصرف ويُقيَّد في الكشوفات</div>
 <div class="req-deleg" id="reqDelegBox" style="display:none;"></div>
-<div style="margin:-4px 0 10px;"><button class="btn-action btn-outline" id="reqNotifBtn" onclick="reqNotifEnable()" style="display:none; font-size:0.8rem;" type="button">🔔 تفعيل تنبيهات الجوال أثناء فتح البوابة</button></div>
+<div style="margin:-4px 0 10px; display:flex; gap:6px; flex-wrap:wrap;"><button class="btn-action btn-gold" id="pushBtn" onclick="pushOpen()" style="font-size:0.8rem;" type="button">📱 إشعارات تطبيق الجوال</button><button class="btn-action btn-outline" id="reqNotifBtn" onclick="reqNotifEnable()" style="display:none; font-size:0.8rem;" type="button">🔔 تنبيهات المتصفح أثناء فتح البوابة</button></div>
 <details class="req-new" id="reqNewBox" style="display:none;"><summary>➕ طلب صرف جديد</summary>
 <form class="tx-form-grid" id="reqForm" onsubmit="return reqSubmit(event)" style="margin-top:10px;">
 <div class="tx-field" id="reqComWrap" style="display:none;"><label>اللجنة (يقدّم الطلب نيابةً عنها) *</label><input id="reqCom" list="reqComList" type="text"/><datalist id="reqComList"></datalist></div>
@@ -1329,6 +1329,21 @@
 <label style="font-weight:700;">البيان في الكشف<input id="rpDesc" type="text" style="width:100%;"/></label>
 </div>
 <div style="display:flex; gap:8px; align-items:center; margin-top:14px;"><button class="btn-action btn-gold" onclick="reqPaySave()" type="button">💾 تنفيذ وتسجيل في الكشوفات</button><button class="btn-action btn-outline" onclick="reqPayClose()" type="button">إلغاء</button><span id="rpMsg" style="color:#B42318; font-weight:800; font-size:0.85rem;"></span></div>
+</div>
+</div>
+<div class="modal-bg" id="pushModal" onclick="if(event.target===this) pushClose()">
+<div class="modal-box" style="max-width:520px;">
+<div style="display:flex; justify-content:space-between; align-items:center; gap:10px;"><h3>📱 إشعارات تطبيق الجوال</h3><button class="btn-action btn-outline" onclick="pushClose()" type="button">✕</button></div>
+<div style="font-size:0.88rem; line-height:1.9;">
+<p style="margin:0 0 8px;">تصلك إشعارات طلبات الصرف التي تخصك فقط على جوالك حتى لو كانت البوابة مغلقة، عن طريق تطبيق <b>ntfy</b> المجاني (بدون تسجيل).</p>
+<ol style="margin:0 0 10px; padding-inline-start:20px;">
+<li>ثبّت التطبيق: <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">آيفون</a> — <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">أندرويد</a></li>
+<li>افتح التطبيق واضغط <b>+</b> (اشتراك في موضوع)، ثم الصق الرمز التالي واضغط اشتراك:</li>
+</ol>
+<div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"><code id="pushTopic" style="direction:ltr; background:var(--bg,#F3F6F3); border:1px solid #DCE5DC; padding:6px 10px; border-radius:8px; font-weight:800; user-select:all;">...</code><button class="btn-action btn-outline" onclick="pushCopy()" type="button">📋 نسخ</button><a class="btn-action btn-outline" id="pushLink" href="#" style="text-decoration:none;">فتح في التطبيق</a></div>
+<p style="margin:10px 0 0; color:var(--muted); font-size:0.8rem;">⚠️ هذا الرمز خاص بك — لا تشاركه مع أحد. إن شاركته بالخطأ اضغط «تغيير الرمز» ثم اشترك بالرمز الجديد.</p>
+</div>
+<div style="display:flex; gap:8px; align-items:center; margin-top:14px; flex-wrap:wrap;"><button class="btn-action btn-gold" onclick="pushTest()" type="button">🔔 إرسال إشعار تجريبي</button><button class="btn-action btn-outline" onclick="pushReset()" type="button">🔄 تغيير الرمز</button><span id="pushMsg" style="font-weight:800; font-size:0.85rem;"></span></div>
 </div>
 </div>
 <div id="aboutView" style="display: none;">
@@ -5574,7 +5589,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "3 ديسمبر — 8";
+  const APP_VERSION = "3 ديسمبر — 9";
   // ---- رسالة الترحيب ----
   function showWelcome() {
     let hidden = false; try { hidden = sessionStorage.getItem("shuaibi_welcome_hide") === "1"; } catch (e) {}
@@ -5693,6 +5708,34 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     if (until === null) return;
     if (until && !/^\d{4}-\d{2}-\d{2}$/.test(until.trim())) { alert("صيغة التاريخ غير صحيحة"); return; }
     try { const out = await reqCall({ action: "delegSet", userId, until: (until || "").trim() }); reqDeleg = out.delegate || null; renderDeleg(); reqLoad(true); }
+    catch (e) { alert(reqErr(e)); }
+  }
+  // ---- إشعارات تطبيق الجوال (ntfy) — كل شخص له رمز خاص يُنشئه الخادم ----
+  let pushTopicVal = "";
+  function pushShow(t) {
+    pushTopicVal = t || "";
+    document.getElementById("pushTopic").textContent = pushTopicVal || "—";
+    document.getElementById("pushLink").href = pushTopicVal ? "ntfy://ntfy.sh/" + pushTopicVal : "#";
+  }
+  async function pushOpen() {
+    document.getElementById("pushModal").classList.add("show");
+    const msg = document.getElementById("pushMsg"); msg.style.color = "var(--muted)"; msg.textContent = "⏳ جارٍ التحميل...";
+    try { const out = await reqCall({ action: "pushMe" }); pushShow(out.topic); msg.textContent = ""; }
+    catch (e) { pushShow(""); msg.style.color = "#B42318"; msg.textContent = String(e.message) === "bad" ? "الخادم يحتاج تحديثاً لتفعيل إشعارات الجوال" : reqErr(e); }
+  }
+  function pushClose() { document.getElementById("pushModal").classList.remove("show"); }
+  function pushCopy() {
+    const msg = document.getElementById("pushMsg");
+    try { navigator.clipboard.writeText(pushTopicVal).then(() => { msg.style.color = "#166534"; msg.textContent = "✅ تم النسخ"; }); } catch (e) {}
+  }
+  async function pushTest() {
+    const msg = document.getElementById("pushMsg"); msg.style.color = "var(--muted)"; msg.textContent = "⏳ جارٍ الإرسال...";
+    try { await reqCall({ action: "pushTest" }); msg.style.color = "#166534"; msg.textContent = "✅ أُرسل — تحقق من جوالك"; }
+    catch (e) { msg.style.color = "#B42318"; msg.textContent = reqErr(e); }
+  }
+  async function pushReset() {
+    if (!confirm("سيتوقف الرمز الحالي عن استقبال الإشعارات، وستحتاج للاشتراك بالرمز الجديد. متابعة؟")) return;
+    try { const out = await reqCall({ action: "pushReset" }); pushShow(out.topic); const msg = document.getElementById("pushMsg"); msg.style.color = "#166534"; msg.textContent = "✅ تم تغيير الرمز — اشترك به في التطبيق"; }
     catch (e) { alert(reqErr(e)); }
   }
   // ---- تنبيهات المتصفح/الجوال أثناء فتح البوابة ----
@@ -5889,7 +5932,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   }
   function renderUsers() {
     const box = document.getElementById("usrList"); if (!box) return;
-    box.innerHTML = usrCache.length ? usrCache.map(u => `<div class="att-item"><span>${u.active ? "👤" : "⛔"}</span><span class="nm"><b>${escHtml(u.name)}</b>${u.board ? " — " + BOARD_LBL[u.board] : ""}${u.committee ? " — رئيس " + escHtml(u.committee) : ""}${u.active ? "" : " (موقوف)"}${u.email ? ` <small>📧 ${escHtml(u.email)}${u.notify === false ? " (الإشعارات متوقفة)" : ""}</small>` : ' <small style="color:#B42318;">بدون بريد — لا تصله إشعارات</small>'}<br><small style="color:var(--muted);">الصفحات: ${(u.pages || USER_PAGES.map(p => p[0])).map(k => (USER_PAGES.find(p => p[0] === k) || [, k])[1]).join("، ")}</small></span>
+    box.innerHTML = usrCache.length ? usrCache.map(u => `<div class="att-item"><span>${u.active ? "👤" : "⛔"}</span><span class="nm"><b>${escHtml(u.name)}</b>${u.board ? " — " + BOARD_LBL[u.board] : ""}${u.committee ? " — رئيس " + escHtml(u.committee) : ""}${u.active ? "" : " (موقوف)"}${u.push ? ' <small style="color:#166534;">📱 فعّل إشعارات الجوال</small>' : ""}${u.email ? ` <small>📧 ${escHtml(u.email)}</small>` : ""}${u.notify === false ? ' <small style="color:#B42318;">(الإشعارات متوقفة)</small>' : (!u.push && !u.email ? ' <small style="color:#B42318;">لم يفعّل إشعارات الجوال بعد</small>' : "")}<br><small style="color:var(--muted);">الصفحات: ${(u.pages || USER_PAGES.map(p => p[0])).map(k => (USER_PAGES.find(p => p[0] === k) || [, k])[1]).join("، ")}</small></span>
       <button type="button" class="btn-action btn-outline att-btn" onclick="usrEdit('${u.id}')">✏️ تعديل</button><button type="button" class="btn-action btn-outline att-btn" onclick="usrDelete('${u.id}')">🗑️</button></div>`).join("") : '<div style="color:var(--muted); font-size:0.86rem;">لا توجد حسابات بعد.</div>';
   }
   async function admEmailSave() {
