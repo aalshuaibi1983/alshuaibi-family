@@ -209,6 +209,18 @@
   .req-st.pending { background: #FFF4E0; color: #8A5300; } .req-st.approved { background: #E6F4EA; color: #1E6B3A; }
   .req-st.paid { background: #2C4B2E; color: #F4E7B8; } .req-st.rejected { background: #FDECEA; color: #B42318; }
   .req-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .req-st.settle { background: #FFF4E0; color: #8A5300; } .req-st.settled { background: #E6F4EA; color: #1E6B3A; } .req-st.late { background: #FDECEA; color: #B42318; }
+  .req-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .req-file { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #D7E2D8; background: #F6FAF6; border-radius: 999px; padding: 3px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer; color: var(--primary-dark); }
+  .req-file.inv { background: #FFF8E6; border-color: #EAD9A6; }
+  .req-budget { border: 1px dashed #C9D6CA; border-radius: 10px; padding: 8px 12px; font-size: 0.85rem; font-weight: 700; color: var(--primary-dark); background: #F7FBF7; }
+  .req-budget.over { border-color: #E7A39C; background: #FDF1EF; color: #B42318; }
+  .bud-tbl { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .bud-tbl th, .bud-tbl td { border-bottom: 1px solid #E5ECE5; padding: 6px 8px; text-align: right; }
+  .bud-tbl th { background: #F2F7F2; color: var(--primary-dark); }
+  .bud-bar { height: 8px; background: #E9EFE9; border-radius: 99px; overflow: hidden; min-width: 70px; }
+  .bud-bar i { display: block; height: 100%; background: #2F7D4F; border-radius: 99px; }
+  .bud-bar i.warn { background: #E6A23C; } .bud-bar i.over { background: #B42318; }
   .req-log { font-size: 0.78rem; color: var(--muted); margin-top: 6px; line-height: 1.8; }
   .req-deleg { background: #FFFDF3; border: 1.5px solid rgba(201,162,39,0.55); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: 0.88rem; font-weight: 700; color: var(--primary-dark); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .board-card { border: 1.5px solid rgba(201,162,39,0.55); background: linear-gradient(135deg, #FFFDF3 0%, #F8F3DF 100%); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
@@ -1307,28 +1319,44 @@
 <div id="reqView" style="display: none;">
 <div class="section-card">
 <div class="section-title"><span>📝 طلبات الصرف</span><span class="req-who" id="reqWho"></span></div>
-<div class="req-flow">رئيس اللجنة (أو أمين المجلس نيابةً عنه) يقدّم الطلب ← رئيس المجلس الإداري أو من يفوّضه يعتمد أو يرفض ← رئيس اللجنة المالية ينفّذ الصرف ويُقيَّد في الكشوفات</div>
+<div class="req-flow">رئيس اللجنة (أو أمين المجلس نيابةً عنه) يقدّم الطلب ← رئيس المجلس الإداري أو من يفوّضه يعتمد أو يرفض ← رئيس اللجنة المالية ينفّذ الصرف ويُقيَّد في الكشوفات ← رئيس اللجنة يرفع الفواتير الفعلية (التسوية)</div>
 <div class="req-deleg" id="reqDelegBox" style="display:none;"></div>
+<details class="req-new" id="reqBudBox" style="display:none;"><summary>💰 ميزانيات اللجان</summary><div id="reqBudBody" style="margin-top:10px;"></div></details>
 <div style="margin:-4px 0 10px; display:flex; gap:6px; flex-wrap:wrap;"><button class="btn-action btn-gold" id="pushBtn" onclick="pushOpen()" style="font-size:0.8rem;" type="button">🔔 إشعارات الجوال</button><button class="btn-action btn-outline" id="reqNotifBtn" onclick="reqNotifEnable()" style="display:none; font-size:0.8rem;" type="button">🔔 تنبيهات المتصفح أثناء فتح البوابة</button></div>
 <details class="req-new" id="reqNewBox" style="display:none;"><summary>➕ طلب صرف جديد</summary>
 <form class="tx-form-grid" id="reqForm" onsubmit="return reqSubmit(event)" style="margin-top:10px;">
-<div class="tx-field" id="reqComWrap" style="display:none;"><label>اللجنة (يقدّم الطلب نيابةً عنها) *</label><input id="reqCom" list="reqComList" type="text"/><datalist id="reqComList"></datalist></div>
+<div class="tx-field" id="reqComWrap" style="display:none;"><label>اللجنة (يقدّم الطلب نيابةً عنها) *</label><input id="reqCom" list="reqComList" oninput="reqBudgetHint()" type="text"/><datalist id="reqComList"></datalist></div>
 <div class="tx-field" style="grid-column: 1 / -1;"><label>الغرض من الصرف *</label><input id="reqPurpose" maxlength="500" placeholder="مثال: شراء مستلزمات فعالية القرقيعان" required type="text"/></div>
-<div class="tx-field"><label>المبلغ المطلوب (ر.س) *</label><input id="reqAmount" inputmode="decimal" min="0.01" required step="0.01" type="number"/></div>
+<div class="tx-field"><label>المبلغ المطلوب (ر.س) *</label><input id="reqAmount" inputmode="decimal" min="0.01" oninput="reqBudgetHint()" required step="0.01" type="number"/></div>
 <div class="tx-field"><label>يُصرف من حساب</label><select id="reqAccount"></select></div>
 <div class="tx-field"><label>المستفيد / الجهة</label><input id="reqBenef" maxlength="120" type="text"/></div>
 <div class="tx-field"><label>مطلوب قبل تاريخ</label><input id="reqNeedBy" type="date"/></div>
 <div class="tx-field" style="grid-column: 1 / -1;"><label>ملاحظات / تفاصيل</label><textarea id="reqNotes" maxlength="800" rows="3" style="width:100%;"></textarea></div>
+<div class="tx-field" style="grid-column: 1 / -1;"><label>📎 مرفقات (اختياري) — عرض سعر أو صورة فاتورة (صورة أو PDF)</label><input accept="image/*,application/pdf" id="reqFiles" multiple type="file"/></div>
+<div class="req-budget" id="reqBudgetLine" style="grid-column: 1 / -1; display:none;"></div>
 <div style="grid-column: 1 / -1; display:flex; gap:8px; align-items:center;"><button class="btn-action btn-gold" id="reqSubmitBtn" type="submit">📤 تقديم الطلب</button><span id="reqFormMsg" style="font-weight:800;"></span></div>
 </form></details>
 <div class="req-filters">
 <select class="rec-input" id="reqFilter" onchange="renderRequests()" style="max-width:220px;">
-<option value="">كل الطلبات</option><option value="pending">بانتظار اعتماد رئيس المجلس</option><option value="approved">معتمدة — بانتظار الصرف</option><option value="paid">تم الصرف</option><option value="rejected">مرفوضة</option>
+<option value="">كل الطلبات</option><option value="pending">بانتظار اعتماد رئيس المجلس</option><option value="approved">معتمدة — بانتظار الصرف</option><option value="paid">تم الصرف</option><option value="settle">بانتظار التسوية</option><option value="rejected">مرفوضة</option>
 </select>
 <button class="btn-action btn-outline" onclick="reqLoad()" type="button">🔄 تحديث</button>
 <span id="reqStats" style="font-size:0.85rem; font-weight:700; color:var(--muted);"></span>
 </div>
 <div class="req-list" id="reqList"></div>
+</div>
+</div>
+<div class="modal-bg" id="reqSetModal" onclick="if(event.target===this) reqSetClose()">
+<div class="modal-box" style="max-width:520px;">
+<div style="display:flex; justify-content:space-between; align-items:center; gap:10px;"><h3>🧾 تسوية المصروف</h3><button class="btn-action btn-outline" onclick="reqSetClose()" type="button">✕</button></div>
+<div id="rsInfo" style="font-size:0.88rem; color:var(--muted); font-weight:700; margin-bottom:10px;"></div>
+<div style="display:grid; gap:10px;">
+<label style="font-weight:700;">🧾 الفواتير الفعلية (صورة أو PDF) <span id="rsNeed" style="color:#B42318;"></span><input accept="image/*,application/pdf" id="rsFiles" multiple type="file" style="width:100%;"/></label>
+<label style="font-weight:700;">المبلغ المصروف فعلياً (ر.س)<input id="rsSpent" inputmode="decimal" oninput="reqSetCalc()" step="0.01" type="number" style="width:100%;"/></label>
+<div id="rsCalc" style="font-weight:800; font-size:0.9rem;"></div>
+<label style="font-weight:700;">ملاحظات (اختياري)<input id="rsNote" maxlength="500" type="text" style="width:100%;"/></label>
+</div>
+<div style="display:flex; gap:8px; align-items:center; margin-top:14px; flex-wrap:wrap;"><button class="btn-action btn-gold" id="rsBtn" onclick="reqSetSave()" type="button">📤 رفع التسوية</button><button class="btn-action btn-outline" onclick="reqSetClose()" type="button">إلغاء</button><span id="rsMsg" style="font-weight:800; font-size:0.85rem;"></span></div>
 </div>
 </div>
 <div class="modal-bg" id="reqPayModal" onclick="if(event.target===this) reqPayClose()">
@@ -5633,7 +5661,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "3 ديسمبر — 14";
+  const APP_VERSION = "3 ديسمبر — 15";
   // ---- رسالة الترحيب ----
   function showWelcome() {
     let hidden = false; try { hidden = sessionStorage.getItem("shuaibi_welcome_hide") === "1"; } catch (e) {}
@@ -5847,14 +5875,16 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     let seen = {}; try { seen = JSON.parse(localStorage.getItem("shuaibi_req_seen_" + reqMe.id) || "{}"); } catch (e) {}
     const first = !Object.keys(seen).length, msgs = [];
     reqData.forEach(r => {
-      if (seen[r.id] === r.status) return;
+      const sk = r.status + (r.settle ? (r.settle.closed ? "c" : "s") : "");
+      if (seen[r.id] === sk) return;
       if (!first) {
         if (r.status === "pending" && reqMe.canDecide) msgs.push(`طلب صرف جديد رقم ${r.no} من ${r.committee} بانتظار اعتمادك`);
         else if ((r.status === "approved" || r.status === "rejected") && (reqMe.admin || reqMe.board === "secretary" || r.by === reqMe.id || (reqMe.committee && r.committee === reqMe.committee))) msgs.push(`${r.status === "approved" ? "اعتُمد" : "رُفض"} طلب الصرف رقم ${r.no} (${r.committee})`);
         else if (r.status === "paid" && (r.by === reqMe.id || reqMe.board === "secretary" || (reqMe.committee && r.committee === reqMe.committee))) msgs.push(`تم صرف طلب رقم ${r.no}`);
         else if (r.status === "pending" && reqMe.board === "secretary") msgs.push(`طلب صرف جديد رقم ${r.no} من ${r.committee}`);
+        else if (r.status === "paid" && r.settle && !r.settle.closed && reqMe.admin) msgs.push(`رُفعت تسوية الطلب رقم ${r.no} (${r.committee})`);
       }
-      seen[r.id] = r.status;
+      seen[r.id] = sk;
     });
     try { localStorage.setItem("shuaibi_req_seen_" + reqMe.id, JSON.stringify(seen)); } catch (e) {}
     if (msgs.length && "Notification" in window && Notification.permission === "granted") {
@@ -5873,11 +5903,171 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   }
   function reqBadge() {
     const b = document.getElementById("reqBadge"); if (!b || !reqMe) return;
-    const n = reqData.filter(r => (reqMe.canDecide && r.status === "pending") || (reqMe.admin && r.status === "approved")).length;
+    const n = reqData.filter(r => (reqMe.canDecide && r.status === "pending") || (reqMe.admin && r.status === "approved") || (reqMe.admin && r.settle && !r.settle.closed) || (!reqMe.admin && reqNeedsSettle(r) && !r.settle && reqCanEdit(r) && !["chair", "vice"].includes(reqMe.board))).length;
     b.textContent = n ? String(n) : ""; b.style.display = n ? "" : "none";
+  }
+  // ---- حالة التسوية والميزانيات ----
+  function reqSettleDays() { const v = Number((portalSettings || {}).settleDays); return v > 0 ? v : 14; }
+  function reqView(r) {
+    if (r.status !== "paid") return { key: r.status, label: REQ_ST[r.status] || r.status };
+    if (r.settle && r.settle.closed) return { key: "settled", label: "تم الصرف والتسوية ✅" };
+    if (r.settle) return { key: "settle", label: "التسوية مرفوعة — بانتظار المراجعة" };
+    const late = r.paidAt && (Date.now() - new Date(r.paidAt).getTime()) > reqSettleDays() * 86400000;
+    return { key: late ? "late" : "settle", label: late ? "تم الصرف — التسوية متأخرة" : "تم الصرف — بانتظار التسوية" };
+  }
+  const reqNeedsSettle = r => r.status === "paid" && !(r.settle && r.settle.closed);
+  function reqCanEdit(r) { return reqMe && (reqMe.admin || reqMe.board === "secretary" || r.by === reqMe.id || (reqMe.committee && arNorm(r.committee) === arNorm(reqMe.committee))); }
+  function reqYearOf(r) { return String(r.year || activeYear); }
+  const comKey = n => arNorm(n).replace(/\s+/g, "");
+  function comBudget(name, year) { const b = ((portalSettings || {}).comBudgets || {})[String(year || activeYear)] || {}; const k = Object.keys(b).find(x => comKey(x) === comKey(name)); return k ? Number(b[k]) || 0 : 0; }
+  function comUsage(name, year, exceptId) {
+    const y = String(year || activeYear); let used = 0, pend = 0, n = 0;
+    reqData.forEach(r => {
+      if (r.id === exceptId || comKey(r.committee) !== comKey(name) || reqYearOf(r) !== y) return;
+      if (r.status === "pending") { pend += Number(r.amount || 0); return; }
+      if (r.status === "approved") { used += Number(r.approvedAmount || r.amount || 0); n++; }
+      if (r.status === "paid") { used += r.settle ? Number(r.settle.spent || 0) : Number((r.pay || {}).amount || r.approvedAmount || r.amount || 0); n++; }
+    });
+    return { used, pend, n };
+  }
+  function comNames() {
+    const set = new Map(); const add = n => { n = String(n || "").trim(); if (n && !set.has(comKey(n))) set.set(comKey(n), n); };
+    COMS().forEach(c => add(c.name));
+    const b = BOARD(); if (b.viceExtra) add(String(b.viceExtra).replace(/^رئيس(ة)?\s+/, ""));
+    reqComs.forEach(add); reqData.forEach(r => add(r.committee));
+    return [...set.values()];
+  }
+  function reqBudgetHint() {
+    const el = document.getElementById("reqBudgetLine"); if (!el || !reqMe) return;
+    const com = (document.getElementById("reqCom").value || "").trim() || reqMe.committee;
+    const bud = com ? comBudget(com) : 0;
+    if (!com || !bud) { el.style.display = "none"; return; }
+    const u = comUsage(com), rem = bud - u.used, amt = Number(document.getElementById("reqAmount").value || 0);
+    el.style.display = ""; el.classList.toggle("over", amt > rem);
+    el.innerHTML = `💰 ميزانية ${escHtml(com)} لعام ${activeYear}هـ: ${fmtNum(bud)} ر.س — المعتمد والمصروف ${fmtNum(u.used)} — المتبقي <b>${fmtNum(rem)}</b> ر.س${u.pend ? ` — طلبات بانتظار الاعتماد ${fmtNum(u.pend)}` : ""}${amt > rem ? "<br>⚠️ المبلغ المطلوب يتجاوز المتبقي من الميزانية — سيظهر ذلك لرئيس المجلس عند الاعتماد" : ""}`;
+  }
+  function renderBudgets() {
+    const box = document.getElementById("reqBudBox"); if (!box) return;
+    const show = reqMe && (reqMe.admin || reqMe.delegated || ["chair", "vice", "secretary"].includes(reqMe.board));
+    box.style.display = show ? "" : "none"; if (!show) return;
+    const names = comNames(), body = document.getElementById("reqBudBody");
+    const rows = names.map(n => { const b = comBudget(n), u = comUsage(n), rem = b - u.used, pc = b ? Math.min(100, u.used / b * 100) : 0;
+      return `<tr><td>${escHtml(n)}</td><td>${reqMe.admin ? `<input class="rec-input" data-bud="${escHtml(n)}" inputmode="decimal" style="max-width:110px;" type="number" value="${b || ""}" placeholder="—"/>` : (b ? fmtNum(b) : "—")}</td><td>${fmtNum(u.used)}</td><td>${u.pend ? fmtNum(u.pend) : "—"}</td><td style="color:${b && rem < 0 ? "#B42318" : "inherit"}; font-weight:800;">${b ? fmtNum(rem) : "—"}</td><td>${b ? `<div class="bud-bar"><i class="${pc >= 100 ? "over" : pc >= 80 ? "warn" : ""}" style="width:${pc}%"></i></div>` : ""}</td></tr>`; }).join("");
+    body.innerHTML = `<div style="overflow-x:auto;"><table class="bud-tbl"><thead><tr><th>اللجنة</th><th>الميزانية ${activeYear}هـ</th><th>المعتمد والمصروف</th><th>بانتظار الاعتماد</th><th>المتبقي</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="6">لا توجد لجان بعد.</td></tr>'}</tbody></table></div>
+      ${reqMe.admin ? `<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px;"><button class="btn-action btn-gold" onclick="budSave()" type="button">💾 حفظ الميزانيات</button>
+      <label style="font-weight:700; font-size:0.85rem;">مهلة التسوية بعد الصرف <input class="rec-input" id="budSettleDays" inputmode="numeric" style="max-width:70px;" type="number" value="${reqSettleDays()}"/> يوماً</label><span id="budMsg" style="font-weight:800; font-size:0.85rem;"></span></div>` : ""}`;
+  }
+  function budSave() {
+    if (!isAdmin) return;
+    const all = Object.assign({}, (portalSettings || {}).comBudgets || {}), cur = {};
+    document.querySelectorAll("[data-bud]").forEach(i => { const v = Number(i.value); if (v > 0) cur[i.dataset.bud] = Math.round(v * 100) / 100; });
+    all[String(activeYear)] = cur;
+    const d = Number(document.getElementById("budSettleDays").value);
+    saveSettings({ comBudgets: all, settleDays: d > 0 ? Math.round(d) : 14 });
+    renderBudgets();
+    const m = document.getElementById("budMsg"); if (m) { m.style.color = "var(--rev-green)"; m.textContent = "✅ حُفظت"; setTimeout(() => { m.textContent = ""; }, 2500); }
+  }
+  // ---- المرفقات ----
+  async function reqUploadFiles(id, files, kind, msgEl) {
+    let done = 0;
+    for (const file of files) {
+      if (!/^image\/|application\/pdf/.test(file.type)) { alert(`«${file.name}» ليس صورة أو PDF — تم تجاهله`); continue; }
+      const f = await shrinkImage(file);
+      if (f.size > 8 * 1024 * 1024) { alert(`«${file.name}» أكبر من 8 ميجابايت — تم تجاهله`); continue; }
+      if (msgEl) { msgEl.style.color = "var(--muted)"; msgEl.textContent = `⏳ رفع المرفق ${done + 1} من ${files.length}...`; }
+      const out = await reqCall({ action: "reqAttach", id, kind, name: f.name, mime: f.type, data: await fileToBase64(f) });
+      reqData = out.list || reqData; done++;
+    }
+    return done;
+  }
+  function reqPickFiles(id) {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*,application/pdf"; inp.multiple = true;
+    inp.onchange = async () => { const fs = [...(inp.files || [])]; if (!fs.length) return; try { await reqUploadFiles(id, fs, "quote"); renderRequests(); } catch (e) { alert(reqErr(e)); } };
+    inp.click();
+  }
+  async function reqViewFile(id, fileId) {
+    const r = reqData.find(x => x.id === id); const fi = r && (r.files || []).find(x => x.id === fileId); if (!fi) return;
+    const w = window.open("", "_blank");
+    if (w) w.document.write('<p dir="rtl" style="font-family:sans-serif;padding:20px;">⏳ جارٍ فتح المرفق...</p>');
+    try {
+      const out = await reqCall({ action: "reqFile", id, fileId });
+      const bin = atob(out.data), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([arr], { type: out.mime }));
+      if (w) w.location.href = url; else window.open(url, "_blank");
+    } catch (e) { if (w) w.close(); alert(reqErr(e)); }
+  }
+  async function reqFileDel(id, fileId) {
+    if (!confirm("حذف هذا المرفق؟")) return;
+    try { const out = await reqCall({ action: "reqFileDel", id, fileId }); reqData = out.list || reqData; renderRequests(); } catch (e) { alert(reqErr(e)); }
+  }
+  // ---- التسوية ----
+  let reqSetId = null;
+  function reqSetOpen(id) {
+    const r = reqData.find(x => x.id === id); if (!r) return;
+    reqSetId = id;
+    const paid = Number((r.pay || {}).amount || 0), hasInv = (r.files || []).some(f => f.kind === "invoice");
+    document.getElementById("rsInfo").textContent = `طلب رقم ${r.no} — ${r.committee} — ${r.purpose} — المبلغ المصروف ${fmtNum(paid)} ر.س`;
+    document.getElementById("rsNeed").textContent = hasInv || reqMe.admin ? "" : "*";
+    document.getElementById("rsFiles").value = ""; document.getElementById("rsSpent").value = r.settle ? r.settle.spent : paid; document.getElementById("rsNote").value = (r.settle && r.settle.note) || "";
+    document.getElementById("rsMsg").textContent = ""; reqSetCalc();
+    document.getElementById("reqSetModal").classList.add("show");
+  }
+  function reqSetClose() { document.getElementById("reqSetModal").classList.remove("show"); reqSetId = null; }
+  function reqSetCalc() {
+    const r = reqData.find(x => x.id === reqSetId); if (!r) return;
+    const paid = Number((r.pay || {}).amount || 0), sp = Number(document.getElementById("rsSpent").value || 0), d = Math.round((paid - sp) * 100) / 100;
+    const el = document.getElementById("rsCalc");
+    el.style.color = d < 0 ? "#B42318" : "var(--primary-dark)";
+    el.textContent = d > 0 ? `فائض يُعاد إلى الصندوق: ${fmtNum(d)} ر.س` : d < 0 ? `المصروف الفعلي يزيد عن المصروف بمبلغ ${fmtNum(-d)} ر.س` : "المصروف الفعلي يساوي المبلغ المصروف ✅";
+  }
+  async function reqSetSave() {
+    const r = reqData.find(x => x.id === reqSetId); if (!r) return;
+    const msg = document.getElementById("rsMsg"), btn = document.getElementById("rsBtn");
+    const files = [...(document.getElementById("rsFiles").files || [])];
+    const spent = Number(document.getElementById("rsSpent").value);
+    if (!(spent >= 0) || document.getElementById("rsSpent").value === "") { msg.style.color = "#B42318"; msg.textContent = "اكتب المبلغ المصروف فعلياً"; return; }
+    if (!files.length && !(r.files || []).some(f => f.kind === "invoice") && !reqMe.admin) { msg.style.color = "#B42318"; msg.textContent = "أرفق فاتورة واحدة على الأقل"; return; }
+    btn.disabled = true;
+    try {
+      if (files.length) await reqUploadFiles(r.id, files, "invoice", msg);
+      const out = await reqCall({ action: "reqSettle", id: r.id, spent, note: document.getElementById("rsNote").value.trim() });
+      reqData = out.list || reqData; reqSetClose(); renderRequests();
+      alert("✅ رُفعت التسوية وأُرسلت للجنة المالية للمراجعة");
+    } catch (e) { msg.style.color = "#B42318"; msg.textContent = String(e.message) === "noinv" ? "أرفق فاتورة واحدة على الأقل" : reqErr(e); }
+    btn.disabled = false;
+  }
+  async function reqSettleCloseAct(id) {
+    const r = reqData.find(x => x.id === id); if (!r || !isAdmin) return;
+    const paid = Number((r.pay || {}).amount || 0), spent = r.settle ? Number(r.settle.spent || 0) : paid, surplus = Math.round((paid - spent) * 100) / 100;
+    if (!confirm(`إقفال تسوية الطلب رقم ${r.no}؟\nالمصروف ${fmtNum(paid)} — الفعلي ${fmtNum(spent)}${surplus > 0 ? ` — فائض ${fmtNum(surplus)} ر.س` : ""}\nستُربط الفواتير المرفقة بحركة الصرف في الكشوفات.`)) return;
+    // ربط الفواتير بحركة الصرف
+    let txChanged = false;
+    const invs = (r.files || []).filter(f => f.kind === "invoice");
+    Object.keys(txData || {}).forEach(mo => (txData[mo] || []).forEach(t => {
+      if (t.reqId !== r.id || !(Number(t.exp) > 0)) return;
+      const have = new Set((t.att || []).map(a => a.id));
+      const add = invs.filter(f => !have.has(f.id)).map(f => ({ id: f.id, name: f.name, kind: "invoice", mime: f.mime, size: f.size, at: f.at }));
+      if (add.length) { t.att = (t.att || []).concat(add); txChanged = true; }
+    }));
+    let surplusTx = null;
+    if (surplus > 0 && confirm(`تسجيل الفائض المسترد (${fmtNum(surplus)} ر.س) في الكشوفات كإيراد إلى حساب ${(r.pay || {}).account || ""}؟`)) {
+      const date = prompt("تاريخ استلام الفائض (ميلادي YYYY-MM-DD):", todayG()); if (date === null) return;
+      const m = invMonthOf(date);
+      if (!m.month || !m.ok) { alert(`التاريخ خارج سنة ${activeYear}هـ — لم يُسجَّل الفائض`); }
+      else {
+        const tx = { id: Date.now(), gDate: date, hDate: m.h, desc: `استرداد فائض طلب الصرف رقم ${r.no} — ${r.committee}`, type: "إيراد", rev: surplus, exp: 0, account: (r.pay || {}).account || "", accOverride: true, rcat: "أخرى", reqId: r.id, reqCom: r.committee };
+        (txData[m.month] = txData[m.month] || []).push(tx); txChanged = true; surplusTx = { month: m.month, txId: tx.id, amount: surplus };
+      }
+    }
+    try {
+      const out = await reqCall({ action: "reqSettleClose", id, surplusTx });
+      if (txChanged) saveTxAndFin();
+      reqData = out.list || reqData; renderRequests();
+    } catch (e) { alert(reqErr(e)); }
   }
   function renderRequests() {
     reqBadge();
+    try { renderBudgets(); reqBudgetHint(); } catch (e) { console.warn("budgets", e); }
     const list = document.getElementById("reqList"); if (!list || !reqMe) return;
     document.getElementById("reqWho").textContent = `👤 ${reqMe.name}${reqMe.board ? " — " + BOARD_LBL[reqMe.board] : ""}${reqMe.committee ? " — رئيس " + reqMe.committee : ""}`;
     const proxy = reqMe.admin || reqMe.board === "secretary";
@@ -5890,25 +6080,33 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const accSel = document.getElementById("reqAccount");
     if (accSel && !accSel.options.length) accSel.innerHTML = '<option value="">— يحدده رئيس اللجنة المالية —</option>' + allAccountNames().filter(n => !/الاستثمار|مشروع/.test(n)).map(n => `<option>${escHtml(n)}</option>`).join("");
     const f = document.getElementById("reqFilter").value;
-    const rows = reqData.filter(r => !f || r.status === f);
+    const rows = reqData.filter(r => !f || (f === "settle" ? reqNeedsSettle(r) : r.status === f));
     const cnt = k => reqData.filter(r => r.status === k).length;
-    document.getElementById("reqStats").textContent = `الإجمالي ${reqData.length} — بانتظار الاعتماد ${cnt("pending")} — بانتظار الصرف ${cnt("approved")} — تم الصرف ${cnt("paid")} — مرفوضة ${cnt("rejected")}`;
+    document.getElementById("reqStats").textContent = `الإجمالي ${reqData.length} — بانتظار الاعتماد ${cnt("pending")} — بانتظار الصرف ${cnt("approved")} — تم الصرف ${cnt("paid")} (بانتظار التسوية ${reqData.filter(reqNeedsSettle).length}) — مرفوضة ${cnt("rejected")}`;
     if (!rows.length) { list.innerHTML = `<div style="color:var(--muted); padding:10px;">${reqCanSeeAll() ? "لا توجد طلبات." : "لم تقدّم أي طلب بعد."}</div>`; return; }
     const d = iso => iso ? fmtDateAr(String(iso).slice(0, 10)) : "";
     list.innerHTML = rows.map(r => {
       const acts = [];
       if (reqMe.canDecide && r.status === "pending") acts.push(`<button type="button" class="btn-action btn-gold" onclick="reqDecide('${r.id}','approve')">✅ اعتماد</button>`, `<button type="button" class="btn-action btn-outline" style="color:#B42318;" onclick="reqDecide('${r.id}','reject')">✖ رفض</button>`);
       if (reqMe.admin && r.status === "approved") acts.push(`<button type="button" class="btn-action btn-gold" onclick="reqPayOpen('${r.id}')">💵 تنفيذ الصرف</button>`);
-      if (reqMe.admin && r.status === "paid") acts.push(`<button type="button" class="btn-action btn-outline" style="color:#B42318;" onclick="reqUnpay('${r.id}')">🗑️ حذف العملية من الكشوفات</button>`);
+      const closed = !!(r.settle && r.settle.closed);
+      if ((r.status === "pending" || r.status === "approved") && reqCanEdit(r)) acts.push(`<button type="button" class="btn-action btn-outline" onclick="reqPickFiles('${r.id}')">📎 إرفاق مستند</button>`);
+      if (r.status === "paid" && !closed && reqCanEdit(r)) acts.push(`<button type="button" class="btn-action btn-gold" onclick="reqSetOpen('${r.id}')">🧾 ${r.settle ? "تعديل التسوية" : "رفع التسوية"}</button>`);
+      if (reqMe.admin && r.status === "paid" && !closed) acts.push(`<button type="button" class="btn-action btn-gold" onclick="reqSettleCloseAct('${r.id}')">✅ إقفال التسوية</button>`);
+      if (reqMe.admin && r.status === "paid" && !closed) acts.push(`<button type="button" class="btn-action btn-outline" style="color:#B42318;" onclick="reqUnpay('${r.id}')">🗑️ حذف العملية من الكشوفات</button>`);
       if (reqMe.admin || (r.by === reqMe.id && r.status === "pending")) acts.push(`<button type="button" class="btn-action btn-outline" onclick="reqDelete('${r.id}')">${reqMe.admin ? "🗑️ حذف الطلب" : "↩ سحب الطلب"}</button>`);
       acts.push(`<button type="button" class="btn-action btn-outline" onclick="reqPrint('${r.id}')">🖨️ النموذج</button>`);
       const amt = r.approvedAmount && r.approvedAmount !== r.amount ? `${fmtNum(r.approvedAmount)} <small style="text-decoration:line-through; color:var(--muted);">${fmtNum(r.amount)}</small>` : fmtNum(r.amount);
       return `<div class="req-card st-${r.status}"><div class="req-top"><div><h4>طلب رقم ${r.no} — ${escHtml(r.purpose)}</h4>
         <div class="req-meta"><span>🏛️ ${escHtml(r.committee)}</span><span>👤 ${escHtml(r.byName)}${r.onBehalf ? ` <small>(قدّمه ${escHtml(r.onBehalf)} نيابةً)</small>` : ""}</span><span>📅 ${d(r.at)}</span>${r.account ? `<span>🏦 ${escHtml(r.account)}</span>` : ""}${r.beneficiary ? `<span>🎯 ${escHtml(r.beneficiary)}</span>` : ""}${r.needBy ? `<span>⏰ قبل ${escHtml(r.needBy)}</span>` : ""}</div></div>
-        <div style="text-align:left;"><div class="req-amt">${amt} ر.س</div><span class="req-st ${r.status}">${REQ_ST[r.status] || r.status}</span></div></div>
+        <div style="text-align:left;"><div class="req-amt">${amt} ر.س</div><span class="req-st ${reqView(r).key === "late" ? "late" : reqView(r).key === "settle" ? "settle" : reqView(r).key === "settled" ? "settled" : r.status}">${reqView(r).label}</span></div></div>
         ${r.notes ? `<div style="margin-top:6px; font-size:0.86rem;">${escHtml(r.notes)}</div>` : ""}
+        ${(() => { const bud = comBudget(r.committee, reqYearOf(r)); if (!bud || !reqCanSeeAll() || r.status === "rejected") return ""; const u = comUsage(r.committee, reqYearOf(r), r.status === "pending" ? r.id : null); const rem = bud - u.used; const over = r.status === "pending" && Number(r.amount) > rem;
+          return `<div class="req-budget${over || rem < 0 ? " over" : ""}" style="margin-top:8px;">💰 ميزانية اللجنة ${fmtNum(bud)} — المستخدم ${fmtNum(u.used)} — المتبقي ${fmtNum(rem)} ر.س${over ? " — ⚠️ هذا الطلب يتجاوز المتبقي" : ""}</div>`; })()}
+        ${(r.files || []).length ? `<div class="req-files">${r.files.map(fi => `<span class="req-file${fi.kind === "invoice" ? " inv" : ""}" onclick="reqViewFile('${r.id}','${escHtml(fi.id)}')">${fi.kind === "invoice" ? "🧾" : "📎"} ${escHtml(fi.name)}${(reqMe.admin || (fi.byId === reqMe.id && !closed)) ? ` <b onclick="event.stopPropagation(); reqFileDel('${r.id}','${escHtml(fi.id)}')" style="color:#B42318;">✕</b>` : ""}</span>`).join("")}</div>` : ""}
         ${r.decidedBy ? `<div style="margin-top:6px; font-size:0.85rem; font-weight:700; color:${r.status === "rejected" ? "#B42318" : "#1E6B3A"};">${r.status === "rejected" ? "رُفض" : "اعتُمد"} من ${escHtml(r.decidedBy)} بتاريخ ${d(r.decidedAt)}${r.decisionNote ? " — " + escHtml(r.decisionNote) : ""}</div>` : ""}
         ${r.pay ? `<div style="margin-top:4px; font-size:0.85rem; font-weight:700; color:var(--primary-dark);">💵 صُرف ${fmtNum(r.pay.amount)} ر.س من ${escHtml(r.pay.account)} بتاريخ ${escHtml(r.pay.date)} — مقيّد في كشف ${escHtml(r.pay.month)}</div>` : ""}
+        ${r.settle ? `<div style="margin-top:4px; font-size:0.85rem; font-weight:700; color:${r.settle.closed ? "#1E6B3A" : "#8A5300"};">🧾 التسوية: المصروف فعلياً ${fmtNum(r.settle.spent)} ر.س${r.settle.surplus > 0 ? ` — فائض ${fmtNum(r.settle.surplus)} ر.س${r.settle.surplusTx ? " (قُيّد في الكشوفات)" : ""}` : r.settle.surplus < 0 ? ` — زيادة ${fmtNum(-r.settle.surplus)} ر.س` : ""} — رفعها ${escHtml(r.settle.by)}${r.settle.note ? " — " + escHtml(r.settle.note) : ""}${r.settle.closed ? ` — أُقفلت ${d(r.settle.closed)}` : ""}</div>` : ""}
         <div class="req-acts">${acts.join("")}</div></div>`;
     }).join("");
   }
@@ -5916,14 +6114,17 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     if (e) e.preventDefault();
     const msg = document.getElementById("reqFormMsg"), btn = document.getElementById("reqSubmitBtn");
     const req = { purpose: document.getElementById("reqPurpose").value.trim(), amount: Number(document.getElementById("reqAmount").value), account: document.getElementById("reqAccount").value,
-      beneficiary: document.getElementById("reqBenef").value.trim(), needBy: document.getElementById("reqNeedBy").value, notes: document.getElementById("reqNotes").value.trim(), committee: document.getElementById("reqCom").value.trim() };
+      beneficiary: document.getElementById("reqBenef").value.trim(), needBy: document.getElementById("reqNeedBy").value, notes: document.getElementById("reqNotes").value.trim(), committee: document.getElementById("reqCom").value.trim(), year: activeYear };
+    const files = [...(document.getElementById("reqFiles").files || [])];
     if (!req.purpose || !(req.amount > 0)) { msg.style.color = "#B42318"; msg.textContent = "أكمل الغرض والمبلغ"; return false; }
     if (reqMe.board === "secretary" && !reqMe.admin && !req.committee) { msg.style.color = "#B42318"; msg.textContent = "اختر اللجنة التي تقدّم الطلب نيابةً عنها"; return false; }
     btn.disabled = true; msg.style.color = "var(--muted)"; msg.textContent = "⏳ جارٍ الإرسال...";
     try {
       const out = await reqCall({ action: "reqCreate", req });
-      reqData = out.list || reqData; document.getElementById("reqForm").reset();
-      msg.style.color = "var(--rev-green)"; msg.textContent = `✅ قُدّم الطلب رقم ${out.req.no} وأُرسل لرئيس المجلس للاعتماد`;
+      reqData = out.list || reqData;
+      let att = 0; if (files.length) { try { att = await reqUploadFiles(out.req.id, files, "quote", msg); } catch (e) { alert("قُدّم الطلب، لكن تعذّر رفع بعض المرفقات: " + reqErr(e) + "\nيمكنك إرفاقها من زر «📎 إرفاق مستند»"); } }
+      document.getElementById("reqForm").reset(); reqBudgetHint();
+      msg.style.color = "var(--rev-green)"; msg.textContent = `✅ قُدّم الطلب رقم ${out.req.no}${att ? ` مع ${att} مرفق` : ""} وأُرسل لرئيس المجلس للاعتماد`;
       renderRequests();
     } catch (err) { msg.style.color = "#B42318"; msg.textContent = reqErr(err); }
     btn.disabled = false;
@@ -5975,7 +6176,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     if (!m.month || !m.ok) { msg.textContent = `اختر تاريخاً ضمن سنة ${activeYear}هـ`; return; }
     if (!(amount > 0) || !desc) { msg.textContent = "أكمل المبلغ والبيان"; return; }
     if (ledgerHas(t => t.reqId === r.id)) { msg.textContent = "هذا الطلب مقيّد مسبقاً في الكشوفات"; return; }
-    const tx = { id: Date.now(), gDate: date, hDate: m.h, desc, type: "صرف", rev: 0, exp: amount, account, accOverride: true, cat, reqId: r.id,
+    const tx = { id: Date.now(), gDate: date, hDate: m.h, desc, type: "صرف", rev: 0, exp: amount, account, accOverride: true, cat, reqId: r.id, reqCom: r.committee,
       appr: { by: r.decidedBy || "رئيس المجلس الإداري", at: String(r.decidedAt || "").slice(0, 10) } };
     msg.style.color = "var(--muted)"; msg.textContent = "⏳ جارٍ التنفيذ...";
     try {
@@ -6013,7 +6214,9 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       <table><tbody>${row("اللجنة الطالبة", hEsc(r.committee))}${row("مقدّم الطلب", hEsc(r.byName))}${row("تاريخ الطلب", fmtDateAr(String(r.at).slice(0, 10)))}${row("الغرض من الصرف", hEsc(r.purpose))}
       ${row("المبلغ المطلوب", fmtAcc(r.amount) + " ر.س")}${r.approvedAmount ? row("المبلغ المعتمد", fmtAcc(r.approvedAmount) + " ر.س") : ""}${row("يُصرف من حساب", hEsc(r.account))}${row("المستفيد / الجهة", hEsc(r.beneficiary))}${row("مطلوب قبل", hEsc(r.needBy))}${row("ملاحظات", hEsc(r.notes))}
       ${r.decidedBy ? row(r.status === "rejected" ? "قرار الرفض" : "قرار الاعتماد", `${hEsc(r.decidedBy)} — ${fmtDateAr(String(r.decidedAt).slice(0, 10))}${r.decisionNote ? " — " + hEsc(r.decisionNote) : ""}`) : ""}
-      ${r.pay ? row("تنفيذ الصرف", `${fmtAcc(r.pay.amount)} ر.س من ${hEsc(r.pay.account)} بتاريخ ${hEsc(r.pay.date)}`) : ""}</tbody></table>
+      ${r.pay ? row("تنفيذ الصرف", `${fmtAcc(r.pay.amount)} ر.س من ${hEsc(r.pay.account)} بتاريخ ${hEsc(r.pay.date)}`) : ""}
+      ${r.settle ? row("التسوية", `المصروف فعلياً ${fmtAcc(r.settle.spent)} ر.س${r.settle.surplus ? " — الفرق " + fmtAcc(r.settle.surplus) + " ر.س" : ""}${r.settle.closed ? " — مُقفلة" : " — بانتظار المراجعة"}`) : ""}
+      ${(r.files || []).length ? row("المرفقات", (r.files || []).map(f => hEsc(f.name)).join("، ")) : ""}</tbody></table>
       <table class="sg" style="margin-top:14px;"><tr><td><strong>رئيس اللجنة الطالبة</strong><br>${hEsc(r.byName)}<br>التوقيع:</td><td><strong>رئيس المجلس الإداري</strong><br>${hEsc(r.decidedBy || "")}<br>التوقيع:</td><td><strong>رئيس اللجنة المالية</strong><br><br>التوقيع:</td></tr></table>
       <div class="fr-foot">${hEsc(entity)} — طلب صرف رقم ${r.no}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
     const w = window.open("", "_blank"); if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة."); return; }
@@ -7249,8 +7452,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   const PR_SECTIONS = [
     ["summary", "الملخص التنفيذي"], ["accounts", "أرصدة الحسابات"], ["months", "الحركة الشهرية"],
     ["revcat", "الإيرادات حسب البند"], ["expcat", "المصروفات حسب البند"], ["contrib", "إحصاءات المساهمين (أعداد فقط)"],
-    ["events", "الفعاليات"], ["invest", "محافظ الاستثمار"], ["sign", "خانة التوقيع والاعتماد"]];
-  const PR_DEFAULT = ["summary", "accounts", "months", "revcat", "expcat", "contrib", "sign"];
+    ["events", "الفعاليات"], ["committees", "مصروفات اللجان (طلبات الصرف)"], ["invest", "محافظ الاستثمار"], ["sign", "خانة التوقيع والاعتماد"]];
+  const PR_DEFAULT = ["summary", "accounts", "months", "revcat", "expcat", "contrib", "committees", "sign"];
   const PR_PERIODS = [
     { k: "q1", t: "الربع الأول", f: 1, to: 3 }, { k: "q2", t: "الربع الثاني", f: 4, to: 6 }, { k: "q3", t: "الربع الثالث", f: 7, to: 9 }, { k: "q4", t: "الربع الرابع", f: 10, to: 12 },
     { k: "h1", t: "النصف الأول", f: 1, to: 6 }, { k: "h2", t: "النصف الثاني", f: 7, to: 12 }, { k: "y", t: "التقرير السنوي", f: 1, to: 12 }];
@@ -7287,9 +7490,11 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const accNames = ((src.finData && src.finData.accounts) || []).map(a => a.name);
     const acc = {}; const A = n => (acc[n] = acc[n] || { o: 0, r: 0, p: 0 }); accNames.forEach(A);
     const perMonth = months.map(m => ({ m, r: 0, p: 0, n: 0 }));
-    const cats = {}, rcats = {};
+    const cats = {}, rcats = {}, coms = {};
+    const comOf = t => t.reqCom || ((reqData || []).find(q => q.id === t.reqId) || {}).committee || "غير محدد";
     HIJRI_MONTHS_LIST.slice(0, per.to).forEach((m, k) => (tx[m] || []).forEach(t => {
       const a = A(t.account || "—"), r = Number(t.rev || 0), e = Number(t.exp || 0);
+      if (t.reqId && !isOpening(t)) { const c = coms[comOf(t)] = coms[comOf(t)] || { n: 0, p: 0, ytd: 0, ids: new Set() }; const net = e - r; c.ytd += net; if (k >= per.f - 1) { c.p += net; if (e > 0 && !c.ids.has(t.reqId)) { c.ids.add(t.reqId); c.n++; } } }
       if (k < per.f - 1 || isOpening(t)) { a.o += r - e; return; }
       a.r += r; a.p += e;
       const pm = perMonth[k - (per.f - 1)]; pm.r += r; pm.p += e; pm.n++;
@@ -7350,6 +7555,15 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       const evs = (EVD().list || []).filter(e => String(e.year) === String(year));
       if (evs.length) h += `<div class="fr-section">${head(N(), "الفعاليات", `فعاليات عام ${year}هـ`)}<table><thead><tr><th>الفعالية</th><th>عدد المشاركين</th><th>إجمالي الرسوم المحصلة</th><th>اللجنة المسؤولة</th></tr></thead><tbody>
         ${evs.map(e => `<tr><td>${hEsc(e.title)}</td><td class="c">${fmtInt((e.entries || []).length)}</td><td class="n">${fa((e.entries || []).reduce((a, x) => a + Number(x.paid || 0), 0))}</td><td>${hEsc(e.committeeName || "") || "—"}</td></tr>`).join("")}</tbody></table></div>`;
+    }
+    if (has("committees")) {
+      const cn = Object.keys(coms).sort(arCmp);
+      if (cn.length) {
+        const tr = cn.reduce((x, n) => ({ n: x.n + coms[n].n, p: x.p + coms[n].p, y: x.y + coms[n].ytd, b: x.b + comBudget(n, year) }), { n: 0, p: 0, y: 0, b: 0 });
+        h += `<div class="fr-section">${head(N(), "مصروفات اللجان", "طلبات الصرف المعتمدة والمصروفة خلال الفترة (بعد خصم الفائض المسترد)")}<table><thead><tr><th>اللجنة</th><th>عدد الطلبات</th><th>المصروف في الفترة</th><th>الميزانية السنوية</th><th>المصروف منذ بداية السنة</th><th>المتبقي</th></tr></thead><tbody>
+        ${cn.map(n => { const c = coms[n], b = comBudget(n, year); return `<tr><td>${hEsc(n)}</td><td class="c">${fmtInt(c.n)}</td><td class="n">${fa(c.p)}</td><td class="n">${b ? fa(b) : "—"}</td><td class="n">${fa(c.ytd)}</td><td class="n">${b ? fa(b - c.ytd) : "—"}</td></tr>`; }).join("")}
+        <tr class="tot"><td>الإجمالي</td><td class="c">${fmtInt(tr.n)}</td><td class="n">${fa(tr.p)}</td><td class="n">${tr.b ? fa(tr.b) : "—"}</td><td class="n">${fa(tr.y)}</td><td class="n">${tr.b ? fa(tr.b - tr.y) : "—"}</td></tr></tbody></table></div>`;
+      }
     }
     if (has("invest")) {
       const ps = INV().portfolios || [];
