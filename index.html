@@ -5709,7 +5709,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "3 ديسمبر — 17";
+  const APP_VERSION = "3 ديسمبر — 18";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -5759,7 +5759,12 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     }
     const tab = document.getElementById("tabReqBtn"); if (tab) tab.style.display = reqMe ? "" : "none";
     try { renderMe(); rememberPinIfPersonal(); } catch (e) { console.warn("me", e); }
-    if (reqMe && !reqMe.admin) applyUserPages();
+    if (reqMe && !reqMe.admin) {
+      await applyUserPages();
+      // الصفحة الرئيسية لأصحاب الحسابات الخاصة: طلبات الصرف
+      const pages = Array.isArray(reqMe.pages) ? reqMe.pages : ["requests"];
+      if (reqMe.id && pages.includes("requests")) { switchView("requests"); window.scrollTo(0, 0); }
+    }
     if (reqMe) { setTimeout(pushNudgeCheck, 2500); reqLoad(true); clearInterval(reqPollTimer); reqPollTimer = setInterval(() => { if (!document.hidden) reqLoad(true); }, 180000); }
   }
   const USER_PAGES = [["finance", "📊 المؤشرات المالية", "tabFinanceBtn"], ["ledger", "📝 كشف الإيرادات والمصروفات", "tabLedgerBtn"], ["contributors", "👥 المساهمون", "tabContribBtn"],
