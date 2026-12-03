@@ -193,6 +193,15 @@
   .welcome-bar .wb-x { position: absolute; top: 10px; left: 10px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #FFF; font-size: 0.8rem; cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .welcome-bar .wb-x:hover { background: rgba(255,255,255,0.18); }
   @media (max-width: 700px) { .welcome-bar { padding: 14px 14px 14px 40px; gap: 12px; } .welcome-bar .wb-logo { width: 50px; height: 50px; } .welcome-bar .wb-txt b { font-size: 1rem; } .welcome-bar .wb-txt span { font-size: 0.82rem; } }
+  .com-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .com-chips:empty { display: none; }
+  .com-chip { border: 1.5px solid #D5E3D5; background: #FFF; border-radius: 999px; padding: 6px 14px; font-weight: 800; color: var(--primary-dark); cursor: pointer; font-family: inherit; }
+  .com-chip.on { background: var(--primary-dark); color: var(--gold-light); border-color: var(--primary-dark); }
+  .com-chip small { font-weight: 600; opacity: 0.8; }
+  .com-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .com-head h3 { color: var(--primary-dark); margin: 0; font-size: 1.15rem; }
+  .com-spec { color: var(--muted); font-size: 0.86rem; font-weight: 700; margin-top: 2px; }
+  .com-hidden-note { background: #FFF7E6; border: 1px solid #F0C36D; color: #7A4B00; border-radius: 10px; padding: 6px 12px; font-size: 0.84rem; font-weight: 700; margin: 6px 0; }
   .about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 10px; }
   .about-card { border: 1px solid #E3E9E3; border-radius: 12px; padding: 14px; background: #FBFCFB; }
   .about-card h4 { color: var(--primary-dark); margin: 0 0 8px; font-size: 0.98rem; }
@@ -938,7 +947,7 @@
 <button class="nav-tab" id="tabLedgerBtn" onclick="switchView('ledger')">📝 كشف الإيرادات والمصروفات</button>
 <button class="nav-tab" id="tabContribBtn" onclick="switchView('contributors')">👥 المساهمون</button>
 <button class="nav-tab" id="tabSupportersBtn" onclick="switchView('supporters')">🌟 صفحة الداعمين</button>
-<button class="nav-tab" id="tabAboutBtn" onclick="switchView('about')">ℹ️ اللجنة المالية</button>
+<button class="nav-tab" id="tabAboutBtn" onclick="switchView('about')" style="display:none;">🏛️ اللجان</button>
 <button class="nav-tab" id="tabEventsBtn" onclick="switchView('events')" style="display:none;">🎉 الفعاليات</button>
 </div>
 <button class="btn-pill btn-admin" id="adminToggleBtn" onclick="openAdminGate()"></button>
@@ -1219,18 +1228,24 @@
 </div>
 <div id="aboutView" style="display: none;">
 <div class="section-card">
-<div class="section-title"><span>ℹ️ عن اللجنة المالية</span>
-<button class="btn-action btn-outline" id="aboutEditBtn" onclick="aboutEdit()" style="display:none;" type="button">✏️ تعديل</button></div>
+<div class="section-title"><span>🏛️ لجان المجلس الإداري</span>
+<span id="aboutAdminBtns" style="display:none; gap:6px; flex-wrap:wrap;">
+<button class="btn-action btn-gold" onclick="aboutEdit(-1)" type="button">➕ إضافة لجنة</button>
+</span></div>
+<div class="com-chips" id="comChips"></div>
 <div id="aboutBody"></div>
 <div id="aboutEditor" style="display:none;">
 <div class="tx-form-grid">
+<div class="tx-field"><label>اسم اللجنة *</label><input id="abName" placeholder="مثال: اللجنة الاجتماعية" type="text"/></div>
+<div class="tx-field"><label>التخصص</label><input id="abSpec" placeholder="مثال: الفعاليات واللقاءات الأسرية" type="text"/></div>
+<div class="tx-field" style="grid-column: 1 / -1;"><label style="display:flex; gap:8px; align-items:center;"><input id="abShow" type="checkbox"/> إظهار هذه اللجنة لأعضاء الأسرة</label></div>
 <div class="tx-field" style="grid-column: 1 / -1;"><label>نبذة عن اللجنة</label><textarea id="abIntro" rows="3" style="width:100%;"></textarea></div>
 <div class="tx-field" style="grid-column: 1 / -1;"><label>أعضاء اللجنة — كل عضو في سطر: الاسم — الصفة</label><textarea id="abMembers" placeholder="محمد عبدالله الشعيبي — رئيس اللجنة" rows="5" style="width:100%;"></textarea></div>
 <div class="tx-field"><label>رقم التواصل (واتساب)</label><input dir="ltr" id="abPhone" placeholder="05xxxxxxxx" type="text"/></div>
 <div class="tx-field"><label>البريد الإلكتروني</label><input dir="ltr" id="abEmail" type="email"/></div>
-<div class="tx-field" style="grid-column: 1 / -1;"><label>الحسابات البنكية المعتمدة — كل حساب في سطر: اسم الحساب | البنك | رقم الآيبان | يظهر للأعضاء (نعم/لا)</label><textarea dir="auto" id="abAccounts" placeholder="حساب المساهمات و الدعم | مصرف الراجحي | SA00 0000 0000 0000 0000 0000 | لا" rows="5" style="width:100%;"></textarea></div>
+<div class="tx-field" style="grid-column: 1 / -1;"><label>الحسابات البنكية المعتمدة (اختياري) — كل حساب في سطر: اسم الحساب | البنك | رقم الآيبان | يظهر للأعضاء (نعم/لا)</label><textarea dir="auto" id="abAccounts" placeholder="حساب المساهمات و الدعم | مصرف الراجحي | SA00 0000 0000 0000 0000 0000 | لا" rows="5" style="width:100%;"></textarea></div>
 </div>
-<div style="display:flex; gap:8px; align-items:center; margin-top:10px;"><button class="btn-action btn-gold" onclick="aboutSave()" type="button">💾 حفظ</button><button class="btn-action btn-outline" onclick="aboutCancel()" type="button">إلغاء</button><span id="abMsg" style="font-weight:800; color:var(--rev-green);"></span></div>
+<div style="display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap;"><button class="btn-action btn-gold" onclick="aboutSave()" type="button">💾 حفظ</button><button class="btn-action btn-outline" onclick="aboutCancel()" type="button">إلغاء</button><button class="btn-action btn-outline" id="abDelBtn" onclick="aboutDelete()" style="color:#B42318;" type="button">🗑️ حذف اللجنة</button><span id="abMsg" style="font-weight:800; color:var(--rev-green);"></span></div>
 </div>
 </div>
 </div>
@@ -2619,6 +2634,7 @@
     setAdminState(adminMode);
     renderAll();
     showWelcome();
+    renderAbout();
 
   }
 
@@ -5429,7 +5445,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "3 ديسمبر — 3";
+  const APP_VERSION = "3 ديسمبر — 4";
   // ---- رسالة الترحيب ----
   function showWelcome() {
     let hidden = false; try { hidden = sessionStorage.getItem("shuaibi_welcome_hide") === "1"; } catch (e) {}
@@ -5440,45 +5456,79 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const el = document.getElementById("welcomeBar"); if (el) el.style.display = "none";
     try { sessionStorage.setItem("shuaibi_welcome_hide", "1"); } catch (e) {}
   }
-  // ---- عن اللجنة المالية ----
-  function ABOUT() {
-    const a = (portalSettings && portalSettings.about) || {};
-    return { intro: a.intro || "اللجنة المالية إحدى لجان المجلس الإداري لأسرة الشعيبي بالأحساء، وتتولى إدارة الموارد المالية للأسرة وتسجيل الإيرادات والمصروفات ومتابعة المساهمات السنوية وإعداد التقارير المالية الدورية، وقد قامت بإعداد وتطوير هذه البوابة لتعزيز الشفافية وتيسير اطلاع أفراد الأسرة على الوضع المالي.",
-      members: Array.isArray(a.members) ? a.members : [], phone: a.phone || "", email: a.email || "", accounts: Array.isArray(a.accounts) ? a.accounts : [] };
+  // ---- اللجان ----
+  const FIN_INTRO = "اللجنة المالية إحدى لجان المجلس الإداري لأسرة الشعيبي بالأحساء، وتتولى إدارة الموارد المالية للأسرة وتسجيل الإيرادات والمصروفات ومتابعة المساهمات السنوية وإعداد التقارير المالية الدورية، وقد قامت بإعداد وتطوير هذه البوابة لتعزيز الشفافية وتيسير اطلاع أفراد الأسرة على الوضع المالي.";
+  let comSel = 0, comEditIdx = null;
+  function COMS() {
+    const st = portalSettings || {};
+    if (Array.isArray(st.committees)) return st.committees;
+    const a = st.about || {};
+    return [{ id: "finance", name: "اللجنة المالية", spec: "الشؤون المالية والمساهمات والتقارير", show: false, intro: a.intro || FIN_INTRO,
+      members: a.members || [], phone: a.phone || "", email: a.email || "", accounts: a.accounts || [] }];
   }
+  function comVisible() { return COMS().filter(c => isAdmin || c.show); }
+  function updateAboutTab() { const b = document.getElementById("tabAboutBtn"); if (b) b.style.display = comVisible().length ? "" : "none"; }
   function renderAbout() {
-    const a = ABOUT(), box = document.getElementById("aboutBody");
-    if (!box) return;
-    document.getElementById("aboutEditBtn").style.display = isAdmin ? "" : "none";
-    const accs = a.accounts.filter(x => isAdmin || x.show);
-    const wa = a.phone ? String(a.phone).replace(/\D/g, "").replace(/^0/, "966") : "";
-    box.innerHTML = `<p style="line-height:2; color:#3C4A3D;">${escHtml(a.intro)}</p>
+    updateAboutTab();
+    const box = document.getElementById("aboutBody"); if (!box) return;
+    document.getElementById("aboutAdminBtns").style.display = isAdmin ? "flex" : "none";
+    const all = COMS(), list = comVisible();
+    if (comSel >= list.length) comSel = 0;
+    document.getElementById("comChips").innerHTML = list.length > 1 || isAdmin ? list.map((c, i) => `<button type="button" class="com-chip${i === comSel ? " on" : ""}" onclick="comSel=${i}; renderAbout()">${escHtml(c.name)}${isAdmin ? (c.show ? ' <small>👁️ ظاهرة</small>' : ' <small>🔒 مخفية</small>') : ""}</button>`).join("") : "";
+    const c = list[comSel];
+    if (!c) { box.innerHTML = '<div style="color:var(--muted);">لا توجد لجان معروضة حالياً.</div>'; return; }
+    const realIdx = all.indexOf(c);
+    const accs = (c.accounts || []).filter(x => isAdmin || x.show);
+    const wa = c.phone ? String(c.phone).replace(/\D/g, "").replace(/^0/, "966") : "";
+    box.innerHTML = `<div class="com-head"><div><h3>${escHtml(c.name)}</h3>${c.spec ? `<div class="com-spec">${escHtml(c.spec)}</div>` : ""}</div>
+      ${isAdmin ? `<div style="display:flex; gap:6px; flex-wrap:wrap;"><button type="button" class="btn-action btn-outline" onclick="comToggle(${realIdx})">${c.show ? "🔒 إخفاء عن الأعضاء" : "👁️ إظهار للأعضاء"}</button><button type="button" class="btn-action btn-outline" onclick="aboutEdit(${realIdx})">✏️ تعديل</button></div>` : ""}</div>
+      ${isAdmin && !c.show ? '<div class="com-hidden-note">🔒 هذه اللجنة مخفية حالياً عن الأعضاء — تظهر للمدير فقط.</div>' : ""}
+      ${c.intro ? `<p style="line-height:2; color:#3C4A3D;">${escHtml(c.intro)}</p>` : ""}
       <div class="about-grid">
-        <div class="about-card"><h4>👥 أعضاء اللجنة</h4>${a.members.length ? a.members.map(m => `<div class="ab-row"><span>${escHtml(m.name)}</span><span class="ab-role">${escHtml(m.role || "")}</span></div>`).join("") : '<div class="ab-role">ستُضاف أسماء الأعضاء قريباً.</div>'}</div>
-        <div class="about-card"><h4>📞 التواصل مع اللجنة</h4>${a.phone || a.email ? `${a.phone ? `<div class="ab-row"><span>واتساب / جوال</span><a dir="ltr" href="https://wa.me/${wa}" rel="noopener" target="_blank">${escHtml(a.phone)}</a></div>` : ""}${a.email ? `<div class="ab-row"><span>البريد</span><a dir="ltr" href="mailto:${escHtml(a.email)}">${escHtml(a.email)}</a></div>` : ""}` : '<div class="ab-role">ستُضاف وسائل التواصل قريباً.</div>'}</div>
-        <div class="about-card"><h4>🏦 الحسابات البنكية المعتمدة</h4>${accs.length ? accs.map(x => `<div class="ab-row" style="flex-direction:column; gap:2px;"><b>${escHtml(x.name)}</b><span class="ab-role">${escHtml(x.bank || "")}</span>${x.iban ? `<bdi dir="ltr" style="font-weight:700;">${escHtml(x.iban)}</bdi>` : ""}${isAdmin && !x.show ? '<span class="ab-role">🔒 يظهر للمدير فقط</span>' : ""}</div>`).join("") : '<div class="ab-role">لا توجد حسابات معروضة.</div>'}</div>
-      </div>
-      <div style="margin-top:14px; color:var(--muted); font-size:0.82rem;">إعداد وتطوير البوابة: اللجنة المالية — المجلس الإداري لأسرة الشعيبي بالأحساء</div>`;
+        <div class="about-card"><h4>👥 أعضاء اللجنة</h4>${(c.members || []).length ? c.members.map(m => `<div class="ab-row"><span>${escHtml(m.name)}</span><span class="ab-role">${escHtml(m.role || "")}</span></div>`).join("") : '<div class="ab-role">ستُضاف أسماء الأعضاء قريباً.</div>'}</div>
+        <div class="about-card"><h4>📞 التواصل مع اللجنة</h4>${c.phone || c.email ? `${c.phone ? `<div class="ab-row"><span>واتساب / جوال</span><a dir="ltr" href="https://wa.me/${wa}" rel="noopener" target="_blank">${escHtml(c.phone)}</a></div>` : ""}${c.email ? `<div class="ab-row"><span>البريد</span><a dir="ltr" href="mailto:${escHtml(c.email)}">${escHtml(c.email)}</a></div>` : ""}` : '<div class="ab-role">ستُضاف وسائل التواصل قريباً.</div>'}</div>
+        ${accs.length ? `<div class="about-card"><h4>🏦 الحسابات البنكية المعتمدة</h4>${accs.map(x => `<div class="ab-row" style="flex-direction:column; gap:2px;"><b>${escHtml(x.name)}</b><span class="ab-role">${escHtml(x.bank || "")}</span>${x.iban ? `<bdi dir="ltr" style="font-weight:700;">${escHtml(x.iban)}</bdi>` : ""}${isAdmin && !x.show ? '<span class="ab-role">🔒 يظهر للمدير فقط</span>' : ""}</div>`).join("")}</div>` : ""}
+      </div>`;
   }
-  function aboutEdit() {
+  function comSave(list) { saveSettings({ committees: list }); updateAboutTab(); renderAbout(); }
+  function comToggle(i) { const list = portalClone(COMS()); list[i].show = !list[i].show; comSave(list); }
+  function aboutEdit(i) {
     if (!isAdmin) return;
-    const a = ABOUT();
-    document.getElementById("abIntro").value = a.intro;
-    document.getElementById("abMembers").value = a.members.map(m => m.role ? `${m.name} — ${m.role}` : m.name).join("\n");
-    document.getElementById("abPhone").value = a.phone; document.getElementById("abEmail").value = a.email;
-    document.getElementById("abAccounts").value = a.accounts.map(x => [x.name, x.bank, x.iban, x.show ? "نعم" : "لا"].join(" | ")).join("\n");
-    document.getElementById("aboutEditor").style.display = ""; document.getElementById("aboutBody").style.display = "none";
+    comEditIdx = i;
+    const c = i >= 0 ? COMS()[i] : { name: "", spec: "", show: false, intro: "", members: [], phone: "", email: "", accounts: [] };
+    document.getElementById("abName").value = c.name; document.getElementById("abSpec").value = c.spec || "";
+    document.getElementById("abShow").checked = !!c.show;
+    document.getElementById("abIntro").value = c.intro || "";
+    document.getElementById("abMembers").value = (c.members || []).map(m => m.role ? `${m.name} — ${m.role}` : m.name).join("\n");
+    document.getElementById("abPhone").value = c.phone || ""; document.getElementById("abEmail").value = c.email || "";
+    document.getElementById("abAccounts").value = (c.accounts || []).map(x => [x.name, x.bank, x.iban, x.show ? "نعم" : "لا"].join(" | ")).join("\n");
+    document.getElementById("abDelBtn").style.display = i >= 0 ? "" : "none";
+    document.getElementById("aboutEditor").style.display = ""; document.getElementById("aboutBody").style.display = "none"; document.getElementById("comChips").style.display = "none";
   }
-  function aboutCancel() { document.getElementById("aboutEditor").style.display = "none"; document.getElementById("aboutBody").style.display = ""; }
+  function aboutCancel() { document.getElementById("aboutEditor").style.display = "none"; document.getElementById("aboutBody").style.display = ""; document.getElementById("comChips").style.display = ""; }
+  function aboutDelete() {
+    if (comEditIdx == null || comEditIdx < 0) return;
+    const list = portalClone(COMS());
+    if (!confirm(`حذف «${list[comEditIdx].name}» من صفحة اللجان؟`)) return;
+    list.splice(comEditIdx, 1); comSel = 0; aboutCancel(); comSave(list);
+  }
   function aboutSave() {
     if (!isAdmin) return;
+    const name = document.getElementById("abName").value.trim();
+    if (!name) { const m = document.getElementById("abMsg"); m.style.color = "#B42318"; m.textContent = "اكتب اسم اللجنة"; return; }
     const lines = id => document.getElementById(id).value.split("\n").map(x => x.trim()).filter(Boolean);
     const members = lines("abMembers").map(l => { const k = l.split(/\s+[—–-]\s+/); return { name: k[0].trim(), role: (k.slice(1).join(" — ") || "").trim() }; });
     const accounts = lines("abAccounts").map(l => { const k = l.split("|").map(x => x.trim()); return { name: k[0] || "", bank: k[1] || "", iban: k[2] || "", show: /^(نعم|yes|1)$/i.test(k[3] || "") }; });
-    saveSettings({ about: { intro: document.getElementById("abIntro").value.trim(), members, phone: document.getElementById("abPhone").value.trim(), email: document.getElementById("abEmail").value.trim(), accounts } });
-    aboutCancel(); renderAbout();
-    const m = document.getElementById("abMsg"); m.textContent = "✅ حُفظ"; setTimeout(() => { m.textContent = ""; }, 2500);
+    const list = portalClone(COMS());
+    const item = { id: comEditIdx >= 0 ? list[comEditIdx].id : "c" + Date.now(), name, spec: document.getElementById("abSpec").value.trim(), show: document.getElementById("abShow").checked,
+      intro: document.getElementById("abIntro").value.trim(), members, phone: document.getElementById("abPhone").value.trim(), email: document.getElementById("abEmail").value.trim(), accounts };
+    if (comEditIdx >= 0) list[comEditIdx] = item; else list.push(item);
+    aboutCancel();
+    const vis = list.filter(c => isAdmin || c.show); comSel = Math.max(0, vis.indexOf(item));
+    comSave(list);
+    const m = document.getElementById("abMsg"); m.style.color = "var(--rev-green)"; m.textContent = "✅ حُفظ"; setTimeout(() => { m.textContent = ""; }, 2500);
   }
+
   document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".app-ver").forEach(e => e.textContent = APP_VERSION));
   // الترتيب الأبجدي العربي كما في ملف الأسرة: ا ثم إ ثم أ ثم آ ثم بقية الحروف (ة = ه، ى = ي)
   const AR_ORDER = "اإأآءبتثجحخدذرزسشصضطظعغفقكلمنهوي";
