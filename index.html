@@ -427,6 +427,23 @@
   #sec-invest td.m-desc { min-width:170px; }
 
   .ev-stats { display:grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap:8px; }
+  .ev-switch { display:flex; gap:8px; align-items:center; flex-wrap:wrap; background:#FFF; border:1px solid var(--border); border-radius:14px; padding:10px 14px; margin-bottom:12px; font-weight:900; color:var(--primary-dark); }
+  .ev-switch select { width:auto !important; min-width:220px; max-width:100%; }
+  .evr-link { background:linear-gradient(135deg,#2C4B2E,#1F3A21); color:#F4E7B8; border:2px solid #C9A646; border-radius:16px; padding:14px 16px; }
+  .evr-link-h { display:flex; justify-content:space-between; gap:8px; align-items:center; flex-wrap:wrap; }
+  .evr-state { font-size:0.8rem; font-weight:900; padding:3px 12px; border-radius:999px; background:#E6F4EA; color:#1E6B3A; } .evr-state.closed { background:#FDECEA; color:#B42318; }
+  .evr-url { background:#FFF7DC; color:#1F3A21; border-radius:10px; padding:8px 12px; margin:10px 0; font-weight:800; font-size:0.85rem; word-break:break-all; }
+  .evr-acts { display:flex; gap:8px; flex-wrap:wrap; align-items:center; } .evr-link .btn-outline { background:#FFF; }
+  .evr-auto { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:0 0 10px; } .evr-auto small { color:var(--muted); font-weight:700; }
+  .evr-c { text-align:center; } .evr-yrs { display:flex; justify-content:space-around; gap:10px; font-size:0.75rem; margin-top:2px; }
+  .evr-marks { display:flex; justify-content:center; gap:14px; } .evr-marks label { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:0.72rem; font-weight:800; color:var(--muted); cursor:pointer; }
+  .evr-marks input { width:20px; height:20px; accent-color:#2F7D4F; cursor:pointer; }
+  .evr-sug { display:block; font-size:0.68rem; color:#1E6B3A; font-weight:800; }
+  .evr-day { display:inline-block; background:#FFF7DC; border:1px solid #EAD9A6; color:#6B5310; border-radius:999px; padding:2px 10px; font-size:0.78rem; font-weight:800; margin:1px; }
+  .evr-ok { color:#1E6B3A; font-weight:900; } .evr-no { color:#B42318; font-weight:900; } .evr-na { color:var(--muted); font-weight:800; }
+  .evn-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; } .evn-grid label { font-weight:800; font-size:0.85rem; display:flex; flex-direction:column; gap:4px; }
+  .evn-sub { font-weight:900; color:var(--primary-dark); margin:14px 0 8px; }
+  .evn-day { display:grid; grid-template-columns: 1fr 1.4fr 1.4fr auto; gap:6px; margin-bottom:6px; } @media (max-width:640px){ .evn-day { grid-template-columns:1fr; } }
   .ev-stat { background:#FFF; border:1px solid var(--border); border-radius:12px; padding:10px; text-align:center; }
   .ev-stat span { display:block; font-size:0.76rem; color:var(--muted); font-weight:800; }
   .ev-stat b { font-size:1.15rem; color:var(--primary-dark); }
@@ -1322,6 +1339,8 @@
 <div class="req-filters">
 <select class="rec-input" id="euSel" onchange="renderEvUser()" style="max-width:260px;"></select>
 <input class="rec-input" id="euSearch" oninput="renderEvUser()" placeholder="بحث بالاسم..." style="max-width:220px;" type="search"/>
+<select class="rec-input" id="euDay" onchange="renderEvUser()" style="display:none; max-width:200px;"></select>
+<button class="btn-action btn-outline" onclick="euReg = {}; renderEvUser()" type="button">🔄 تحديث</button>
 <button class="btn-action btn-outline" onclick="euPrint()" type="button">🖨️ طباعة الكشف</button>
 </div>
 <div class="ev-stats" id="euStats"></div>
@@ -2014,11 +2033,39 @@
 </div>
 </div>
 <!-- Events (admin only) -->
+<div class="modal-bg" id="evNewModal" onclick="if(event.target===this) evNewClose()">
+<div class="modal-box" style="max-width:640px;">
+<div style="display:flex; justify-content:space-between; align-items:center; gap:10px;"><h3 id="evnTitle">➕ فعالية جديدة</h3><button class="btn-action btn-outline" onclick="evNewClose()" type="button">✕</button></div>
+<div class="evn-grid">
+<label id="evnKindWrap">نوع الفعالية<select class="rec-input" id="evnKind" onchange="evnKindChanged()"><option value="reg">تسجيل مجاني بصفحة تسجيل عامة (مثل المخيم)</option><option value="paid">برسوم مع تسجيل يدوي (مثل القرقيعان)</option></select></label>
+<label>اسم الفعالية *<input class="rec-input" id="evnName" type="text"/></label>
+<label>السنة (هـ)<input class="rec-input" id="evnYear" inputmode="numeric" type="text"/></label>
+<label>اللجنة المسؤولة *<input class="rec-input" id="evnCom" list="evComList" type="text"/></label>
+<label>عرضها لرئيس اللجنة<select class="rec-input" id="evnShare"><option value="names">بالأسماء</option><option value="">لا تظهر له</option></select></label>
+</div>
+<div id="evnRegBox">
+<div class="evn-sub">📅 أيام الحضور (يختار المسجل يوماً أو أكثر)</div>
+<div id="evnDays"></div>
+<button class="btn-action btn-outline" onclick="evnAddDay()" type="button">➕ إضافة يوم</button>
+<div class="evn-sub">ℹ️ معلومات تظهر في صفحة التسجيل</div>
+<div class="evn-grid">
+<label>عبارة الدعوة<input class="rec-input" id="evnIntro" type="text"/></label>
+<label>وقت المخيم / الفعالية<input class="rec-input" id="evnTime" type="text"/></label>
+<label>وقت الاجتماع الرسمي<input class="rec-input" id="evnMeet" type="text"/></label>
+<label>الموقع<input class="rec-input" id="evnLoc" type="text"/></label>
+<label style="grid-column:1/-1;">ملاحظة هامة<input class="rec-input" id="evnNote" type="text"/></label>
+<label style="grid-column:1/-1;">صورة الإعلان (رابط — اختياري)<input class="rec-input" dir="ltr" id="evnPoster" type="text"/></label>
+</div>
+</div>
+<div style="display:flex; gap:8px; align-items:center; margin-top:14px; flex-wrap:wrap;"><button class="btn-action btn-gold" onclick="evNewSave()" type="button">💾 حفظ</button><button class="btn-action btn-outline" onclick="evNewClose()" type="button">إلغاء</button><span id="evnMsg" style="font-weight:800; font-size:0.85rem; color:#B42318;"></span></div>
+</div>
+</div>
 <div id="eventsView" style="display: none;">
-<div class="page-updated">🎉 صفحة خاصة بالمدير — لا تظهر للأعضاء. كل مبلغ مدفوع يُسجَّل تلقائياً إيراداً في كشف الإيرادات والمصروفات (حساب المساهمات و الدعم، بند «رسوم الفعاليات والاشتراكات»).</div>
+<div class="page-updated" id="evPaidNote">🎉 صفحة خاصة بالمدير — لا تظهر للأعضاء. كل مبلغ مدفوع يُسجَّل تلقائياً إيراداً في كشف الإيرادات والمصروفات (حساب المساهمات و الدعم، بند «رسوم الفعاليات والاشتراكات»).</div>
+<div class="ev-switch"><span>🎉 الفعالية:</span><select class="rec-input" id="evSel" onchange="evSwitch(this.value)"></select><button class="btn-action btn-gold" onclick="evNewOpen()" type="button">➕ فعالية جديدة</button></div>
 <div class="section-card">
 <div class="section-title"><span id="evTitle">فعالية القرقيعان</span>
-<details class="ev-fees"><summary>⚙️ الرسوم</summary>
+<details class="ev-fees" id="evFeesBox"><summary>⚙️ الرسوم</summary>
 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:end; margin-top:8px;">
 <label>بنت مساهم<input class="rec-input" id="evFeeContrib" min="0" step="1" type="number"/></label>
 <label>بنت غير مساهم<input class="rec-input" id="evFeeNon" min="0" step="1" type="number"/></label>
@@ -2039,6 +2086,29 @@
 </div>
 <div class="ev-stats" id="evStats"></div>
 <div class="ev-committee" id="evComView"></div>
+</div>
+<div class="section-card" id="evRegCard" style="display:none;">
+<div class="evr-link">
+<div class="evr-link-h"><b>🔗 رابط صفحة التسجيل</b><span class="evr-state" id="evrState"></span></div>
+<div class="evr-url" dir="ltr" id="evrUrl"></div>
+<div class="evr-acts"><button class="btn-action btn-gold" onclick="evrCopy()" type="button">📋 نسخ الرابط</button><a class="btn-action btn-outline" href="#" id="evrOpen" rel="noopener" style="text-decoration:none;" target="_blank">↗ فتح الصفحة</a><button class="btn-action btn-outline" id="evrToggle" onclick="evrToggleOpen()" type="button"></button><button class="btn-action btn-outline" onclick="evNewOpen(true)" type="button">⚙️ إعدادات التسجيل</button><span id="evrMsg" style="font-weight:800; font-size:0.85rem;"></span></div>
+</div>
+<div class="section-title" style="margin-top:14px;"><span>📋 طلبات التسجيل</span><button class="btn-action btn-outline" onclick="evrLoad(true)" type="button">🔄 تحديث</button></div>
+<div class="ev-toolbar">
+<input class="rec-input" id="evrSearch" oninput="renderEvReg()" placeholder="🔍 بحث بالاسم..." type="search"/>
+<select class="rec-input" id="evrBranch" onchange="renderEvReg()"></select>
+<select class="rec-input" id="evrDay" onchange="renderEvReg()"></select>
+<select class="rec-input" id="evrElig" onchange="renderEvReg()"><option value="">كل المسجلين</option><option value="yes">ساهم في العامين ✅</option><option value="no">لم يساهم في أحد العامين</option><option value="none">لم يُحدَّد بعد</option></select>
+</div>
+<div class="evr-auto"><button class="btn-action btn-outline" onclick="evrAutoFill()" type="button">✨ تعبئة المساهمات تلقائياً من سجل المساهمين</button><small>تحدد فقط من لم تحدد مساهمته بعد، ويمكنك التعديل يدوياً.</small></div>
+<div class="table-wrap mcards"><table><thead><tr><th>م</th><th>الاسم</th><th>الفرع</th><th>أيام الحضور</th><th>تاريخ التسجيل</th><th class="evr-c">المساهمات<div class="evr-yrs"><span>1447</span><span>1448</span></div></th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="evrBody"></tbody></table></div>
+<div class="ev-print">
+<span style="font-weight:900;">🖨️ الطباعة:</span>
+<select class="rec-input" id="evrPrintKind"><option value="list">قائمة المسجلين حسب الفروع (مع المساهمات)</option><option value="attend">كشف الحضور (بدون المساهمات)</option><option value="yes">من ساهم في العامين فقط</option><option value="no">من لم يساهم في أحد العامين</option></select>
+<select class="rec-input" id="evrPrintDay"></select>
+<button class="btn-action btn-gold" onclick="evrPrint()" type="button">🖨️ طباعة / PDF</button>
+<button class="btn-action btn-green" onclick="evrExcel()" type="button">📊 تصدير Excel</button>
+</div>
 </div>
 <div class="section-card" id="evFormCard">
 <div class="section-title"><span id="evFormTitle">➕ تسجيل طفلة</span></div>
@@ -2072,7 +2142,7 @@
 </div>
 </form>
 </div>
-<div class="section-card">
+<div class="section-card" id="evEntriesCard">
 <div class="section-title"><span>📋 كشف المشاركات</span></div>
 <div class="ev-toolbar">
 <input class="rec-input" id="evSearch" oninput="renderEvents()" placeholder="🔍 بحث بالاسم أو اسم الوالدة..." type="search"/>
@@ -5709,7 +5779,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "3 ديسمبر — 18";
+  const APP_VERSION = "5 ديسمبر — 1";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -5789,11 +5859,31 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     if (!pages.includes(curKey) && first) switchView(first[0] === "events" ? "evuser" : first[0]);
   }
   function EU() { const sel = document.getElementById("euSel"); return evMine.find(e => e.id === (sel && sel.value)) || evMine[0]; }
+  let euReg = {};
+  async function euRegLoad(ev) {
+    try { const out = await reqCall({ action: "evRegList", eventId: ev.id }); euReg[ev.id] = out.list || []; } catch (e) { euReg[ev.id] = []; }
+    renderEvUser();
+  }
+  function renderEvUserReg(ev) {
+    const body = document.getElementById("euBody"), days = (ev.reg || {}).days || [];
+    document.getElementById("euWho").textContent = `${ev.committeeName} — طلبات التسجيل`;
+    const daySel = document.getElementById("euDay");
+    if (daySel) { daySel.style.display = ""; const cur = daySel.value; daySel.innerHTML = '<option value="">كل الأيام</option>' + days.map(d => `<option value="${escHtml(d.k)}">${escHtml(d.label)}</option>`).join(""); daySel.value = cur; }
+    if (!euReg[ev.id]) { body.innerHTML = '<tr><td>⏳ جارٍ التحميل...</td></tr>'; document.getElementById("euHead").innerHTML = ""; document.getElementById("euStats").innerHTML = ""; euRegLoad(ev); return; }
+    const all = euReg[ev.id].slice().sort((a, b) => arCmp(a.branch, b.branch) || arCmp(evrName(a), evrName(b)));
+    const q = arNorm(document.getElementById("euSearch").value || ""), fd = daySel ? daySel.value : "";
+    const rows = all.filter(o => (!q || arNorm(evrName(o) + " " + o.branch).includes(q)) && (!fd || (o.days || []).includes(fd)));
+    document.getElementById("euStats").innerHTML = `<div class="ev-stat"><b>${all.length}</b><span>إجمالي المسجلين</span></div>` + days.map(d => `<div class="ev-stat"><b>${all.filter(o => (o.days || []).includes(d.k)).length}</b><span>${escHtml(d.label)}</span></div>`).join("") + `<div class="ev-stat"><b>${new Set(all.map(o => o.branch)).size}</b><span>عدد الفروع</span></div>`;
+    document.getElementById("euHead").innerHTML = "<tr><th>م</th><th>الاسم</th><th>الفرع</th><th>أيام الحضور</th><th>تاريخ التسجيل</th></tr>";
+    body.innerHTML = rows.map((o, i) => `<tr><td data-label="م">${i + 1}</td><td data-label="الاسم" style="font-weight:700;">${escHtml(evrName(o))}</td><td data-label="الفرع">${escHtml(o.branch)}</td><td data-label="أيام الحضور">${evrDaysLbl(ev, o).map(l => `<span class="evr-day">${escHtml(l)}</span>`).join("")}</td><td data-label="تاريخ التسجيل">${escHtml(String(o.at || "").slice(0, 10))}</td></tr>`).join("") || '<tr><td colspan="5">لا توجد تسجيلات بعد.</td></tr>';
+  }
   function renderEvUser() {
     const sel = document.getElementById("euSel"); if (!sel) return;
     if (sel.options.length !== evMine.length) sel.innerHTML = evMine.map(e => `<option value="${escHtml(e.id)}">${escHtml(e.title)} ${escHtml(e.year)}هـ</option>`).join("");
     const ev = EU(); const body = document.getElementById("euBody");
     if (!ev) { body.innerHTML = '<tr><td>لا توجد فعاليات.</td></tr>'; return; }
+    const daySel = document.getElementById("euDay"); if (daySel) daySel.style.display = ev.kind === "reg" ? "" : "none";
+    if (ev.kind === "reg") { renderEvUserReg(ev); return; }
     const full = ev.share === "full";
     document.getElementById("euWho").textContent = `${ev.committeeName} — ${full ? "عرض بالأسماء والبيانات المالية" : "عرض بالأسماء فقط"}`;
     const q = arNorm(document.getElementById("euSearch").value || "");
@@ -5813,6 +5903,11 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   }
   function euPrint() {
     const ev = EU(); if (!ev) return;
+    if (ev.kind === "reg") {
+      const day = (document.getElementById("euDay") || {}).value || "";
+      const rows = (euReg[ev.id] || []).filter(o => !day || (o.days || []).includes(day)).sort((a, b) => arCmp(a.branch, b.branch) || arCmp(evrName(a), evrName(b)));
+      evrOpenPrint(evrPrintHtml(ev, rows, { heading: "كشف الحضور", day, attend: true })); return;
+    }
     const full = ev.share === "full";
     let prefs = {}; try { prefs = JSON.parse(localStorage.getItem("shuaibi_official_report_prefs") || "{}"); } catch (e) {}
     const entity = prefs.ofEntity || "المجلس الإداري لأسرة الشعيبي بالأحساء";
@@ -8097,15 +8192,16 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   // =====================================================================
   const EV_DEFAULT = () => ({ current: "qurqi_1448", list: [{ id: "qurqi_1448", title: "فعالية القرقيعان", year: "1448", date: "", fees: { contrib: 25, non: 50, maid: 50 }, entries: [] }] });
   const EV_OTHER = "__other__";
-  let eventsData = null, evEditId = null;
+  let eventsData = null, evEditId = null, evCurId = null;
   function EVD() { return eventsData && Array.isArray(eventsData.list) && eventsData.list.length ? eventsData : EV_DEFAULT(); }
-  function EVC() { const d = EVD(); return d.list.find(e => e.id === d.current) || d.list[0]; }
+  function EVC() { const d = EVD(); return d.list.find(e => e.id === (evCurId || d.current)) || d.list.find(e => e.id === d.current) || d.list[0]; }
   function ledgerHas(pred) { return Object.keys(txData || {}).some(m => (txData[m] || []).some(pred)); }
   function evSave(mutator) {
     // حماية: لا نعدّل الفعالية إن لم تُحمَّل بياناتها من الخادم بعد بينما توجد حركات مرتبطة بها في الكشوفات
     if (!eventsData && ledgerHas(t => t.evEvent)) { alert("لم تُحمَّل بيانات الفعالية من الخادم بعد. حدّث الصفحة ثم أعد المحاولة."); return; }
     const d = portalClone(EVD());
-    const ev = d.list.find(e => e.id === d.current) || d.list[0];
+    const curId = EVC().id;
+    const ev = d.list.find(e => e.id === curId) || d.list[0];
     const before = new Set((ev.entries || []).map(x => x.id));
     mutator(ev, d);
     const after = new Set((ev.entries || []).map(x => x.id));
@@ -8189,10 +8285,15 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const view = document.getElementById("eventsView");
     if (!view || !isAdmin) return;
     const ev = EVC();
+    evRenderSwitch();
+    const isReg = ev.kind === "reg";
+    ["evFormCard", "evEntriesCard", "evFeesBox", "evPaidNote"].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = isReg ? "none" : ""; });
+    document.getElementById("evRegCard").style.display = isReg ? "" : "none";
     document.getElementById("evTitle").textContent = `${ev.title} ${ev.year}هـ`;
-    document.getElementById("evFeeContrib").value = ev.fees.contrib;
-    document.getElementById("evFeeNon").value = ev.fees.non;
-    document.getElementById("evFeeMaid").value = ev.fees.maid;
+    const fees = ev.fees || { contrib: 0, non: 0, maid: 0 };
+    document.getElementById("evFeeContrib").value = fees.contrib;
+    document.getElementById("evFeeNon").value = fees.non;
+    document.getElementById("evFeeMaid").value = fees.maid;
     const com = ev.committee || [];
     const ta = document.getElementById("evCommittee"); if (ta && document.activeElement !== ta) ta.value = com.map(m => m.role ? `${m.name} — ${m.role}` : m.name).join("\n");
     const cn = document.getElementById("evComName"); if (cn && document.activeElement !== cn) cn.value = ev.committeeName || "";
@@ -8201,6 +8302,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     document.getElementById("evComView").innerHTML = ev.committeeName
       ? `<b>👥 اللجنة المسؤولة:</b> <span class="ev-com-chip ev-com-main">${escHtml(ev.committeeName)}</span><span class="ev-com-chip">${ev.share === "full" ? "👁️ يراها رئيس اللجنة بالأسماء والمبالغ" : ev.share === "names" ? "👁️ يراها رئيس اللجنة بالأسماء فقط" : "🔒 لا يراها رئيس اللجنة"}</span>${com.map(m => `<span class="ev-com-chip">${escHtml(m.name)}${m.role ? ` <small>— ${escHtml(m.role)}</small>` : ""}</span>`).join("")}`
       : `<span class="ev-com-missing">⚠️ لم تُحدَّد اللجنة المسؤولة عن الفعالية — أضفها من «👥 اللجنة المسؤولة»</span>`;
+    if (isReg) { evRenderRegHead(ev); renderEvReg(); if (!evrData[ev.id]) evrLoad(); return; }
     document.querySelectorAll("[data-evfee]").forEach(el => { el.textContent = fmtNum(ev.fees[el.dataset.evfee]).replace(".00", ""); });
     // branch selects
     const bs = evBranches();
@@ -8458,6 +8560,209 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const w = window.open("", "_blank");
     if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة."); return; }
     w.document.write(html); w.document.close();
+  }
+  // ===================== الفعاليات بالتسجيل المجاني (صفحة تسجيل عامة) =====================
+  const EVR_CAMP = () => ({ title: "فعاليات المخيم الشتوي الثاني", com: "لجنة الأنشطة و الفعاليات",
+    intro: "بتوجيه من عميد الأسرة، يسر المجلس الإداري للأسرة دعوتكم للمشاركة في فعاليات المخيم الشتوي الثاني",
+    days: [{ k: "d1", label: "اليوم الأول", date: "الخميس 6 شعبان 1448هـ — الموافق 14 يناير 2027م", note: "فعاليات ومسابقات متنوعة لجميع أبناء الأسرة (كافة الأعمار): بطولة البلوت، مسابقة البلايستيشن، والعديد من المسابقات" },
+      { k: "d2", label: "اليوم الثاني", date: "الجمعة 7 شعبان 1448هـ — الموافق 15 يناير 2027م", note: "فعاليات وأنشطة متنوعة لفئة عمرية محددة: من 15 سنة فما فوق" }],
+    time: "من الساعة الثانية مساءً حتى منتصف الليل", meet: "من بعد صلاة المغرب إلى صلاة العشاء", loc: "يُعلن لاحقاً",
+    note: "يقتصر الحضور على الملتزمين بالمساهمة للعامين 1447هـ و 1448هـ", poster: "events/camp2_1448.jpg" });
+  let evrData = {}, evnEditing = false;
+  function evRenderSwitch() {
+    const sel = document.getElementById("evSel"); if (!sel) return;
+    const d = EVD(), cur = EVC();
+    sel.innerHTML = d.list.map(e => `<option value="${escHtml(e.id)}">${escHtml(e.title)} ${escHtml(e.year || "")}هـ${e.kind === "reg" ? " — تسجيل" : ""}</option>`).join("");
+    sel.value = cur.id;
+  }
+  function evSwitch(id) { evCurId = id; evResetForm && evResetForm(); renderEvents(); }
+  function evRegUrl(ev) {
+    const base = /^https?:/.test(location.protocol) ? location.origin + location.pathname.replace(/[^/]*$/, "") : "https://aalshuaibi1983.github.io/alshuaibi-family/";
+    return `${base}register.html?e=${encodeURIComponent(ev.id)}`;
+  }
+  function evRenderRegHead(ev) {
+    const reg = ev.reg || {}, open = reg.open !== false, url = evRegUrl(ev);
+    document.getElementById("evrUrl").textContent = url;
+    document.getElementById("evrOpen").href = url;
+    const st = document.getElementById("evrState"); st.textContent = open ? "🟢 التسجيل مفتوح" : "🔴 التسجيل مغلق"; st.classList.toggle("closed", !open);
+    document.getElementById("evrToggle").textContent = open ? "⏸ إيقاف التسجيل" : "▶ فتح التسجيل";
+    const days = reg.days || [];
+    [["evrDay", "كل الأيام"], ["evrPrintDay", "كل الأيام"]].forEach(([id, all]) => { const el = document.getElementById(id); const cur = el.value; el.innerHTML = `<option value="">${all}</option>` + days.map(x => `<option value="${escHtml(x.k)}">${escHtml(x.label)} فقط</option>`).join("") + (days.length > 1 ? '<option value="__all">الأيام كلها</option>' : ""); el.value = cur; });
+    const bs = evBranches(), fb = document.getElementById("evrBranch"); const cb = fb.value;
+    fb.innerHTML = '<option value="">كل الفروع</option>' + bs.map(b => `<option value="${escHtml(b)}">${escHtml(b)}</option>`).join(""); fb.value = cb;
+  }
+  async function evrLoad(force) {
+    const ev = EVC(); if (ev.kind !== "reg") return;
+    try { const out = await bkCall({ action: "evRegList", eventId: ev.id }); evrData[ev.id] = out.list || []; }
+    catch (e) { evrData[ev.id] = evrData[ev.id] || []; const m = document.getElementById("evrMsg"); if (m) { m.style.color = "#FFD6D1"; m.textContent = String(e.message) === "bad" ? "الخادم يحتاج تحديثاً" : "تعذر جلب التسجيلات: " + e.message; } }
+    renderEvReg();
+  }
+  const evrName = o => [o.first, o.father, o.grand].filter(Boolean).join(" ");
+  const evrElig = o => o.c1447 === true && o.c1448 === true ? "yes" : (o.c1447 === undefined && o.c1448 === undefined) ? "none" : "no";
+  function evrDaysLbl(ev, o) { const days = (ev.reg || {}).days || []; return days.filter(x => (o.days || []).includes(x.k)).map(x => x.label); }
+  function evrSuggest(o, year) {
+    const want = nameTokens(evrName(o)).slice(0, 3); if (want.length < 3) return false;
+    return yearContributors(year).some(p => tokensStartWith(nameTokens(p.name), want) && (!p.branch || arNorm(p.branch) === arNorm(o.branch)));
+  }
+  function evrRows(ev) {
+    const all = (evrData[ev.id] || []).slice().sort((a, b) => arCmp(a.branch, b.branch) || arCmp(evrName(a), evrName(b)));
+    const q = arNorm((document.getElementById("evrSearch") || {}).value || ""), fb = document.getElementById("evrBranch").value, fd = document.getElementById("evrDay").value, fe = document.getElementById("evrElig").value;
+    const nd = ((ev.reg || {}).days || []).length;
+    return { all, rows: all.filter(o => (!q || arNorm(evrName(o) + " " + o.branch).includes(q)) && (!fb || o.branch === fb) && (!fd || (fd === "__all" ? (o.days || []).length === nd : (o.days || []).includes(fd))) && (!fe || evrElig(o) === fe)) };
+  }
+  function renderEvReg() {
+    const ev = EVC(); if (ev.kind !== "reg") return;
+    const { all, rows } = evrRows(ev), days = (ev.reg || {}).days || [];
+    const stat = (lbl, val, cls) => `<div class="ev-stat ${cls || ""}"><span>${lbl}</span><b>${val}</b></div>`;
+    document.getElementById("evStats").innerHTML = stat("إجمالي المسجلين", fmtInt(all.length), "gold") + days.map(x => stat(x.label, fmtInt(all.filter(o => (o.days || []).includes(x.k)).length))).join("") +
+      (days.length > 1 ? stat("الأيام كلها", fmtInt(all.filter(o => (o.days || []).length === days.length).length)) : "") +
+      stat("ساهم في العامين", fmtInt(all.filter(o => evrElig(o) === "yes").length), "green") + stat("لم يساهم في أحدهما", fmtInt(all.filter(o => evrElig(o) === "no").length), "red") + stat("لم يُحدَّد", fmtInt(all.filter(o => evrElig(o) === "none").length));
+    const body = document.getElementById("evrBody"); if (!body) return;
+    if (!evrData[ev.id]) { body.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--muted);">⏳ جارٍ التحميل...</td></tr>'; return; }
+    body.innerHTML = rows.length ? rows.map((o, i) => {
+      const el = evrElig(o);
+      const mk = y => { const v = o["c" + y]; const sg = v === undefined && evrSuggest(o, y); return `<label>${y}<input type="checkbox" ${v ? "checked" : ""} onchange="evrMark('${o.id}','${y}',this.checked)"/>${sg ? '<span class="evr-sug">مقترح ✓</span>' : ""}</label>`; };
+      return `<tr><td class="m-hide">${i + 1}</td>
+        <td class="text-right m-desc" style="font-weight:800;">${escHtml(evrName(o))}</td>
+        <td data-label="الفرع">${escHtml(o.branch)}</td>
+        <td data-label="أيام الحضور">${evrDaysLbl(ev, o).map(l => `<span class="evr-day">${escHtml(l)}</span>`).join("")}</td>
+        <td data-label="تاريخ التسجيل" style="font-size:0.8rem;">${escHtml(String(o.at || "").slice(0, 10))}${o.updatedAt ? '<div style="font-size:0.7rem; color:var(--muted);">(حدّث تسجيله)</div>' : ""}</td>
+        <td data-label="المساهمات"><div class="evr-marks">${mk("1447")}${mk("1448")}</div></td>
+        <td data-label="الحالة">${el === "yes" ? '<span class="evr-ok">✅ ساهم في العامين</span>' : el === "no" ? '<span class="evr-no">⛔ غير مكتمل</span>' : '<span class="evr-na">— لم يُحدَّد</span>'}</td>
+        <td class="m-actions"><button type="button" class="btn-action btn-outline att-btn" style="color:var(--exp-red);" title="حذف التسجيل" onclick="evrDelete('${o.id}')">🗑️</button></td></tr>`;
+    }).join("") : `<tr><td colspan="8" style="text-align:center; color:var(--muted);">${all.length ? "لا توجد نتائج بهذه التصفية" : "لا توجد تسجيلات بعد — انسخ رابط صفحة التسجيل وأرسله لأفراد الأسرة"}</td></tr>`;
+  }
+  async function evrMark(id, y, val) {
+    const ev = EVC(), o = (evrData[ev.id] || []).find(x => x.id === id); if (o) o["c" + y] = val; renderEvReg();
+    try { const out = await bkCall({ action: "evRegSet", eventId: ev.id, id, patch: { ["c" + y]: val } }); evrData[ev.id] = out.list || evrData[ev.id]; renderEvReg(); }
+    catch (e) { alert("تعذر الحفظ: " + e.message); evrLoad(); }
+  }
+  async function evrAutoFill() {
+    const ev = EVC(), list = evrData[ev.id] || [];
+    const marks = list.filter(o => o.c1447 === undefined && o.c1448 === undefined).map(o => ({ id: o.id, c1447: evrSuggest(o, 1447), c1448: evrSuggest(o, 1448) }));
+    if (!marks.length) { alert("كل المسجلين حُددت مساهماتهم مسبقاً."); return; }
+    const hit = marks.filter(m => m.c1447 || m.c1448).length;
+    if (!confirm(`سيتم تحديد المساهمات لـ ${marks.length} مسجّل من سجل المساهمين (وُجد ${hit} منهم في السجل).\nمن لم يُعثر عليه يُحدَّد «لم يساهم» ويمكنك تعديله يدوياً. متابعة؟`)) return;
+    try { const out = await bkCall({ action: "evRegBulk", eventId: ev.id, marks }); evrData[ev.id] = out.list || evrData[ev.id]; renderEvReg(); }
+    catch (e) { alert("تعذر الحفظ: " + e.message); }
+  }
+  async function evrDelete(id) {
+    const ev = EVC(), o = (evrData[ev.id] || []).find(x => x.id === id); if (!o) return;
+    if (!confirm(`حذف تسجيل «${evrName(o)}»؟`)) return;
+    try { const out = await bkCall({ action: "evRegDel", eventId: ev.id, id }); evrData[ev.id] = out.list || []; renderEvReg(); }
+    catch (e) { alert("تعذر الحذف: " + e.message); }
+  }
+  function evrCopy() {
+    const url = evRegUrl(EVC()), m = document.getElementById("evrMsg");
+    try { navigator.clipboard.writeText(url).then(() => { m.style.color = "#E6F4EA"; m.textContent = "✅ نُسخ الرابط"; setTimeout(() => { m.textContent = ""; }, 2500); }); } catch (e) { prompt("انسخ الرابط:", url); }
+  }
+  function evrToggleOpen() {
+    const ev = EVC(), open = (ev.reg || {}).open !== false;
+    if (!confirm(open ? "إيقاف استقبال التسجيلات؟ ستظهر صفحة التسجيل «التسجيل مغلق»." : "فتح التسجيل من جديد؟")) return;
+    evSave(e => { e.reg = Object.assign({}, e.reg || {}, { open: !open }); });
+  }
+  // ---- إنشاء / تعديل فعالية ----
+  function evnDayRow(d) {
+    return `<div class="evn-day"><input class="rec-input" data-dk="label" placeholder="اسم اليوم" type="text" value="${escHtml(d.label || "")}"/><input class="rec-input" data-dk="date" placeholder="التاريخ" type="text" value="${escHtml(d.date || "")}"/><input class="rec-input" data-dk="note" placeholder="وصف / الفئة" type="text" value="${escHtml(d.note || "")}"/><button class="btn-action btn-outline att-btn" onclick="this.parentElement.remove()" type="button">✕</button><input data-dk="k" type="hidden" value="${escHtml(d.k || "")}"/></div>`;
+  }
+  function evnAddDay() { document.getElementById("evnDays").insertAdjacentHTML("beforeend", evnDayRow({})); }
+  function evnKindChanged() { document.getElementById("evnRegBox").style.display = document.getElementById("evnKind").value === "reg" ? "" : "none"; }
+  function evNewOpen(edit) {
+    evnEditing = !!edit;
+    const ev = EVC(), reg = (edit && ev.reg) || null;
+    const hasReg = EVD().list.some(e => e.kind === "reg"), T = !edit && !hasReg ? EVR_CAMP() : null;
+    document.getElementById("evnTitle").textContent = edit ? "⚙️ إعدادات التسجيل" : "➕ فعالية جديدة";
+    document.getElementById("evnKindWrap").style.display = edit ? "none" : "";
+    document.getElementById("evnKind").value = "reg";
+    document.getElementById("evnName").value = edit ? ev.title : T ? T.title : "";
+    document.getElementById("evnYear").value = edit ? ev.year : String(activeYear);
+    document.getElementById("evnCom").value = edit ? (ev.committeeName || "") : T ? T.com : "";
+    document.getElementById("evnShare").value = edit ? (ev.share || "") : "names";
+    const inf = (reg && reg.info) || {};
+    document.getElementById("evnIntro").value = reg ? (reg.intro || "") : T ? T.intro : "";
+    document.getElementById("evnTime").value = reg ? (inf.time || "") : T ? T.time : "";
+    document.getElementById("evnMeet").value = reg ? (inf.meet || "") : T ? T.meet : "";
+    document.getElementById("evnLoc").value = reg ? (inf.loc || "") : T ? T.loc : "";
+    document.getElementById("evnNote").value = reg ? (inf.note || "") : T ? T.note : "";
+    document.getElementById("evnPoster").value = reg ? (reg.poster || "") : T ? T.poster : "";
+    const days = reg ? (reg.days || []) : T ? T.days : [{ k: "d1", label: "اليوم الأول" }];
+    document.getElementById("evnDays").innerHTML = days.map(evnDayRow).join("");
+    document.getElementById("evnMsg").textContent = "";
+    evnKindChanged();
+    const dl = document.getElementById("evComList"); if (dl && !dl.options.length) dl.innerHTML = COMS().map(c => `<option value="${escHtml(c.name)}"></option>`).join("");
+    document.getElementById("evNewModal").classList.add("show");
+  }
+  function evNewClose() { document.getElementById("evNewModal").classList.remove("show"); }
+  function evNewSave() {
+    const msg = document.getElementById("evnMsg");
+    const v = id => document.getElementById(id).value.replace(/\s+/g, " ").trim();
+    const kind = evnEditing ? "reg" : document.getElementById("evnKind").value;
+    const title = v("evnName"), year = v("evnYear") || String(activeYear), com = v("evnCom");
+    if (!title) { msg.textContent = "اسم الفعالية إجباري"; return; }
+    if (!com) { msg.textContent = "اسم اللجنة المسؤولة إجباري"; return; }
+    let reg = null;
+    if (kind === "reg") {
+      const used = new Set();
+      const days = [...document.querySelectorAll("#evnDays .evn-day")].map((row, i) => { const g = k => (row.querySelector(`[data-dk="${k}"]`) || {}).value || ""; let k = g("k") || "d" + (i + 1); while (used.has(k)) k += "x"; used.add(k); return { k, label: g("label").trim(), date: g("date").trim(), note: g("note").trim() }; }).filter(d => d.label);
+      if (!days.length) { msg.textContent = "أضف يوماً واحداً على الأقل"; return; }
+      reg = { days, intro: v("evnIntro"), poster: v("evnPoster"), info: { time: v("evnTime"), meet: v("evnMeet"), loc: v("evnLoc"), note: v("evnNote") } };
+    }
+    if (evnEditing) {
+      evSave(e => { e.title = title; e.year = year; e.committeeName = com; e.share = document.getElementById("evnShare").value; e.reg = Object.assign({}, e.reg || {}, reg); });
+    } else {
+      if (!eventsData && ledgerHas(t => t.evEvent)) { alert("لم تُحمَّل بيانات الفعاليات من الخادم بعد. حدّث الصفحة ثم أعد المحاولة."); return; }
+      const d = portalClone(EVD());
+      let id = (kind === "reg" ? "reg_" : "ev_") + year + "_" + Date.now().toString(36);
+      const ev = { id, title, year, date: "", kind, committeeName: com, committee: [], share: document.getElementById("evnShare").value, fees: { contrib: 0, non: 0, maid: 0 }, entries: [] };
+      if (reg) ev.reg = Object.assign({ open: true }, reg);
+      d.list.push(ev);
+      eventsData = d; evCurId = id;
+      portalDirty.add("events"); clearTimeout(portalFlushTimer); portalFlushTimer = setTimeout(portalFlush, 300);
+      renderEvents();
+    }
+    evNewClose();
+  }
+  // ---- طباعة وتصدير التسجيلات ----
+  function evrPrintRows(ev, kind, day) {
+    const nd = ((ev.reg || {}).days || []).length;
+    return (evrData[ev.id] || []).filter(o => (!day || (day === "__all" ? (o.days || []).length === nd : (o.days || []).includes(day))) && (kind === "yes" ? evrElig(o) === "yes" : kind === "no" ? evrElig(o) !== "yes" : true))
+      .sort((a, b) => arCmp(a.branch, b.branch) || arCmp(evrName(a), evrName(b)));
+  }
+  function evrPrintHtml(ev, rows, opt) {
+    let prefs = {}; try { prefs = JSON.parse(localStorage.getItem("shuaibi_official_report_prefs") || "{}"); } catch (e) {}
+    const entity = prefs.ofEntity || "المجلس الإداري لأسرة الشعيبي بالأحساء";
+    const days = (ev.reg || {}).days || [];
+    const g = {}; rows.forEach(o => (g[o.branch] = g[o.branch] || []).push(o));
+    const contrib = !!opt.contrib, attend = !!opt.attend;
+    const cols = contrib ? '<col style="width:6%"><col style="width:36%"><col style="width:26%"><col style="width:9%"><col style="width:9%"><col style="width:14%">'
+      : attend ? '<col style="width:6%"><col style="width:40%"><col style="width:26%"><col style="width:28%">' : '<col style="width:6%"><col style="width:48%"><col style="width:46%">';
+    const tbl = arr => `<table class="ev-fix"><colgroup>${cols}</colgroup><thead><tr><th>م</th><th>الاسم</th><th>أيام الحضور</th>${contrib ? "<th>1447</th><th>1448</th><th>الحالة</th>" : attend ? "<th>التوقيع / الحضور</th>" : ""}</tr></thead><tbody>
+      ${arr.map((o, i) => `<tr><td class="c">${i + 1}</td><td>${hEsc(evrName(o))}</td><td>${hEsc(evrDaysLbl(ev, o).join(" + "))}</td>${contrib ? `<td class="c">${o.c1447 ? "✓" : o.c1447 === false ? "✗" : "—"}</td><td class="c">${o.c1448 ? "✓" : o.c1448 === false ? "✗" : "—"}</td><td class="c">${evrElig(o) === "yes" ? "ساهم في العامين" : evrElig(o) === "no" ? "غير مكتمل" : "—"}</td>` : attend ? "<td></td>" : ""}</tr>`).join("")}</tbody></table>`;
+    const dayTxt = opt.day ? (opt.day === "__all" ? "الأيام كلها" : (days.find(d => d.k === opt.day) || {}).label || "") : "كل الأيام";
+    return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${hEsc(ev.title)}</title><style>${OFFICIAL_CSS} body{margin:18px;background:#fff}.fr .fr-cover{padding:14px;min-height:0;margin-bottom:12px}.fr .fr-cover img{width:64px}.fr .fr-cover h1{font-size:1.1rem}.fr .fr-cover h2{font-size:1.05rem}
+      .ev-grp{break-inside:avoid;page-break-inside:avoid;margin:0 0 12px}.ev-grp-h{display:flex;justify-content:space-between;background:#2F5233;color:#fff;padding:5px 12px;border-radius:8px 8px 0 0;font-size:.92rem;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      table.ev-fix{table-layout:fixed;width:100%}table.ev-fix td{height:24px}@page{size:A4 portrait;margin:10mm}</style></head><body><div class="fr">
+      <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>${hEsc(ev.title)} ${hEsc(ev.year)}هـ — ${hEsc(opt.heading)}</h2>
+      <div class="fr-meta"><div><strong>اللجنة المسؤولة:</strong> ${hEsc(ev.committeeName || "")} — <strong>الأيام:</strong> ${hEsc(dayTxt)} — <strong>العدد:</strong> ${rows.length}</div><div><strong>تاريخ الطباعة:</strong> ${formatGregorianToday()}</div></div></div>
+      ${rows.length ? Object.keys(g).map(k => `<div class="ev-grp"><div class="ev-grp-h"><b>فرع ${hEsc(k)}</b><span>${g[k].length}</span></div>${tbl(g[k])}</div>`).join("") : "<p>لا توجد أسماء.</p>"}
+      <div class="fr-foot">${hEsc(entity)} — ${hEsc(ev.title)} ${hEsc(ev.year)}هـ — ${hEsc(ev.committeeName || "")}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
+  }
+  function evrOpenPrint(html) { const w = window.open("", "_blank"); if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة."); return; } w.document.write(html); w.document.close(); }
+  function evrPrint() {
+    const ev = EVC(), kind = document.getElementById("evrPrintKind").value, day = document.getElementById("evrPrintDay").value;
+    const heading = { list: "قائمة المسجلين حسب الفروع", attend: "كشف الحضور", yes: "المسجلون المساهمون في العامين", no: "المسجلون غير المكتملة مساهمتهم" }[kind];
+    evrOpenPrint(evrPrintHtml(ev, evrPrintRows(ev, kind, day), { heading, day, contrib: kind !== "attend", attend: kind === "attend" }));
+  }
+  function evrExcel() {
+    const ev = EVC(), list = evrPrintRows(ev, "list", "");
+    loadSheetJS(() => {
+      const days = (ev.reg || {}).days || [];
+      const rows = [["م", "الاسم الأول", "اسم الأب", "اسم الجد", "الفرع"].concat(days.map(d => d.label), ["ساهم 1447", "ساهم 1448", "الحالة", "تاريخ التسجيل"])];
+      list.forEach((o, i) => rows.push([i + 1, o.first, o.father, o.grand, o.branch].concat(days.map(d => (o.days || []).includes(d.k) ? "✓" : ""), [o.c1447 ? "نعم" : o.c1447 === false ? "لا" : "", o.c1448 ? "نعم" : o.c1448 === false ? "لا" : "", evrElig(o) === "yes" ? "ساهم في العامين" : evrElig(o) === "no" ? "غير مكتمل" : "لم يُحدَّد", String(o.at || "").slice(0, 10)])));
+      const ws = XLSX.utils.aoa_to_sheet(rows); ws["!views"] = [{ RTL: true }]; ws["!cols"] = rows[0].map((h, i) => ({ wch: i === 0 ? 5 : i < 5 ? 16 : 12 }));
+      const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; XLSX.utils.book_append_sheet(wb, ws, "المسجلون");
+      XLSX.writeFile(wb, `${ev.title}_${ev.year}.xlsx`);
+    });
   }
   function evExcel() {
     const ev = EVC();
