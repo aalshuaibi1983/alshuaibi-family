@@ -148,7 +148,7 @@
     let out; try { out = await call({ action: "evRegInfo", eventId }); } catch (e) { fail("⚠️ تعذر الاتصال. تحقق من الإنترنت ثم أعد تحميل الصفحة."); return; }
     if (!out || !out.ok) { fail(out && out.error === "noevent" ? "⚠️ هذه الفعالية غير موجودة أو انتهى التسجيل فيها." : "⚠️ تعذر تحميل بيانات الفعالية. أعد المحاولة لاحقاً."); return; }
     EV = out.event;
-    document.title = `${String(EV.title).replace(/^فعاليات\s+/, "")} ${EV.year}`;
+    document.title = `${String(EV.title).replace(/^فعالي(ات|ة)\s+/, "")} ${EV.year}`;
     $("evTitle").textContent = EV.title;
     if (EV.committeeName) { $("evBy").style.display = ""; $("evBy").textContent = `بتنظيم ${EV.committeeName}`; }
     if (EV.committeeName) $("footCom").innerHTML = ` — <b>${esc(EV.committeeName)}</b>`;
