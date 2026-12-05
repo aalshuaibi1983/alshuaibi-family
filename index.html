@@ -443,6 +443,10 @@
   .evr-day { display:inline-block; background:#FFF7DC; border:1px solid #EAD9A6; color:#6B5310; border-radius:999px; padding:2px 10px; font-size:0.78rem; font-weight:800; margin:1px; }
   .evr-ok { color:#1E6B3A; font-weight:900; } .evr-no { color:#B42318; font-weight:900; } .evr-na { color:var(--muted); font-weight:800; }
   .evn-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; } .evn-grid label { font-weight:800; font-size:0.85rem; display:flex; flex-direction:column; gap:4px; }
+  .eu-n { display:none; min-width:24px; height:24px; border-radius:50%; background:#2C4B2E; color:#FFF; font-size:0.75rem; align-items:center; justify-content:center; margin-inline-end:6px; padding:0 6px; }
+  .ev-stats.eu-stats { grid-template-columns:repeat(auto-fit, minmax(105px, 1fr)); }
+  .eu-count { font-weight:900; color:var(--primary-dark); margin:4px 0 8px; font-size:0.9rem; }
+  @media (max-width:700px) { .eu-stats { grid-template-columns:repeat(2, minmax(0,1fr)) !important; } .eu-n { display:inline-flex; } }
   .evn-sub { font-weight:900; color:var(--primary-dark); margin:14px 0 8px; }
   .evn-day { display:grid; grid-template-columns: 1fr 1.4fr 1.4fr auto; gap:6px; margin-bottom:6px; } @media (max-width:640px){ .evn-day { grid-template-columns:1fr; } }
   .ev-stat { background:#FFF; border:1px solid var(--border); border-radius:12px; padding:10px; text-align:center; }
@@ -1341,10 +1345,12 @@
 <select class="rec-input" id="euSel" onchange="renderEvUser()" style="max-width:260px;"></select>
 <input class="rec-input" id="euSearch" oninput="renderEvUser()" placeholder="بحث بالاسم..." style="max-width:220px;" type="search"/>
 <select class="rec-input" id="euDay" onchange="renderEvUser()" style="display:none; max-width:200px;"></select>
+<select class="rec-input" id="euBranch" onchange="renderEvUser()" style="display:none; max-width:200px;"></select>
 <button class="btn-action btn-outline" onclick="euReg = {}; renderEvUser()" type="button">🔄 تحديث</button>
 <button class="btn-action btn-outline" onclick="euPrint()" type="button">🖨️ طباعة الكشف</button>
 </div>
-<div class="ev-stats" id="euStats"></div>
+<div class="ev-stats eu-stats" id="euStats"></div>
+<div class="eu-count" id="euCount"></div>
 <div class="table-wrapper"><table class="mcards"><thead id="euHead"></thead><tbody id="euBody"></tbody></table></div>
 </div>
 </div>
@@ -5780,7 +5786,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "5 ديسمبر — 2";
+  const APP_VERSION = "5 ديسمبر — 3";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -5872,12 +5878,15 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     if (daySel) { daySel.style.display = ""; const cur = daySel.value; daySel.innerHTML = '<option value="">كل الأيام</option>' + days.map(d => `<option value="${escHtml(d.k)}">${escHtml(d.label)}</option>`).join(""); daySel.value = cur; }
     if (!euReg[ev.id]) { body.innerHTML = '<tr><td>⏳ جارٍ التحميل...</td></tr>'; document.getElementById("euHead").innerHTML = ""; document.getElementById("euStats").innerHTML = ""; euRegLoad(ev); return; }
     const all = euReg[ev.id].slice().sort((a, b) => arCmp(a.branch, b.branch) || arCmp(evrName(a), evrName(b)));
-    const q = arNorm(document.getElementById("euSearch").value || ""), fd = daySel ? daySel.value : "";
-    const rows = all.filter(o => (!q || arNorm(evrName(o) + " " + o.branch).includes(q)) && (!fd || (o.days || []).includes(fd)));
+    const brSel = document.getElementById("euBranch");
+    if (brSel) { brSel.style.display = ""; const cb = brSel.value, brs = [...new Set(all.map(o => o.branch))]; brSel.innerHTML = '<option value="">كل الفروع</option>' + brs.map(b => `<option value="${escHtml(b)}">${escHtml(b)}</option>`).join(""); brSel.value = brs.includes(cb) ? cb : ""; }
+    const q = arNorm(document.getElementById("euSearch").value || ""), fd = daySel ? daySel.value : "", fb = brSel ? brSel.value : "";
+    const rows = all.filter(o => (!q || arNorm(evrName(o) + " " + o.branch).includes(q)) && (!fd || (o.days || []).includes(fd)) && (!fb || o.branch === fb));
     document.getElementById("euStats").innerHTML = `<div class="ev-stat"><b>${all.length}</b><span>إجمالي المسجلين</span></div>` + days.map(d => `<div class="ev-stat"><b>${all.filter(o => (o.days || []).includes(d.k)).length}</b><span>${escHtml(d.label)}</span></div>`).join("") + `<div class="ev-stat"><b>${new Set(all.map(o => o.branch)).size}</b><span>عدد الفروع</span></div>`;
     const hasSt = all.some(o => o.status);
     document.getElementById("euHead").innerHTML = `<tr><th>م</th><th>الاسم</th><th>الفرع</th><th>أيام الحضور</th>${hasSt ? "<th>الحالة</th>" : ""}<th>تاريخ التسجيل</th></tr>`;
-    body.innerHTML = rows.map((o, i) => `<tr><td data-label="م">${i + 1}</td><td data-label="الاسم" style="font-weight:700;">${escHtml(evrName(o))}</td><td data-label="الفرع">${escHtml(o.branch)}</td><td data-label="أيام الحضور">${evrDaysLbl(ev, o).map(l => `<span class="evr-day">${escHtml(l)}</span>`).join("")}</td>${hasSt ? `<td data-label="الحالة"><span class="${EVR_ST[evrSt(o)][1]}">${EVR_ST[evrSt(o)][0]}</span></td>` : ""}<td data-label="تاريخ التسجيل">${escHtml(String(o.at || "").slice(0, 10))}</td></tr>`).join("") || '<tr><td colspan="6">لا توجد تسجيلات بعد.</td></tr>';
+    body.innerHTML = rows.map((o, i) => `<tr><td class="m-hide">${i + 1}</td><td class="m-desc" style="font-weight:800;"><span class="eu-n">${i + 1}</span> ${escHtml(evrName(o))}</td><td data-label="الفرع">${escHtml(o.branch)}</td><td data-label="أيام الحضور">${evrDaysLbl(ev, o).map(l => `<span class="evr-day">${escHtml(l)}</span>`).join("")}</td>${hasSt ? `<td data-label="الحالة"><span class="${EVR_ST[evrSt(o)][1]}">${EVR_ST[evrSt(o)][0]}</span></td>` : ""}<td class="m-hide">${escHtml(String(o.at || "").slice(0, 10))}</td></tr>`).join("") || '<tr><td colspan="6">لا توجد تسجيلات بهذه التصفية.</td></tr>';
+    const cnt = document.getElementById("euCount"); if (cnt) cnt.textContent = rows.length === all.length ? `${all.length} مسجّل` : `${rows.length} من ${all.length} مسجّل`;
     if (hasSt) document.getElementById("euStats").innerHTML += ["contrib", "exempt", "non", "unknown"].map(k => `<div class="ev-stat"><b>${all.filter(o => evrSt(o) === k).length}</b><span>${EVR_ST[k][0].replace(/^\S+\s/, "")}</span></div>`).join("");
   }
   function renderEvUser() {
@@ -5886,6 +5895,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const ev = EU(); const body = document.getElementById("euBody");
     if (!ev) { body.innerHTML = '<tr><td>لا توجد فعاليات.</td></tr>'; return; }
     const daySel = document.getElementById("euDay"); if (daySel) daySel.style.display = ev.kind === "reg" ? "" : "none";
+    const brS = document.getElementById("euBranch"); if (brS) brS.style.display = ev.kind === "reg" ? "" : "none";
+    const cntEl = document.getElementById("euCount"); if (cntEl) cntEl.textContent = "";
     if (ev.kind === "reg") { renderEvUserReg(ev); return; }
     const full = ev.share === "full";
     document.getElementById("euWho").textContent = `${ev.committeeName} — ${full ? "عرض بالأسماء والبيانات المالية" : "عرض بالأسماء فقط"}`;
@@ -5908,7 +5919,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const ev = EU(); if (!ev) return;
     if (ev.kind === "reg") {
       const day = (document.getElementById("euDay") || {}).value || "";
-      const rows = (euReg[ev.id] || []).filter(o => !day || (o.days || []).includes(day)).sort((a, b) => arCmp(a.branch, b.branch) || arCmp(evrName(a), evrName(b)));
+      const br = (document.getElementById("euBranch") || {}).value || "";
+      const rows = (euReg[ev.id] || []).filter(o => (!day || (o.days || []).includes(day)) && (!br || o.branch === br)).sort((a, b) => arCmp(a.branch, b.branch) || arCmp(evrName(a), evrName(b)));
       evrOpenPrint(evrPrintHtml(ev, rows, { heading: "كشف الحضور", day, attend: true, status: rows.some(o => o.status) })); return;
     }
     const full = ev.share === "full";
