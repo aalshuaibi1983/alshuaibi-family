@@ -5786,7 +5786,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "5 ديسمبر — 3";
+  const APP_VERSION = "5 ديسمبر — 4";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -8583,7 +8583,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       { k: "d2", label: "اليوم الثاني", date: "الجمعة 7 شعبان 1448هـ — الموافق 15 يناير 2027م", note: "فعاليات وأنشطة متنوعة لفئة عمرية محددة: من 15 سنة فما فوق" }],
     time: "من الساعة الثانية مساءً حتى منتصف الليل", meet: "من بعد صلاة المغرب إلى صلاة العشاء", loc: "يُعلن لاحقاً",
     note: "يقتصر الحضور على الملتزمين بالمساهمة للعامين 1447هـ و 1448هـ", poster: "events/camp2_1448.jpg" });
-  let evrData = {}, evnEditing = false;
+  let evrData = {}, evnEditing = false, evnCampTpl = false;
   function evRenderSwitch() {
     const sel = document.getElementById("evSel"); if (!sel) return;
     const d = EVD(), cur = EVC();
@@ -8693,6 +8693,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     evnEditing = !!edit;
     const ev = EVC(), reg = (edit && ev.reg) || null;
     const hasReg = EVD().list.some(e => e.kind === "reg"), T = !edit && !hasReg ? EVR_CAMP() : null;
+    evnCampTpl = !!T;
     document.getElementById("evnTitle").textContent = edit ? "⚙️ إعدادات التسجيل" : "➕ فعالية جديدة";
     document.getElementById("evnKindWrap").style.display = edit ? "none" : "";
     document.getElementById("evnKind").value = "reg";
@@ -8735,6 +8736,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       if (!eventsData && ledgerHas(t => t.evEvent)) { alert("لم تُحمَّل بيانات الفعاليات من الخادم بعد. حدّث الصفحة ثم أعد المحاولة."); return; }
       const d = portalClone(EVD());
       let id = (kind === "reg" ? "reg_" : "ev_") + year + "_" + Date.now().toString(36);
+      if (evnCampTpl && kind === "reg" && /المخيم الشتوي الثاني/.test(title) && !d.list.some(e => e.id === "camp2_" + year)) id = "camp2_" + year;
       const ev = { id, title, year, date: "", kind, committeeName: com, committee: [], share: document.getElementById("evnShare").value, fees: { contrib: 0, non: 0, maid: 0 }, entries: [] };
       if (reg) ev.reg = Object.assign({ open: true }, reg);
       d.list.push(ev);
