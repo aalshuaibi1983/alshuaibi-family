@@ -47,6 +47,8 @@
   .dopt input { width:22px; height:22px; accent-color:var(--g1); margin-top:3px; flex:none; }
   .dopt.on { border-color:var(--g1); background:#F1F7F1; box-shadow:0 0 0 3px rgba(44,75,46,.12); }
   .dopt b { color:var(--g1); } .dopt small { display:block; color:var(--muted); font-weight:700; }
+  .deadline { background:linear-gradient(180deg,#FFF8E6,#FFF1CC); border:1.5px solid #E6CF8E; color:#6B5310; border-radius:14px; padding:10px 14px; font-weight:800; font-size:.95rem; margin-bottom:12px; text-align:center; }
+  .deadline small { display:block; font-weight:700; color:#8A6D1F; font-size:.82rem; }
   .dwrap { display:grid; gap:8px; }
   .qs { margin:0 18px 2px; border-right:3px solid var(--gold); padding:4px 12px 4px 0; display:grid; gap:10px; }
   .q .qt { font-weight:800; font-size:.92rem; color:var(--g1); } .q .req { color:var(--red); }
@@ -87,6 +89,7 @@
   <div id="content" style="display:none;">
     <div class="card" id="regCard">
       <h2>📝 نموذج التسجيل</h2>
+      <div id="deadlineBox" class="deadline" style="display:none;"></div>
       <div id="closedMsg" class="alert" style="display:none;">⛔ التسجيل في هذه الفعالية مغلق حالياً. شكراً لاهتمامكم.</div>
       <form id="regForm" autocomplete="off" novalidate>
         <div class="row">
@@ -159,7 +162,11 @@
     $("infoList").innerHTML = chips.map(([l, v]) => `<div class="chip"><span>${l}</span><b>${esc(v)}</b></div>`).join("");
     if (inf.note) { $("noteBox").style.display = ""; $("noteBox").textContent = "📢 ملاحظة هامة: " + inf.note; }
     if (EV.poster) { $("posterCard").style.display = ""; $("poster").src = /^https?:/.test(EV.poster) ? EV.poster : BASE + EV.poster; }
-    if (!EV.open) { $("closedMsg").style.display = ""; $("regForm").style.display = "none"; }
+    if (EV.deadline) {
+      const dt = new Date(EV.deadline + "T12:00:00"), f = o => { try { return new Intl.DateTimeFormat("ar-SA", o).format(dt); } catch (e) { return EV.deadline; } };
+      $("deadlineBox").style.display = ""; $("deadlineBox").innerHTML = `⏳ آخر يوم للتسجيل: <b>${esc(f({ calendar: "islamic-umalqura", weekday: "long", day: "numeric", month: "long", year: "numeric" }))}</b><small>الموافق ${esc(f({ calendar: "gregory", day: "numeric", month: "long", year: "numeric" }))}م</small>`;
+    }
+    if (!EV.open) { $("closedMsg").style.display = ""; if (EV.expired) $("closedMsg").textContent = "⛔ انتهت فترة التسجيل في هذه الفعالية. شكراً لاهتمامكم."; $("regForm").style.display = "none"; }
     $("loading").style.display = "none"; $("content").style.display = "";
   }
   function dayToggled(i) {
@@ -189,7 +196,7 @@
     let out; try { out = await call(Object.assign({ action: "evRegister", eventId, hp: $("fHp").value }, d)); } catch (x) { out = null; }
     btn.disabled = false; btn.textContent = "✅ تأكيد التسجيل";
     if (!out || !out.ok) {
-      const m = { ans: "أجب عن الأسئلة الخاصة بيوم الحضور.", closed: "التسجيل مغلق حالياً.", name: "تحقق من كتابة الأسماء بالحروف العربية.", branch: "اختر الفرع من القائمة.", days: "اختر يوم الحضور.", full: "اكتمل العدد المتاح للتسجيل." };
+      const m = { expired: "انتهت فترة التسجيل.", ans: "أجب عن الأسئلة الخاصة بيوم الحضور.", closed: "التسجيل مغلق حالياً.", name: "تحقق من كتابة الأسماء بالحروف العربية.", branch: "اختر الفرع من القائمة.", days: "اختر يوم الحضور.", full: "اكتمل العدد المتاح للتسجيل." };
       err.textContent = out ? (m[out.error] || "تعذر التسجيل، أعد المحاولة.") : "تعذر الاتصال، تحقق من الإنترنت وأعد المحاولة.";
       return;
     }

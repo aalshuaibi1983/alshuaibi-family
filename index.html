@@ -2061,6 +2061,7 @@
 <label>وقت المخيم / الفعالية<input class="rec-input" id="evnTime" type="text"/></label>
 <label>وقت الاجتماع الرسمي<input class="rec-input" id="evnMeet" type="text"/></label>
 <label>الموقع<input class="rec-input" id="evnLoc" type="text"/></label>
+<label>آخر يوم للتسجيل (اختياري)<input class="rec-input" id="evnDeadline" type="date"/><small style="color:var(--muted); font-weight:700;">بعد هذا اليوم يُغلق التسجيل تلقائياً</small></label>
 <label style="grid-column:1/-1;">ملاحظة هامة<input class="rec-input" id="evnNote" type="text"/></label>
 <label style="grid-column:1/-1;">صورة الإعلان (رابط — اختياري)<input class="rec-input" dir="ltr" id="evnPoster" type="text"/></label>
 </div>
@@ -5787,7 +5788,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "5 ديسمبر — 5";
+  const APP_VERSION = "5 ديسمبر — 6";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -8599,10 +8600,10 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     return `${base}register.html?e=${encodeURIComponent(ev.id)}`;
   }
   function evRenderRegHead(ev) {
-    const reg = ev.reg || {}, open = reg.open !== false, url = evRegUrl(ev);
+    const reg = ev.reg || {}, expired = !!(reg.deadline && todayG() > reg.deadline), open = reg.open !== false && !expired, url = evRegUrl(ev);
     document.getElementById("evrUrl").textContent = url;
     document.getElementById("evrOpen").href = url;
-    const st = document.getElementById("evrState"); st.textContent = open ? "🟢 التسجيل مفتوح" : "🔴 التسجيل مغلق"; st.classList.toggle("closed", !open);
+    const st = document.getElementById("evrState"); st.textContent = (open ? "🟢 التسجيل مفتوح" : expired ? "🔴 انتهى موعد التسجيل" : "🔴 التسجيل مغلق") + (reg.deadline ? ` — آخر يوم ${reg.deadline}` : ""); st.classList.toggle("closed", !open);
     document.getElementById("evrToggle").textContent = open ? "⏸ إيقاف التسجيل" : "▶ فتح التسجيل";
     document.getElementById("evrShowSt").textContent = reg.showStatus ? "👁 الحالة ظاهرة لرئيس اللجنة — إخفاء" : "🙈 الحالة مخفية عن رئيس اللجنة — إظهار";
     const days = reg.days || [];
@@ -8720,6 +8721,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     document.getElementById("evnLoc").value = reg ? (inf.loc || "") : T ? T.loc : "";
     document.getElementById("evnNote").value = reg ? (inf.note || "") : T ? T.note : "";
     document.getElementById("evnPoster").value = reg ? (reg.poster || "") : T ? T.poster : "";
+    document.getElementById("evnDeadline").value = reg ? (reg.deadline || "") : "";
     const days = reg ? (reg.days || []) : T ? T.days : [{ k: "d1", label: "اليوم الأول" }];
     document.getElementById("evnDays").innerHTML = days.map(evnDayRow).join("");
     document.getElementById("evnMsg").textContent = "";
@@ -8744,7 +8746,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
         const qs = g("qs").split(/[؛;]/).map(x => x.trim()).filter(Boolean).map((q, j) => { const prev = old.find(o => o.q === q) || old[j] || {}; let qk = prev.k || ("q" + (i + 1) + "_" + (j + 1)); while (usedQ.has(qk)) qk += "x"; usedQ.add(qk); return { k: qk, q, short: (prev.q === q && prev.short) || q.replace(/^هل\s+(ستشارك|ستشاركين|تشارك)\s+في\s+/, "").replace(/[؟?]\s*$/, "") }; });
         const d = { k, label: g("label").trim(), date: g("date").trim(), note: g("note").trim() }; if (qs.length) d.qs = qs; return d; }).filter(d => d.label);
       if (!days.length) { msg.textContent = "أضف يوماً واحداً على الأقل"; return; }
-      reg = { days, intro: v("evnIntro"), poster: v("evnPoster"), info: { time: v("evnTime"), meet: v("evnMeet"), loc: v("evnLoc"), note: v("evnNote") } };
+      reg = { days, intro: v("evnIntro"), poster: v("evnPoster"), deadline: v("evnDeadline"), info: { time: v("evnTime"), meet: v("evnMeet"), loc: v("evnLoc"), note: v("evnNote") } };
     }
     if (evnEditing) {
       evSave(e => { e.title = title; e.year = year; e.committeeName = com; e.share = document.getElementById("evnShare").value; e.reg = Object.assign({}, e.reg || {}, reg); });
