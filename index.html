@@ -438,7 +438,8 @@
   .evr-c { text-align:center; } .evr-yrs { display:flex; justify-content:space-around; gap:10px; font-size:0.75rem; margin-top:2px; }
   .evr-marks { display:flex; justify-content:center; gap:14px; } .evr-marks label { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:0.72rem; font-weight:800; color:var(--muted); cursor:pointer; }
   .evr-marks input { width:20px; height:20px; accent-color:#2F7D4F; cursor:pointer; }
-  .evr-sug { display:block; font-size:0.68rem; color:#1E6B3A; font-weight:800; }
+  .evr-sug { display:block; font-size:0.66rem; color:#6B776C; font-weight:800; } .evr-sug.man { color:#8A5300; } .evr-sug b { cursor:pointer; color:#1E6B3A; font-size:0.85rem; }
+  .evr-ex { color:#1D4E89; font-weight:900; } .evr-ncst { font-size:0.7rem; color:#8A5300; font-weight:800; text-align:center; margin-top:2px; }
   .evr-day { display:inline-block; background:#FFF7DC; border:1px solid #EAD9A6; color:#6B5310; border-radius:999px; padding:2px 10px; font-size:0.78rem; font-weight:800; margin:1px; }
   .evr-ok { color:#1E6B3A; font-weight:900; } .evr-no { color:#B42318; font-weight:900; } .evr-na { color:var(--muted); font-weight:800; }
   .evn-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; } .evn-grid label { font-weight:800; font-size:0.85rem; display:flex; flex-direction:column; gap:4px; }
@@ -2091,20 +2092,20 @@
 <div class="evr-link">
 <div class="evr-link-h"><b>🔗 رابط صفحة التسجيل</b><span class="evr-state" id="evrState"></span></div>
 <div class="evr-url" dir="ltr" id="evrUrl"></div>
-<div class="evr-acts"><button class="btn-action btn-gold" onclick="evrCopy()" type="button">📋 نسخ الرابط</button><a class="btn-action btn-outline" href="#" id="evrOpen" rel="noopener" style="text-decoration:none;" target="_blank">↗ فتح الصفحة</a><button class="btn-action btn-outline" id="evrToggle" onclick="evrToggleOpen()" type="button"></button><button class="btn-action btn-outline" onclick="evNewOpen(true)" type="button">⚙️ إعدادات التسجيل</button><span id="evrMsg" style="font-weight:800; font-size:0.85rem;"></span></div>
+<div class="evr-acts"><button class="btn-action btn-gold" onclick="evrCopy()" type="button">📋 نسخ الرابط</button><a class="btn-action btn-outline" href="#" id="evrOpen" rel="noopener" style="text-decoration:none;" target="_blank">↗ فتح الصفحة</a><button class="btn-action btn-outline" id="evrToggle" onclick="evrToggleOpen()" type="button"></button><button class="btn-action btn-outline" onclick="evNewOpen(true)" type="button">⚙️ إعدادات التسجيل</button><button class="btn-action btn-outline" id="evrShowSt" onclick="evrToggleShowSt()" type="button"></button><span id="evrMsg" style="font-weight:800; font-size:0.85rem;"></span></div>
 </div>
 <div class="section-title" style="margin-top:14px;"><span>📋 طلبات التسجيل</span><button class="btn-action btn-outline" onclick="evrLoad(true)" type="button">🔄 تحديث</button></div>
 <div class="ev-toolbar">
 <input class="rec-input" id="evrSearch" oninput="renderEvReg()" placeholder="🔍 بحث بالاسم..." type="search"/>
 <select class="rec-input" id="evrBranch" onchange="renderEvReg()"></select>
 <select class="rec-input" id="evrDay" onchange="renderEvReg()"></select>
-<select class="rec-input" id="evrElig" onchange="renderEvReg()"><option value="">كل المسجلين</option><option value="yes">ساهم في العامين ✅</option><option value="no">لم يساهم في أحد العامين</option><option value="none">لم يُحدَّد بعد</option></select>
+<select class="rec-input" id="evrElig" onchange="renderEvReg()"><option value="">كل الحالات</option><option value="yes">مساهم في العامين ✅</option><option value="exempt">معفي</option><option value="no">غير مساهم</option><option value="none">غير موجود في السجل</option></select>
 </div>
-<div class="evr-auto"><button class="btn-action btn-outline" onclick="evrAutoFill()" type="button">✨ تعبئة المساهمات تلقائياً من سجل المساهمين</button><small>تحدد فقط من لم تحدد مساهمته بعد، ويمكنك التعديل يدوياً.</small></div>
-<div class="table-wrap mcards"><table><thead><tr><th>م</th><th>الاسم</th><th>الفرع</th><th>أيام الحضور</th><th>تاريخ التسجيل</th><th class="evr-c">المساهمات<div class="evr-yrs"><span>1447</span><span>1448</span></div></th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="evrBody"></tbody></table></div>
+<div class="evr-auto"><small>🔗 تُربط مساهمات 1447 و1448 تلقائياً من سجل المساهمين حسب الاسم الثلاثي والفرع (كلمة «بن» لا تُحتسب)، والمعفي من قائمة غير المساهمين حالته «معفي»، والمعسر والمؤقت «غير مساهم». أي تعديل منك يُعتمد بدل التلقائي، و↺ يعيده تلقائياً.</small></div>
+<div class="table-wrap mcards"><table><thead><tr><th>م</th><th>الاسم</th><th>الفرع</th><th>أيام الحضور</th><th>تاريخ التسجيل</th><th class="evr-c">المساهمات</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="evrBody"></tbody></table></div>
 <div class="ev-print">
 <span style="font-weight:900;">🖨️ الطباعة:</span>
-<select class="rec-input" id="evrPrintKind"><option value="list">قائمة المسجلين حسب الفروع (مع المساهمات)</option><option value="attend">كشف الحضور (بدون المساهمات)</option><option value="yes">من ساهم في العامين فقط</option><option value="no">من لم يساهم في أحد العامين</option></select>
+<select class="rec-input" id="evrPrintKind"><option value="list">قائمة المسجلين حسب الفروع (مع المساهمات)</option><option value="attend">كشف الحضور (بدون المساهمات)</option><option value="yes">المساهمون في العامين فقط</option><option value="exempt">المعفيون</option><option value="no">غير المساهمين</option><option value="none">غير الموجودين في السجل</option></select>
 <select class="rec-input" id="evrPrintDay"></select>
 <button class="btn-action btn-gold" onclick="evrPrint()" type="button">🖨️ طباعة / PDF</button>
 <button class="btn-action btn-green" onclick="evrExcel()" type="button">📊 تصدير Excel</button>
@@ -5779,7 +5780,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "5 ديسمبر — 1";
+  const APP_VERSION = "5 ديسمبر — 2";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -5874,8 +5875,10 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const q = arNorm(document.getElementById("euSearch").value || ""), fd = daySel ? daySel.value : "";
     const rows = all.filter(o => (!q || arNorm(evrName(o) + " " + o.branch).includes(q)) && (!fd || (o.days || []).includes(fd)));
     document.getElementById("euStats").innerHTML = `<div class="ev-stat"><b>${all.length}</b><span>إجمالي المسجلين</span></div>` + days.map(d => `<div class="ev-stat"><b>${all.filter(o => (o.days || []).includes(d.k)).length}</b><span>${escHtml(d.label)}</span></div>`).join("") + `<div class="ev-stat"><b>${new Set(all.map(o => o.branch)).size}</b><span>عدد الفروع</span></div>`;
-    document.getElementById("euHead").innerHTML = "<tr><th>م</th><th>الاسم</th><th>الفرع</th><th>أيام الحضور</th><th>تاريخ التسجيل</th></tr>";
-    body.innerHTML = rows.map((o, i) => `<tr><td data-label="م">${i + 1}</td><td data-label="الاسم" style="font-weight:700;">${escHtml(evrName(o))}</td><td data-label="الفرع">${escHtml(o.branch)}</td><td data-label="أيام الحضور">${evrDaysLbl(ev, o).map(l => `<span class="evr-day">${escHtml(l)}</span>`).join("")}</td><td data-label="تاريخ التسجيل">${escHtml(String(o.at || "").slice(0, 10))}</td></tr>`).join("") || '<tr><td colspan="5">لا توجد تسجيلات بعد.</td></tr>';
+    const hasSt = all.some(o => o.status);
+    document.getElementById("euHead").innerHTML = `<tr><th>م</th><th>الاسم</th><th>الفرع</th><th>أيام الحضور</th>${hasSt ? "<th>الحالة</th>" : ""}<th>تاريخ التسجيل</th></tr>`;
+    body.innerHTML = rows.map((o, i) => `<tr><td data-label="م">${i + 1}</td><td data-label="الاسم" style="font-weight:700;">${escHtml(evrName(o))}</td><td data-label="الفرع">${escHtml(o.branch)}</td><td data-label="أيام الحضور">${evrDaysLbl(ev, o).map(l => `<span class="evr-day">${escHtml(l)}</span>`).join("")}</td>${hasSt ? `<td data-label="الحالة"><span class="${EVR_ST[evrSt(o)][1]}">${EVR_ST[evrSt(o)][0]}</span></td>` : ""}<td data-label="تاريخ التسجيل">${escHtml(String(o.at || "").slice(0, 10))}</td></tr>`).join("") || '<tr><td colspan="6">لا توجد تسجيلات بعد.</td></tr>';
+    if (hasSt) document.getElementById("euStats").innerHTML += ["contrib", "exempt", "non", "unknown"].map(k => `<div class="ev-stat"><b>${all.filter(o => evrSt(o) === k).length}</b><span>${EVR_ST[k][0].replace(/^\S+\s/, "")}</span></div>`).join("");
   }
   function renderEvUser() {
     const sel = document.getElementById("euSel"); if (!sel) return;
@@ -5906,7 +5909,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     if (ev.kind === "reg") {
       const day = (document.getElementById("euDay") || {}).value || "";
       const rows = (euReg[ev.id] || []).filter(o => !day || (o.days || []).includes(day)).sort((a, b) => arCmp(a.branch, b.branch) || arCmp(evrName(a), evrName(b)));
-      evrOpenPrint(evrPrintHtml(ev, rows, { heading: "كشف الحضور", day, attend: true })); return;
+      evrOpenPrint(evrPrintHtml(ev, rows, { heading: "كشف الحضور", day, attend: true, status: rows.some(o => o.status) })); return;
     }
     const full = ev.share === "full";
     let prefs = {}; try { prefs = JSON.parse(localStorage.getItem("shuaibi_official_report_prefs") || "{}"); } catch (e) {}
@@ -8586,6 +8589,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     document.getElementById("evrOpen").href = url;
     const st = document.getElementById("evrState"); st.textContent = open ? "🟢 التسجيل مفتوح" : "🔴 التسجيل مغلق"; st.classList.toggle("closed", !open);
     document.getElementById("evrToggle").textContent = open ? "⏸ إيقاف التسجيل" : "▶ فتح التسجيل";
+    document.getElementById("evrShowSt").textContent = reg.showStatus ? "👁 الحالة ظاهرة لرئيس اللجنة — إخفاء" : "🙈 الحالة مخفية عن رئيس اللجنة — إظهار";
     const days = reg.days || [];
     [["evrDay", "كل الأيام"], ["evrPrintDay", "كل الأيام"]].forEach(([id, all]) => { const el = document.getElementById(id); const cur = el.value; el.innerHTML = `<option value="">${all}</option>` + days.map(x => `<option value="${escHtml(x.k)}">${escHtml(x.label)} فقط</option>`).join("") + (days.length > 1 ? '<option value="__all">الأيام كلها</option>' : ""); el.value = cur; });
     const bs = evBranches(), fb = document.getElementById("evrBranch"); const cb = fb.value;
@@ -8598,7 +8602,9 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     renderEvReg();
   }
   const evrName = o => [o.first, o.father, o.grand].filter(Boolean).join(" ");
-  const evrElig = o => o.c1447 === true && o.c1448 === true ? "yes" : (o.c1447 === undefined && o.c1448 === undefined) ? "none" : "no";
+  const EVR_ST = { contrib: ["✅ مساهم في العامين", "evr-ok"], exempt: ["🟦 معفي", "evr-ex"], non: ["⛔ غير مساهم", "evr-no"], unknown: ["❔ غير موجود في السجل", "evr-na"] };
+  const evrSt = o => (o.st && o.st.status) || o.status || "unknown";
+  const evrElig = o => ({ contrib: "yes", exempt: "exempt", non: "no", unknown: "none" })[evrSt(o)];
   function evrDaysLbl(ev, o) { const days = (ev.reg || {}).days || []; return days.filter(x => (o.days || []).includes(x.k)).map(x => x.label); }
   function evrSuggest(o, year) {
     const want = nameTokens(evrName(o)).slice(0, 3); if (want.length < 3) return false;
@@ -8616,25 +8622,25 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const stat = (lbl, val, cls) => `<div class="ev-stat ${cls || ""}"><span>${lbl}</span><b>${val}</b></div>`;
     document.getElementById("evStats").innerHTML = stat("إجمالي المسجلين", fmtInt(all.length), "gold") + days.map(x => stat(x.label, fmtInt(all.filter(o => (o.days || []).includes(x.k)).length))).join("") +
       (days.length > 1 ? stat("الأيام كلها", fmtInt(all.filter(o => (o.days || []).length === days.length).length)) : "") +
-      stat("ساهم في العامين", fmtInt(all.filter(o => evrElig(o) === "yes").length), "green") + stat("لم يساهم في أحدهما", fmtInt(all.filter(o => evrElig(o) === "no").length), "red") + stat("لم يُحدَّد", fmtInt(all.filter(o => evrElig(o) === "none").length));
+      stat("مساهم في العامين", fmtInt(all.filter(o => evrSt(o) === "contrib").length), "green") + stat("معفي", fmtInt(all.filter(o => evrSt(o) === "exempt").length)) + stat("غير مساهم", fmtInt(all.filter(o => evrSt(o) === "non").length), "red") + stat("غير موجود في السجل", fmtInt(all.filter(o => evrSt(o) === "unknown").length));
     const body = document.getElementById("evrBody"); if (!body) return;
     if (!evrData[ev.id]) { body.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--muted);">⏳ جارٍ التحميل...</td></tr>'; return; }
     body.innerHTML = rows.length ? rows.map((o, i) => {
-      const el = evrElig(o);
-      const mk = y => { const v = o["c" + y]; const sg = v === undefined && evrSuggest(o, y); return `<label>${y}<input type="checkbox" ${v ? "checked" : ""} onchange="evrMark('${o.id}','${y}',this.checked)"/>${sg ? '<span class="evr-sug">مقترح ✓</span>' : ""}</label>`; };
+      const st = o.st || {}, au = st.auto || {};
+      const mk = (k, lbl, eff) => { const man = typeof o[k] === "boolean"; return `<label title="${man ? "محدد يدوياً" : "تلقائي من السجل"}">${lbl}<input type="checkbox" ${eff ? "checked" : ""} onchange="evrMark('${o.id}','${k}',this.checked)"/><span class="evr-sug ${man ? "man" : ""}">${man ? `يدوي <b onclick="event.preventDefault(); evrMark('${o.id}','${k}',null)" title="إعادته تلقائياً">↺</b>` : "تلقائي"}</span></label>`; };
       return `<tr><td class="m-hide">${i + 1}</td>
         <td class="text-right m-desc" style="font-weight:800;">${escHtml(evrName(o))}</td>
         <td data-label="الفرع">${escHtml(o.branch)}</td>
         <td data-label="أيام الحضور">${evrDaysLbl(ev, o).map(l => `<span class="evr-day">${escHtml(l)}</span>`).join("")}</td>
         <td data-label="تاريخ التسجيل" style="font-size:0.8rem;">${escHtml(String(o.at || "").slice(0, 10))}${o.updatedAt ? '<div style="font-size:0.7rem; color:var(--muted);">(حدّث تسجيله)</div>' : ""}</td>
-        <td data-label="المساهمات"><div class="evr-marks">${mk("1447")}${mk("1448")}</div></td>
-        <td data-label="الحالة">${el === "yes" ? '<span class="evr-ok">✅ ساهم في العامين</span>' : el === "no" ? '<span class="evr-no">⛔ غير مكتمل</span>' : '<span class="evr-na">— لم يُحدَّد</span>'}</td>
+        <td data-label="المساهمات"><div class="evr-marks">${mk("c1447", "1447", st.y1447)}${mk("c1448", "1448", st.y1448)}${mk("ex", "معفي", st.exempt)}</div>${(au.nc || []).length ? `<div class="evr-ncst">في قائمة غير المساهمين: ${escHtml(au.nc.join("، "))}</div>` : ""}</td>
+        <td data-label="الحالة"><span class="${EVR_ST[evrSt(o)][1]}">${EVR_ST[evrSt(o)][0]}</span></td>
         <td class="m-actions"><button type="button" class="btn-action btn-outline att-btn" style="color:var(--exp-red);" title="حذف التسجيل" onclick="evrDelete('${o.id}')">🗑️</button></td></tr>`;
     }).join("") : `<tr><td colspan="8" style="text-align:center; color:var(--muted);">${all.length ? "لا توجد نتائج بهذه التصفية" : "لا توجد تسجيلات بعد — انسخ رابط صفحة التسجيل وأرسله لأفراد الأسرة"}</td></tr>`;
   }
-  async function evrMark(id, y, val) {
-    const ev = EVC(), o = (evrData[ev.id] || []).find(x => x.id === id); if (o) o["c" + y] = val; renderEvReg();
-    try { const out = await bkCall({ action: "evRegSet", eventId: ev.id, id, patch: { ["c" + y]: val } }); evrData[ev.id] = out.list || evrData[ev.id]; renderEvReg(); }
+  async function evrMark(id, k, val) {
+    const ev = EVC();
+    try { const out = await bkCall({ action: "evRegSet", eventId: ev.id, id, patch: { [k]: val } }); evrData[ev.id] = out.list || evrData[ev.id]; renderEvReg(); }
     catch (e) { alert("تعذر الحفظ: " + e.message); evrLoad(); }
   }
   async function evrAutoFill() {
@@ -8655,6 +8661,10 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   function evrCopy() {
     const url = evRegUrl(EVC()), m = document.getElementById("evrMsg");
     try { navigator.clipboard.writeText(url).then(() => { m.style.color = "#E6F4EA"; m.textContent = "✅ نُسخ الرابط"; setTimeout(() => { m.textContent = ""; }, 2500); }); } catch (e) { prompt("انسخ الرابط:", url); }
+  }
+  function evrToggleShowSt() {
+    const ev = EVC(), on = !!(ev.reg || {}).showStatus;
+    evSave(e => { e.reg = Object.assign({}, e.reg || {}, { showStatus: !on }); });
   }
   function evrToggleOpen() {
     const ev = EVC(), open = (ev.reg || {}).open !== false;
@@ -8725,7 +8735,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   // ---- طباعة وتصدير التسجيلات ----
   function evrPrintRows(ev, kind, day) {
     const nd = ((ev.reg || {}).days || []).length;
-    return (evrData[ev.id] || []).filter(o => (!day || (day === "__all" ? (o.days || []).length === nd : (o.days || []).includes(day))) && (kind === "yes" ? evrElig(o) === "yes" : kind === "no" ? evrElig(o) !== "yes" : true))
+    return (evrData[ev.id] || []).filter(o => (!day || (day === "__all" ? (o.days || []).length === nd : (o.days || []).includes(day))) && (["yes", "exempt", "no", "none"].includes(kind) ? evrElig(o) === kind : true))
       .sort((a, b) => arCmp(a.branch, b.branch) || arCmp(evrName(a), evrName(b)));
   }
   function evrPrintHtml(ev, rows, opt) {
@@ -8734,10 +8744,10 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const days = (ev.reg || {}).days || [];
     const g = {}; rows.forEach(o => (g[o.branch] = g[o.branch] || []).push(o));
     const contrib = !!opt.contrib, attend = !!opt.attend;
-    const cols = contrib ? '<col style="width:6%"><col style="width:36%"><col style="width:26%"><col style="width:9%"><col style="width:9%"><col style="width:14%">'
-      : attend ? '<col style="width:6%"><col style="width:40%"><col style="width:26%"><col style="width:28%">' : '<col style="width:6%"><col style="width:48%"><col style="width:46%">';
-    const tbl = arr => `<table class="ev-fix"><colgroup>${cols}</colgroup><thead><tr><th>م</th><th>الاسم</th><th>أيام الحضور</th>${contrib ? "<th>1447</th><th>1448</th><th>الحالة</th>" : attend ? "<th>التوقيع / الحضور</th>" : ""}</tr></thead><tbody>
-      ${arr.map((o, i) => `<tr><td class="c">${i + 1}</td><td>${hEsc(evrName(o))}</td><td>${hEsc(evrDaysLbl(ev, o).join(" + "))}</td>${contrib ? `<td class="c">${o.c1447 ? "✓" : o.c1447 === false ? "✗" : "—"}</td><td class="c">${o.c1448 ? "✓" : o.c1448 === false ? "✗" : "—"}</td><td class="c">${evrElig(o) === "yes" ? "ساهم في العامين" : evrElig(o) === "no" ? "غير مكتمل" : "—"}</td>` : attend ? "<td></td>" : ""}</tr>`).join("")}</tbody></table>`;
+    const cols = contrib ? '<col style="width:6%"><col style="width:34%"><col style="width:22%"><col style="width:8%"><col style="width:8%"><col style="width:22%">'
+      : attend ? (opt.status ? '<col style="width:6%"><col style="width:34%"><col style="width:22%"><col style="width:20%"><col style="width:18%">' : '<col style="width:6%"><col style="width:40%"><col style="width:26%"><col style="width:28%">') : '<col style="width:6%"><col style="width:48%"><col style="width:46%">';
+    const tbl = arr => `<table class="ev-fix"><colgroup>${cols}</colgroup><thead><tr><th>م</th><th>الاسم</th><th>أيام الحضور</th>${contrib ? "<th>1447</th><th>1448</th><th>الحالة</th>" : attend ? "<th>التوقيع / الحضور</th>" : ""}${opt.status ? "<th>الحالة</th>" : ""}</tr></thead><tbody>
+      ${arr.map((o, i) => `<tr><td class="c">${i + 1}</td><td>${hEsc(evrName(o))}</td><td>${hEsc(evrDaysLbl(ev, o).join(" + "))}</td>${contrib ? `<td class="c">${(o.st || {}).y1447 ? "✓" : "✗"}</td><td class="c">${(o.st || {}).y1448 ? "✓" : "✗"}</td><td class="c">${EVR_ST[evrSt(o)][0].replace(/^\S+\s/, "")}</td>` : attend ? "<td></td>" : ""}${opt.status ? `<td class="c">${EVR_ST[evrSt(o)][0].replace(/^\S+\s/, "")}</td>` : ""}</tr>`).join("")}</tbody></table>`;
     const dayTxt = opt.day ? (opt.day === "__all" ? "الأيام كلها" : (days.find(d => d.k === opt.day) || {}).label || "") : "كل الأيام";
     return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${hEsc(ev.title)}</title><style>${OFFICIAL_CSS} body{margin:18px;background:#fff}.fr .fr-cover{padding:14px;min-height:0;margin-bottom:12px}.fr .fr-cover img{width:64px}.fr .fr-cover h1{font-size:1.1rem}.fr .fr-cover h2{font-size:1.05rem}
       .ev-grp{break-inside:avoid;page-break-inside:avoid;margin:0 0 12px}.ev-grp-h{display:flex;justify-content:space-between;background:#2F5233;color:#fff;padding:5px 12px;border-radius:8px 8px 0 0;font-size:.92rem;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -8750,15 +8760,15 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   function evrOpenPrint(html) { const w = window.open("", "_blank"); if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة."); return; } w.document.write(html); w.document.close(); }
   function evrPrint() {
     const ev = EVC(), kind = document.getElementById("evrPrintKind").value, day = document.getElementById("evrPrintDay").value;
-    const heading = { list: "قائمة المسجلين حسب الفروع", attend: "كشف الحضور", yes: "المسجلون المساهمون في العامين", no: "المسجلون غير المكتملة مساهمتهم" }[kind];
+    const heading = { list: "قائمة المسجلين حسب الفروع", attend: "كشف الحضور", yes: "المسجلون المساهمون في العامين", exempt: "المسجلون المعفيون", no: "المسجلون غير المساهمين", none: "المسجلون غير الموجودين في السجل" }[kind];
     evrOpenPrint(evrPrintHtml(ev, evrPrintRows(ev, kind, day), { heading, day, contrib: kind !== "attend", attend: kind === "attend" }));
   }
   function evrExcel() {
     const ev = EVC(), list = evrPrintRows(ev, "list", "");
     loadSheetJS(() => {
       const days = (ev.reg || {}).days || [];
-      const rows = [["م", "الاسم الأول", "اسم الأب", "اسم الجد", "الفرع"].concat(days.map(d => d.label), ["ساهم 1447", "ساهم 1448", "الحالة", "تاريخ التسجيل"])];
-      list.forEach((o, i) => rows.push([i + 1, o.first, o.father, o.grand, o.branch].concat(days.map(d => (o.days || []).includes(d.k) ? "✓" : ""), [o.c1447 ? "نعم" : o.c1447 === false ? "لا" : "", o.c1448 ? "نعم" : o.c1448 === false ? "لا" : "", evrElig(o) === "yes" ? "ساهم في العامين" : evrElig(o) === "no" ? "غير مكتمل" : "لم يُحدَّد", String(o.at || "").slice(0, 10)])));
+      const rows = [["م", "الاسم الأول", "اسم الأب", "اسم الجد", "الفرع"].concat(days.map(d => d.label), ["ساهم 1447", "ساهم 1448", "معفي", "الحالة", "تاريخ التسجيل"])];
+      list.forEach((o, i) => rows.push([i + 1, o.first, o.father, o.grand, o.branch].concat(days.map(d => (o.days || []).includes(d.k) ? "✓" : ""), [(o.st || {}).y1447 ? "نعم" : "لا", (o.st || {}).y1448 ? "نعم" : "لا", (o.st || {}).exempt ? "نعم" : "", EVR_ST[evrSt(o)][0].replace(/^\S+\s/, ""), String(o.at || "").slice(0, 10)])));
       const ws = XLSX.utils.aoa_to_sheet(rows); ws["!views"] = [{ RTL: true }]; ws["!cols"] = rows[0].map((h, i) => ({ wch: i === 0 ? 5 : i < 5 ? 16 : 12 }));
       const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; XLSX.utils.book_append_sheet(wb, ws, "المسجلون");
       XLSX.writeFile(wb, `${ev.title}_${ev.year}.xlsx`);
