@@ -119,7 +119,7 @@
       <div class="poster-tip">اضغط على الصورة لتكبيرها</div>
     </div>
   </div>
-  <footer>المجلس الإداري لأسرة الشعيبي بالأحساء — <b>إعداد اللجنة المالية</b></footer>
+  <footer>المجلس الإداري لأسرة الشعيبي بالأحساء<span id="footCom"></span></footer>
 </main>
 <div class="zoom" id="zoom"><img id="zoomImg" alt=""></div>
 <script>
@@ -141,6 +141,7 @@
     document.title = `التسجيل — ${EV.title}`;
     $("evTitle").textContent = EV.title;
     if (EV.committeeName) { $("evBy").style.display = ""; $("evBy").textContent = `بتنظيم ${EV.committeeName}`; }
+    if (EV.committeeName) $("footCom").innerHTML = ` — <b>${esc(EV.committeeName)}</b>`;
     $("evIntro").textContent = EV.intro || "";
     $("fBranch").innerHTML = '<option value="">اختر الفرع...</option>' + (out.branches || []).map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
     $("dayPick").innerHTML = EV.days.map(d => `<label class="dopt"><input type="checkbox" value="${esc(d.k)}"><span><b>${esc(d.label)}</b>${d.date ? `<small>${esc(d.date)}</small>` : ""}${d.note ? `<small>${esc(d.note)}</small>` : ""}</span></label>`).join("");
