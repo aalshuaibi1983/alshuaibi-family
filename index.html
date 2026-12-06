@@ -5792,7 +5792,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "6 ديسمبر — 8";
+  const APP_VERSION = "6 ديسمبر — 9";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -8694,12 +8694,31 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
         <td data-label="الفرع">${escHtml(o.branch)}</td>
         <td data-label="أيام الحضور">${evrDaysLbl(ev, o).map(l => `<span class="evr-day">${escHtml(l)}</span>`).join("")}<div>${evrAnsHtml(ev, o)}</div></td>
         <td data-label="تاريخ التسجيل" style="font-size:0.8rem;">${escHtml(String(o.at || "").slice(0, 10))}${o.updatedAt ? '<div style="font-size:0.7rem; color:var(--muted);">(حدّث تسجيله)</div>' : ""}</td>
-        <td data-label="المساهمات"><div class="evr-marks">${mk("c1447", "1447", st.y1447)}${mk("c1448", "1448", st.y1448)}${mk("ex", "معفي", st.exempt)}</div>${(au.nc || []).length ? `<div class="evr-ncst">في قائمة غير المساهمين: ${escHtml(au.nc.join("، "))}</div>` : ""}${au.unk && typeof o.ex !== "boolean" ? `<div class="evr-ncst">غير موجود في السجل — معفي تلقائياً</div>` : ""}${evrPickHtml(o)}</td>
+        <td data-label="المساهمات"><div class="evr-marks">${mk("c1447", "1447", st.y1447)}${mk("c1448", "1448", st.y1448)}${mk("ex", "معفي", st.exempt)}</div>${(au.nc || []).length ? `<div class="evr-ncst">في قائمة غير المساهمين: ${escHtml(au.nc.join("، "))}</div>` : ""}${au.unk && typeof o.ex !== "boolean" ? `<div class="evr-ncst">غير موجود في السجل — معفي تلقائياً</div>` : ""}${evrYearHtml(o)}${evrPickHtml(o)}</td>
         <td data-label="الحالة"><span class="${EVR_ST[evrSt(o)][1]}">${EVR_ST[evrSt(o)][0]}</span>${evrStSel(o)}</td>
         <td class="m-actions"><button type="button" class="btn-action btn-outline att-btn" style="color:var(--exp-red);" title="حذف التسجيل" onclick="evrDelete('${o.id}')">🗑️</button></td></tr>`;
     }).join("") : `<tr><td colspan="8" style="text-align:center; color:var(--muted);">${all.length ? "لا توجد نتائج بهذه التصفية" : "لا توجد تسجيلات بعد — انسخ رابط صفحة التسجيل وأرسله لأفراد الأسرة"}</td></tr>`;
   }
   // اختيار الحالة يدوياً (مثل: معفي في عام ومساهم في الآخر ← مساهم)
+  // حالة الإعفاء لكل سنة: مساهم / غير مساهم / معفي (غير موجود في سجل المساهمين ولا في غير المساهمين لتلك السنة)
+  const evrTk = t => arNorm(t).replace(/[أإآ]/g, "ا").replace(/عبد\s+ال/g, "عبدال").split(" ").filter(w => w && !["بن", "بنت", "ابن"].includes(w));
+  function evrYearInfo(o) {
+    const au = (o.st || {}).auto || {}; if (au.unk || (au.amb && !o.pick)) return null;
+    const me = evrTk(o.pick || evrName(o)), br = evrTk(o.branch).join(" ");
+    const compat = (a, b) => { for (let k = 0; k < Math.min(a.length, b.length); k++) if (a[k] !== b[k]) return false; return true; };
+    const ncs = ((nonContrib || {}).people || []).filter(p => evrTk(p.branch).join(" ") === br && compat(evrTk(p.name), me) && evrTk(p.name).length >= 3 && me.length >= 3);
+    const res = {};
+    [1447, 1448].forEach(y => {
+      const yrs = ncs.map(p => (p.years || {})[String(y)]);
+      res[y] = au["a" + y] || yrs.includes(false) ? "مساهم" : yrs.includes(true) ? "غير مساهم" : "معفي";
+    });
+    return res;
+  }
+  function evrYearHtml(o) {
+    const r = evrYearInfo(o); if (!r) return "";
+    const mixed = (r[1447] === "معفي") !== (r[1448] === "معفي");
+    return `<div class="evr-ncst" style="${mixed ? "color:#B26A00; font-weight:900;" : ""}">${mixed ? "⚠️ " : ""}1447: ${r[1447]} · 1448: ${r[1448]}${mixed ? ` — ${r[1447] === "معفي" ? "معفي في 1447 وغير معفي في 1448" : "معفي في 1448 وغير معفي في 1447"}` : ""}</div>`;
+  }
   function evrStMan(o) {
     if (o.ex === true) return "exempt";
     if (o.ex === false && o.c1447 === true && o.c1448 === true) return "contrib";
@@ -8846,7 +8865,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const cols = contrib ? '<col style="width:5%"><col style="width:28%"><col style="width:14%"><col style="width:19%"><col style="width:7%"><col style="width:7%"><col style="width:20%">'
       : attend ? (opt.status ? '<col style="width:5%"><col style="width:29%"><col style="width:14%"><col style="width:18%"><col style="width:18%"><col style="width:16%">' : '<col style="width:5%"><col style="width:33%"><col style="width:15%"><col style="width:22%"><col style="width:25%">') : '<col style="width:5%"><col style="width:40%"><col style="width:17%"><col style="width:38%">';
     const tbl = arr => `<table class="ev-fix"><colgroup>${cols}</colgroup><thead><tr><th>م</th><th>الاسم</th><th>الفرع</th><th>أيام الحضور</th>${contrib ? "<th>1447</th><th>1448</th><th>الحالة</th>" : attend ? "<th>التوقيع / الحضور</th>" : ""}${opt.status ? "<th>الحالة</th>" : ""}</tr></thead><tbody>
-      ${arr.map((o, i) => `<tr><td class="c">${i + 1}</td><td>${hEsc(evrName(o))}${evrKids(o).length && evrKidsOn(ev, o, opt.day) ? `<div style="font-size:.78em;color:#7A5C10">↳ الأبناء (${evrKids(o).length}): ${hEsc(evrKidsTxt(o))}</div>` : ""}</td><td class="c">${hEsc(o.branch || "")}</td><td>${hEsc(evrDaysLbl(ev, o).join(" + "))}${evrQs(ev).filter(q => (o.days || []).includes(q.day) && o.ans && o.ans[q.k] === "yes").map(q => `<div style="font-size:.78em;color:#2F5233">✓ ${hEsc(q.short || q.q)}</div>`).join("")}</td>${contrib ? `<td class="c">${(o.st || {}).y1447 ? "✓" : "✗"}</td><td class="c">${(o.st || {}).y1448 ? "✓" : "✗"}</td><td class="c">${EVR_ST[evrSt(o)][0].replace(/^\S+\s/, "")}</td>` : attend ? "<td></td>" : ""}${opt.status ? `<td class="c">${EVR_ST[evrSt(o)][0].replace(/^\S+\s/, "")}</td>` : ""}</tr>`).join("")}</tbody></table>`;
+      ${arr.map((o, i) => `<tr><td class="c">${i + 1}</td><td>${hEsc(evrName(o))}${evrKids(o).length && evrKidsOn(ev, o, opt.day) ? `<div style="font-size:.78em;color:#7A5C10">↳ الأبناء (${evrKids(o).length}): ${hEsc(evrKidsTxt(o))}</div>` : ""}</td><td class="c">${hEsc(o.branch || "")}</td><td>${hEsc(evrDaysLbl(ev, o).join(" + "))}${evrQs(ev).filter(q => (o.days || []).includes(q.day) && o.ans && o.ans[q.k] === "yes").map(q => `<div style="font-size:.78em;color:#2F5233">✓ ${hEsc(q.short || q.q)}</div>`).join("")}</td>${contrib ? `<td class="c">${(o.st || {}).y1447 ? "✓" : "✗"}</td><td class="c">${(o.st || {}).y1448 ? "✓" : "✗"}</td><td class="c">${EVR_ST[evrSt(o)][0].replace(/^\S+\s/, "")}${(() => { const r = typeof evrYearInfo === "function" && o.st ? evrYearInfo(o) : null; return r && ((r[1447] === "معفي") !== (r[1448] === "معفي")) ? `<div style="font-size:.72em;color:#B26A00">${r[1447] === "معفي" ? "معفي في 1447" : "معفي في 1448"}</div>` : ""; })()}</td>` : attend ? "<td></td>" : ""}${opt.status ? `<td class="c">${EVR_ST[evrSt(o)][0].replace(/^\S+\s/, "")}</td>` : ""}</tr>`).join("")}</tbody></table>`;
     const qd = opt.day && opt.day.startsWith("q:") ? evrQs(ev).find(q => q.k === opt.day.slice(2)) : null;
     const dayTxt = qd ? "المشاركون في " + (qd.short || qd.q) : opt.day ? (opt.day === "__all" ? "الأيام كلها" : (days.find(d => d.k === opt.day) || {}).label || "") : "كل الأيام";
     return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${hEsc(ev.title)}</title><style>${OFFICIAL_CSS} body{margin:18px;background:#fff}.fr .fr-cover{padding:14px;min-height:0;margin-bottom:12px}.fr .fr-cover img{width:64px}.fr .fr-cover h1{font-size:1.1rem}.fr .fr-cover h2{font-size:1.05rem}
