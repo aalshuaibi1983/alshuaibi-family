@@ -441,7 +441,7 @@
   .evr-sug { display:block; font-size:0.66rem; color:#6B776C; font-weight:800; } .evr-sug.man { color:#8A5300; } .evr-sug b { cursor:pointer; color:#1E6B3A; font-size:0.85rem; }
   .evr-ex { color:#1D4E89; font-weight:900; } .evr-ncst { font-size:0.7rem; color:#8A5300; font-weight:800; text-align:center; margin-top:2px; }
   .evr-day { display:inline-block; background:#FFF7DC; border:1px solid #EAD9A6; color:#6B5310; border-radius:999px; padding:2px 10px; font-size:0.78rem; font-weight:800; margin:1px; }
-  .evr-ans { display:inline-block; border-radius:999px; padding:1px 8px; font-size:0.72rem; font-weight:800; margin:2px 1px 0; } .evr-ans.y { background:#E6F4EA; color:#1E6B3A; } .evr-ans.n { background:#F2F2F2; color:#777; }
+  .evr-ans { display:inline-block; border-radius:999px; padding:1px 8px; font-size:0.72rem; font-weight:800; margin:2px 1px 0; } .evr-ans.y { background:#E6F4EA; color:#1E6B3A; } .evr-ans.n { background:#F2F2F2; color:#777; } .evr-kids { margin-top:3px; font-size:0.78rem; font-weight:700; color:#7A5C10; background:#FFF8E6; border:1px solid #F0E0B0; border-radius:10px; padding:2px 8px; display:inline-block; }
   .evr-ok { color:#1E6B3A; font-weight:900; } .evr-no { color:#B42318; font-weight:900; } .evr-na { color:var(--muted); font-weight:800; } .evr-rv { color:#B26A00; font-weight:900; }
   .evn-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; } .evn-grid label { font-weight:800; font-size:0.85rem; display:flex; flex-direction:column; gap:4px; }
   .eu-n { display:none; min-width:24px; height:24px; border-radius:50%; background:#2C4B2E; color:#FFF; font-size:0.75rem; align-items:center; justify-content:center; margin-inline-end:6px; padding:0 6px; }
@@ -5788,7 +5788,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "6 ديسمبر — 1";
+  const APP_VERSION = "6 ديسمبر — 2";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -5884,11 +5884,12 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     if (brSel) { brSel.style.display = ""; const cb = brSel.value, brs = [...new Set(all.map(o => o.branch))]; brSel.innerHTML = '<option value="">كل الفروع</option>' + brs.map(b => `<option value="${escHtml(b)}">${escHtml(b)}</option>`).join(""); brSel.value = brs.includes(cb) ? cb : ""; }
     const q = arNorm(document.getElementById("euSearch").value || ""), fd = daySel ? daySel.value : "", fb = brSel ? brSel.value : "";
     const rows = all.filter(o => (!q || arNorm(evrName(o) + " " + o.branch).includes(q)) && evrDayOk(ev, o, fd) && (!fb || o.branch === fb));
-    document.getElementById("euStats").innerHTML = `<div class="ev-stat"><b>${all.length}</b><span>إجمالي المسجلين</span></div>` + days.map(d => `<div class="ev-stat"><b>${all.filter(o => (o.days || []).includes(d.k)).length}</b><span>${escHtml(d.label)}</span></div>`).join("") + evrQs(ev).map(q => `<div class="ev-stat"><b>${all.filter(o => evrDayOk(ev, o, "q:" + q.k)).length}</b><span>${escHtml(q.short || q.q)}</span></div>`).join("") + `<div class="ev-stat"><b>${new Set(all.map(o => o.branch)).size}</b><span>عدد الفروع</span></div>`;
+    const ekn = evrKidsN(ev, all, "");
+    document.getElementById("euStats").innerHTML = `<div class="ev-stat"><b>${all.length}</b><span>إجمالي المسجلين</span></div>` + (ekn ? `<div class="ev-stat"><b>${ekn}</b><span>الأبناء (أقل من 15)</span></div>` : "") + days.map(d => `<div class="ev-stat"><b>${all.filter(o => (o.days || []).includes(d.k)).length}</b><span>${escHtml(d.label)}${d.kids && evrKidsN(ev, all, d.k) ? ` (+${evrKidsN(ev, all, d.k)} أبناء)` : ""}</span></div>`).join("") + evrQs(ev).map(q => `<div class="ev-stat"><b>${all.filter(o => evrDayOk(ev, o, "q:" + q.k)).length}</b><span>${escHtml(q.short || q.q)}</span></div>`).join("") + `<div class="ev-stat"><b>${new Set(all.map(o => o.branch)).size}</b><span>عدد الفروع</span></div>`;
     const hasSt = all.some(o => o.status);
     document.getElementById("euHead").innerHTML = `<tr><th>م</th><th>الاسم</th><th>الفرع</th><th>أيام الحضور</th>${hasSt ? "<th>الحالة</th>" : ""}<th>تاريخ التسجيل</th></tr>`;
-    body.innerHTML = rows.map((o, i) => `<tr><td class="m-hide">${i + 1}</td><td class="m-desc" style="font-weight:800;"><span class="eu-n">${i + 1}</span> ${escHtml(evrName(o))}</td><td data-label="الفرع">${escHtml(o.branch)}</td><td data-label="أيام الحضور">${evrDaysLbl(ev, o).map(l => `<span class="evr-day">${escHtml(l)}</span>`).join("")}<div>${evrAnsHtml(ev, o)}</div></td>${hasSt ? `<td data-label="الحالة"><span class="${EVR_ST[evrSt(o)][1]}">${EVR_ST[evrSt(o)][0]}</span></td>` : ""}<td class="m-hide">${escHtml(String(o.at || "").slice(0, 10))}</td></tr>`).join("") || '<tr><td colspan="6">لا توجد تسجيلات بهذه التصفية.</td></tr>';
-    const cnt = document.getElementById("euCount"); if (cnt) cnt.textContent = rows.length === all.length ? `${all.length} مسجّل` : `${rows.length} من ${all.length} مسجّل`;
+    body.innerHTML = rows.map((o, i) => `<tr><td class="m-hide">${i + 1}</td><td class="m-desc" style="font-weight:800;"><span class="eu-n">${i + 1}</span> ${escHtml(evrName(o))}${evrKidsHtml(ev, o, fd)}</td><td data-label="الفرع">${escHtml(o.branch)}</td><td data-label="أيام الحضور">${evrDaysLbl(ev, o).map(l => `<span class="evr-day">${escHtml(l)}</span>`).join("")}<div>${evrAnsHtml(ev, o)}</div></td>${hasSt ? `<td data-label="الحالة"><span class="${EVR_ST[evrSt(o)][1]}">${EVR_ST[evrSt(o)][0]}</span></td>` : ""}<td class="m-hide">${escHtml(String(o.at || "").slice(0, 10))}</td></tr>`).join("") || '<tr><td colspan="6">لا توجد تسجيلات بهذه التصفية.</td></tr>';
+    const cnt = document.getElementById("euCount"); if (cnt) { const rk = evrKidsN(ev, rows, fd); cnt.textContent = (rows.length === all.length ? `${all.length} مسجّل` : `${rows.length} من ${all.length} مسجّل`) + (rk ? ` + ${rk} من الأبناء` : ""); }
     if (hasSt) document.getElementById("euStats").innerHTML += ["contrib", "exempt", "non", "review", "unknown"].filter(k => k !== "review" || all.some(o => evrSt(o) === "review")).map(k => `<div class="ev-stat"><b>${all.filter(o => evrSt(o) === k).length}</b><span>${EVR_ST[k][0].replace(/^\S+\s/, "")}</span></div>`).join("");
   }
   function renderEvUser() {
@@ -8581,8 +8582,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   // ===================== الفعاليات بالتسجيل المجاني (صفحة تسجيل عامة) =====================
   const EVR_CAMP = () => ({ title: "فعالية المخيم الشتوي الثاني", com: "لجنة الأنشطة و الفعاليات",
     intro: "بتوجيه من عميد الأسرة، يسر المجلس الإداري للأسرة دعوتكم للمشاركة في فعالية المخيم الشتوي الثاني",
-    days: [{ k: "d1", label: "اليوم الأول", date: "الخميس 6 شعبان 1448هـ — الموافق 14 يناير 2027م", note: "فعاليات ومسابقات متنوعة لجميع أبناء الأسرة (كافة الأعمار): بطولة البلوت، مسابقة البلايستيشن، والعديد من المسابقات",
-        qs: [{ k: "baloot", q: "هل ستشارك في بطولة البلوت؟", short: "بطولة البلوت" }, { k: "ps", q: "هل ستشارك في مسابقة البلايستيشن؟", short: "مسابقة البلايستيشن" }] },
+    days: [{ k: "d1", label: "اليوم الأول", date: "الخميس 6 شعبان 1448هـ — الموافق 14 يناير 2027م", note: "فعاليات ومسابقات متنوعة لجميع أبناء الأسرة (كافة الأعمار): بطولة البلوت، مسابقة أفضل طبق، والعديد من المسابقات", kids: true,
+        qs: [{ k: "baloot", q: "هل ستشارك في بطولة البلوت؟", short: "بطولة البلوت" }, { k: "dish", q: "هل ستشارك في مسابقة أفضل طبق؟", short: "مسابقة أفضل طبق" }] },
       { k: "d2", label: "اليوم الثاني", date: "الجمعة 7 شعبان 1448هـ — الموافق 15 يناير 2027م", note: "فعاليات وأنشطة متنوعة لفئة عمرية محددة: من 15 سنة فما فوق" }],
     time: "من الساعة الثانية مساءً حتى منتصف الليل", meet: "من بعد صلاة المغرب إلى صلاة العشاء", loc: "يُعلن لاحقاً",
     note: "يقتصر الحضور على الملتزمين بالمساهمة للعامين 1447هـ و 1448هـ", poster: "events/camp2_1448.jpg" });
@@ -8619,6 +8620,15 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     renderEvReg();
   }
   const evrName = o => [o.first, o.father, o.grand].filter(Boolean).join(" ");
+  const evrKids = o => Array.isArray(o.kids) ? o.kids : [];
+  function evrKidsOn(ev, o, fd) {
+    const kd = ((ev.reg || {}).days || []).filter(d => d.kids).map(d => d.k), od = o.days || [];
+    if (fd && !fd.startsWith("q:") && fd !== "__all") return kd.includes(fd) && od.includes(fd);
+    return kd.some(k => od.includes(k));
+  }
+  const evrKidsN = (ev, list, fd) => list.reduce((a, o) => a + (evrKidsOn(ev, o, fd) ? evrKids(o).length : 0), 0);
+  const evrKidsTxt = o => evrKids(o).map(k => `${k.n} (${k.a})`).join("، ");
+  const evrKidsHtml = (ev, o, fd) => evrKids(o).length && evrKidsOn(ev, o, fd) ? `<div><span class="evr-kids">👦 الأبناء ${evrKids(o).length}: ${escHtml(evrKidsTxt(o))}</span></div>` : "";
   const evrQs = ev => ((ev.reg || {}).days || []).flatMap(d => (d.qs || []).map(q => Object.assign({ day: d.k }, q)));
   function evrAnsHtml(ev, o) { return evrQs(ev).filter(q => (o.days || []).includes(q.day) && o.ans && o.ans[q.k]).map(q => `<span class="evr-ans ${o.ans[q.k] === "yes" ? "y" : "n"}">${escHtml(q.short || q.q)}: ${o.ans[q.k] === "yes" ? "نعم" : "لا"}</span>`).join(""); }
   const EVR_ST = { contrib: ["✅ مساهم في العامين", "evr-ok"], exempt: ["🟦 معفي", "evr-ex"], non: ["⛔ غير مساهم", "evr-no"], review: ["⚠️ يحتاج مراجعة", "evr-rv"], unknown: ["❔ غير موجود في السجل", "evr-na"] };
@@ -8644,7 +8654,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const ev = EVC(); if (ev.kind !== "reg") return;
     const { all, rows } = evrRows(ev), days = (ev.reg || {}).days || [];
     const stat = (lbl, val, cls) => `<div class="ev-stat ${cls || ""}"><span>${lbl}</span><b>${val}</b></div>`;
-    document.getElementById("evStats").innerHTML = stat("إجمالي المسجلين", fmtInt(all.length), "gold") + days.map(x => stat(x.label, fmtInt(all.filter(o => (o.days || []).includes(x.k)).length))).join("") +
+    const kn = evrKidsN(ev, all, "");
+    document.getElementById("evStats").innerHTML = stat("إجمالي المسجلين", fmtInt(all.length), "gold") + (kn ? stat("الأبناء (أقل من 15)", fmtInt(kn), "gold") : "") + days.map(x => stat(x.label + (x.kids && evrKidsN(ev, all, x.k) ? ` (+${evrKidsN(ev, all, x.k)} أبناء)` : ""), fmtInt(all.filter(o => (o.days || []).includes(x.k)).length))).join("") +
       (days.length > 1 ? stat("الأيام كلها", fmtInt(all.filter(o => (o.days || []).length === days.length).length)) : "") +
       evrQs(ev).map(q => stat(q.short || q.q, fmtInt(all.filter(o => evrDayOk(ev, o, "q:" + q.k)).length))).join("") +
       stat("مساهم في العامين", fmtInt(all.filter(o => evrSt(o) === "contrib").length), "green") + stat("معفي", fmtInt(all.filter(o => evrSt(o) === "exempt").length)) + stat("غير مساهم", fmtInt(all.filter(o => evrSt(o) === "non").length), "red") + (all.some(o => evrSt(o) === "review") ? stat("يحتاج مراجعة", fmtInt(all.filter(o => evrSt(o) === "review").length)) : "") + stat("غير موجود في السجل", fmtInt(all.filter(o => evrSt(o) === "unknown").length));
@@ -8654,7 +8665,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       const st = o.st || {}, au = st.auto || {};
       const mk = (k, lbl, eff) => { const man = typeof o[k] === "boolean"; return `<label title="${man ? "محدد يدوياً" : "تلقائي من السجل"}">${lbl}<input type="checkbox" ${eff ? "checked" : ""} onchange="evrMark('${o.id}','${k}',this.checked)"/><span class="evr-sug ${man ? "man" : ""}">${man ? `يدوي <b onclick="event.preventDefault(); evrMark('${o.id}','${k}',null)" title="إعادته تلقائياً">↺</b>` : "تلقائي"}</span></label>`; };
       return `<tr><td class="m-hide">${i + 1}</td>
-        <td class="text-right m-desc" style="font-weight:800;">${escHtml(evrName(o))}</td>
+        <td class="text-right m-desc" style="font-weight:800;">${escHtml(evrName(o))}${evrKidsHtml(ev, o, "")}</td>
         <td data-label="الفرع">${escHtml(o.branch)}</td>
         <td data-label="أيام الحضور">${evrDaysLbl(ev, o).map(l => `<span class="evr-day">${escHtml(l)}</span>`).join("")}<div>${evrAnsHtml(ev, o)}</div></td>
         <td data-label="تاريخ التسجيل" style="font-size:0.8rem;">${escHtml(String(o.at || "").slice(0, 10))}${o.updatedAt ? '<div style="font-size:0.7rem; color:var(--muted);">(حدّث تسجيله)</div>' : ""}</td>
@@ -8698,7 +8709,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   }
   // ---- إنشاء / تعديل فعالية ----
   function evnDayRow(d) {
-    return `<div class="evn-day"><input class="rec-input" data-dk="label" placeholder="اسم اليوم" type="text" value="${escHtml(d.label || "")}"/><input class="rec-input" data-dk="date" placeholder="التاريخ" type="text" value="${escHtml(d.date || "")}"/><input class="rec-input" data-dk="note" placeholder="وصف / الفئة" type="text" value="${escHtml(d.note || "")}"/><button class="btn-action btn-outline att-btn" onclick="this.parentElement.remove()" type="button">✕</button><input data-dk="k" type="hidden" value="${escHtml(d.k || "")}"/><input class="rec-input evn-qs" data-dk="qs" placeholder="أسئلة نعم/لا لمن يختار هذا اليوم (اختياري) — افصل بين الأسئلة بـ ؛" type="text" value="${escHtml((d.qs || []).map(q => q.q).join(" ؛ "))}"/><input data-dk="qk" type="hidden" value="${escHtml(JSON.stringify(d.qs || []))}"/></div>`;
+    return `<div class="evn-day"><input class="rec-input" data-dk="label" placeholder="اسم اليوم" type="text" value="${escHtml(d.label || "")}"/><input class="rec-input" data-dk="date" placeholder="التاريخ" type="text" value="${escHtml(d.date || "")}"/><input class="rec-input" data-dk="note" placeholder="وصف / الفئة" type="text" value="${escHtml(d.note || "")}"/><button class="btn-action btn-outline att-btn" onclick="this.parentElement.remove()" type="button">✕</button><input data-dk="k" type="hidden" value="${escHtml(d.k || "")}"/><input class="rec-input evn-qs" data-dk="qs" placeholder="أسئلة نعم/لا لمن يختار هذا اليوم (اختياري) — افصل بين الأسئلة بـ ؛" type="text" value="${escHtml((d.qs || []).map(q => q.q).join(" ؛ "))}"/><input data-dk="qk" type="hidden" value="${escHtml(JSON.stringify(d.qs || []))}"/><label style="font-size:0.82rem; font-weight:800; display:flex; gap:6px; align-items:center;"><input data-dk="kids" type="checkbox" ${d.kids ? "checked" : ""}/> يُسمح بتسجيل الأبناء دون 15 سنة في هذا اليوم</label></div>`;
   }
   function evnAddDay() { document.getElementById("evnDays").insertAdjacentHTML("beforeend", evnDayRow({})); }
   function evnKindChanged() { document.getElementById("evnRegBox").style.display = document.getElementById("evnKind").value === "reg" ? "" : "none"; }
@@ -8744,7 +8755,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       const days = [...document.querySelectorAll("#evnDays .evn-day")].map((row, i) => { const g = k => (row.querySelector(`[data-dk="${k}"]`) || {}).value || ""; let k = g("k") || "d" + (i + 1); while (used.has(k)) k += "x"; used.add(k);
         let old = []; try { old = JSON.parse(g("qk") || "[]"); } catch (e) {}
         const qs = g("qs").split(/[؛;]/).map(x => x.trim()).filter(Boolean).map((q, j) => { const prev = old.find(o => o.q === q) || old[j] || {}; let qk = prev.k || ("q" + (i + 1) + "_" + (j + 1)); while (usedQ.has(qk)) qk += "x"; usedQ.add(qk); return { k: qk, q, short: (prev.q === q && prev.short) || q.replace(/^هل\s+(ستشارك|ستشاركين|تشارك)\s+في\s+/, "").replace(/[؟?]\s*$/, "") }; });
-        const d = { k, label: g("label").trim(), date: g("date").trim(), note: g("note").trim() }; if (qs.length) d.qs = qs; return d; }).filter(d => d.label);
+        const d = { k, label: g("label").trim(), date: g("date").trim(), note: g("note").trim() }; if (qs.length) d.qs = qs; if ((row.querySelector('[data-dk="kids"]') || {}).checked) d.kids = true; return d; }).filter(d => d.label);
       if (!days.length) { msg.textContent = "أضف يوماً واحداً على الأقل"; return; }
       reg = { days, intro: v("evnIntro"), poster: v("evnPoster"), deadline: v("evnDeadline"), info: { time: v("evnTime"), meet: v("evnMeet"), loc: v("evnLoc"), note: v("evnNote") } };
     }
@@ -8779,14 +8790,14 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const cols = contrib ? '<col style="width:6%"><col style="width:34%"><col style="width:22%"><col style="width:8%"><col style="width:8%"><col style="width:22%">'
       : attend ? (opt.status ? '<col style="width:6%"><col style="width:34%"><col style="width:22%"><col style="width:20%"><col style="width:18%">' : '<col style="width:6%"><col style="width:40%"><col style="width:26%"><col style="width:28%">') : '<col style="width:6%"><col style="width:48%"><col style="width:46%">';
     const tbl = arr => `<table class="ev-fix"><colgroup>${cols}</colgroup><thead><tr><th>م</th><th>الاسم</th><th>أيام الحضور</th>${contrib ? "<th>1447</th><th>1448</th><th>الحالة</th>" : attend ? "<th>التوقيع / الحضور</th>" : ""}${opt.status ? "<th>الحالة</th>" : ""}</tr></thead><tbody>
-      ${arr.map((o, i) => `<tr><td class="c">${i + 1}</td><td>${hEsc(evrName(o))}</td><td>${hEsc(evrDaysLbl(ev, o).join(" + "))}${evrQs(ev).filter(q => (o.days || []).includes(q.day) && o.ans && o.ans[q.k] === "yes").map(q => `<div style="font-size:.78em;color:#2F5233">✓ ${hEsc(q.short || q.q)}</div>`).join("")}</td>${contrib ? `<td class="c">${(o.st || {}).y1447 ? "✓" : "✗"}</td><td class="c">${(o.st || {}).y1448 ? "✓" : "✗"}</td><td class="c">${EVR_ST[evrSt(o)][0].replace(/^\S+\s/, "")}</td>` : attend ? "<td></td>" : ""}${opt.status ? `<td class="c">${EVR_ST[evrSt(o)][0].replace(/^\S+\s/, "")}</td>` : ""}</tr>`).join("")}</tbody></table>`;
+      ${arr.map((o, i) => `<tr><td class="c">${i + 1}</td><td>${hEsc(evrName(o))}${evrKids(o).length && evrKidsOn(ev, o, opt.day) ? `<div style="font-size:.78em;color:#7A5C10">↳ الأبناء (${evrKids(o).length}): ${hEsc(evrKidsTxt(o))}</div>` : ""}</td><td>${hEsc(evrDaysLbl(ev, o).join(" + "))}${evrQs(ev).filter(q => (o.days || []).includes(q.day) && o.ans && o.ans[q.k] === "yes").map(q => `<div style="font-size:.78em;color:#2F5233">✓ ${hEsc(q.short || q.q)}</div>`).join("")}</td>${contrib ? `<td class="c">${(o.st || {}).y1447 ? "✓" : "✗"}</td><td class="c">${(o.st || {}).y1448 ? "✓" : "✗"}</td><td class="c">${EVR_ST[evrSt(o)][0].replace(/^\S+\s/, "")}</td>` : attend ? "<td></td>" : ""}${opt.status ? `<td class="c">${EVR_ST[evrSt(o)][0].replace(/^\S+\s/, "")}</td>` : ""}</tr>`).join("")}</tbody></table>`;
     const qd = opt.day && opt.day.startsWith("q:") ? evrQs(ev).find(q => q.k === opt.day.slice(2)) : null;
     const dayTxt = qd ? "المشاركون في " + (qd.short || qd.q) : opt.day ? (opt.day === "__all" ? "الأيام كلها" : (days.find(d => d.k === opt.day) || {}).label || "") : "كل الأيام";
     return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${hEsc(ev.title)}</title><style>${OFFICIAL_CSS} body{margin:18px;background:#fff}.fr .fr-cover{padding:14px;min-height:0;margin-bottom:12px}.fr .fr-cover img{width:64px}.fr .fr-cover h1{font-size:1.1rem}.fr .fr-cover h2{font-size:1.05rem}
       .ev-grp{break-inside:avoid;page-break-inside:avoid;margin:0 0 12px}.ev-grp-h{display:flex;justify-content:space-between;background:#2F5233;color:#fff;padding:5px 12px;border-radius:8px 8px 0 0;font-size:.92rem;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       table.ev-fix{table-layout:fixed;width:100%}table.ev-fix td{height:24px}@page{size:A4 portrait;margin:10mm}</style></head><body><div class="fr">
       <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>${hEsc(ev.title)} ${hEsc(ev.year)}هـ — ${hEsc(opt.heading)}</h2>
-      <div class="fr-meta"><div><strong>اللجنة المسؤولة:</strong> ${hEsc(ev.committeeName || "")} — <strong>الأيام:</strong> ${hEsc(dayTxt)} — <strong>العدد:</strong> ${rows.length}</div><div><strong>تاريخ الطباعة:</strong> ${formatGregorianToday()}</div></div></div>
+      <div class="fr-meta"><div><strong>اللجنة المسؤولة:</strong> ${hEsc(ev.committeeName || "")} — <strong>الأيام:</strong> ${hEsc(dayTxt)} — <strong>العدد:</strong> ${rows.length}${evrKidsN(ev, rows, opt.day) ? ` + الأبناء ${evrKidsN(ev, rows, opt.day)} = ${rows.length + evrKidsN(ev, rows, opt.day)}` : ""}</div><div><strong>تاريخ الطباعة:</strong> ${formatGregorianToday()}</div></div></div>
       ${rows.length ? Object.keys(g).map(k => `<div class="ev-grp"><div class="ev-grp-h"><b>فرع ${hEsc(k)}</b><span>${g[k].length}</span></div>${tbl(g[k])}</div>`).join("") : "<p>لا توجد أسماء.</p>"}
       <div class="fr-foot">${hEsc(entity)} — ${hEsc(ev.title)} ${hEsc(ev.year)}هـ — ${hEsc(ev.committeeName || "")}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
   }
@@ -8801,8 +8812,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     loadSheetJS(() => {
       const days = (ev.reg || {}).days || [];
       const qs = evrQs(ev);
-      const rows = [["م", "الاسم الأول", "اسم الأب", "اسم الجد", "الفرع"].concat(days.map(d => d.label), qs.map(q => q.short || q.q), ["ساهم 1447", "ساهم 1448", "معفي", "الحالة", "تاريخ التسجيل"])];
-      list.forEach((o, i) => rows.push([i + 1, o.first, o.father, o.grand, o.branch].concat(days.map(d => (o.days || []).includes(d.k) ? "✓" : ""), qs.map(q => (o.days || []).includes(q.day) ? ((o.ans || {})[q.k] === "yes" ? "نعم" : (o.ans || {})[q.k] === "no" ? "لا" : "") : ""), [(o.st || {}).y1447 ? "نعم" : "لا", (o.st || {}).y1448 ? "نعم" : "لا", (o.st || {}).exempt ? "نعم" : "", EVR_ST[evrSt(o)][0].replace(/^\S+\s/, ""), String(o.at || "").slice(0, 10)])));
+      const rows = [["م", "الاسم الأول", "اسم الأب", "اسم الجد", "الفرع"].concat(days.map(d => d.label), qs.map(q => q.short || q.q), ["عدد الأبناء", "الأبناء (العمر)", "ساهم 1447", "ساهم 1448", "معفي", "الحالة", "تاريخ التسجيل"])];
+      list.forEach((o, i) => rows.push([i + 1, o.first, o.father, o.grand, o.branch].concat(days.map(d => (o.days || []).includes(d.k) ? "✓" : ""), qs.map(q => (o.days || []).includes(q.day) ? ((o.ans || {})[q.k] === "yes" ? "نعم" : (o.ans || {})[q.k] === "no" ? "لا" : "") : ""), [evrKids(o).length || "", evrKidsTxt(o), (o.st || {}).y1447 ? "نعم" : "لا", (o.st || {}).y1448 ? "نعم" : "لا", (o.st || {}).exempt ? "نعم" : "", EVR_ST[evrSt(o)][0].replace(/^\S+\s/, ""), String(o.at || "").slice(0, 10)])));
       const ws = XLSX.utils.aoa_to_sheet(rows); ws["!views"] = [{ RTL: true }]; ws["!cols"] = rows[0].map((h, i) => ({ wch: i === 0 ? 5 : i < 5 ? 16 : 12 }));
       const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; XLSX.utils.book_append_sheet(wb, ws, "المسجلون");
       XLSX.writeFile(wb, `${ev.title}_${ev.year}.xlsx`);

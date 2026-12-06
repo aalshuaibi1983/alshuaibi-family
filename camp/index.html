@@ -77,6 +77,14 @@
   .sum div { display:flex; justify-content:space-between; gap:10px; border-bottom:1px dashed #E2D9BE; padding:4px 0; } .sum div:last-child { border:none; }
   .sum span { color:var(--muted); }
   .center-msg { text-align:center; padding:30px 10px; font-weight:800; color:var(--muted); }
+  .kids { margin-top:14px; border:1.5px dashed #D9C892; border-radius:16px; padding:12px 14px; background:#FFFCF2; }
+  .kchk { display:flex; gap:10px; align-items:center; font-weight:900; color:var(--g1); cursor:pointer; }
+  .kchk input { width:22px; height:22px; accent-color:var(--g1); flex:none; }
+  .ktip { color:var(--muted); font-size:.82rem; font-weight:700; margin:6px 0 0; }
+  .klist { display:grid; gap:8px; margin-top:10px; }
+  .krow { display:grid; grid-template-columns:1fr 110px 44px; gap:8px; align-items:center; }
+  .krow .kdel { height:46px; border:1.5px solid #F2C2BC; background:#FFF4F2; color:var(--red); border-radius:12px; font-weight:900; cursor:pointer; font-family:inherit; }
+  .kadd { margin-top:8px; font-size:.9rem; font-weight:900; color:var(--g1); background:#FFF; border:1.5px solid var(--g1); border-radius:12px; padding:7px 14px; cursor:pointer; font-family:inherit; }
   .hp { display:none !important; }
   html, body { overflow-x:hidden; }
   footer { text-align:center; color:var(--muted); font-size:.82rem; margin-top:22px; }
@@ -111,6 +119,14 @@
           <label class="f">يوم الحضور * <small>يمكنك اختيار يوم واحد أو اليومين</small></label>
           <div class="dpick" id="dayPick"></div>
           <button class="both" id="bothBtn" type="button" style="display:none;">✔ اختيار جميع الأيام</button>
+        </div>
+        <div class="kids" id="kidsBox" style="display:none;">
+          <label class="kchk"><input type="checkbox" id="kidsOn"> أرغب بتسجيل أبنائي (أقل من 15 سنة)</label>
+          <div id="kidsWrap" style="display:none;">
+            <p class="ktip" id="kidsTip"></p>
+            <div class="klist" id="kidsList"></div>
+            <button class="kadd" id="kidAdd" type="button">➕ إضافة ابن آخر</button>
+          </div>
         </div>
         <input class="hp" id="fHp" tabindex="-1" autocomplete="off" type="text" aria-hidden="true">
         <button class="btn" id="submitBtn" type="submit">✅ تأكيد التسجيل</button>
@@ -168,6 +184,8 @@
     $("fBranch").innerHTML = '<option value="">اختر الفرع...</option>' + (out.branches || []).map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
     $("dayPick").innerHTML = EV.days.map(d => `<div class="dwrap"><label class="dopt"><input type="checkbox" value="${esc(d.k)}"><span><b>${esc(d.label)}</b>${d.date ? `<small>${esc(d.date)}</small>` : ""}${d.note ? `<small>${esc(d.note)}</small>` : ""}</span></label>${(d.qs || []).length ? `<div class="qs" data-day="${esc(d.k)}" style="display:none;">${d.qs.map(q => `<div class="q"><div class="qt">${esc(q.q)} <span class="req">*</span></div><div class="yn"><label><input type="radio" name="q_${esc(q.k)}" value="yes"><span>نعم</span></label><label><input type="radio" name="q_${esc(q.k)}" value="no"><span>لا</span></label></div></div>`).join("")}</div>` : ""}</div>`).join("");
     $("bothBtn").style.display = EV.days.length > 1 ? "" : "none";
+    const kd = EV.days.filter(x => x.kids);
+    if (kd.length) $("kidsTip").textContent = `يحضر الأبناء ${kd.length === EV.days.length ? "جميع الأيام" : "في " + kd.map(x => "«" + x.label + "»").join(" و ") + " فقط"} مع والدهم، ويرتبط حضورهم بالتزام الأب بالمساهمة. اكتب الاسم الأول للابن واختر عمره.`;
     $("dayPick").querySelectorAll(".dopt input").forEach(i => i.addEventListener("change", () => dayToggled(i)));
     $("daysList").innerHTML = EV.days.map(d => `<div class="day"><b>🗓️ ${esc(d.label)}</b>${d.date ? `<span class="dt">${esc(d.date)}</span>` : ""}${d.note ? `<span class="nt">${esc(d.note)}</span>` : ""}</div>`).join("");
     const inf = EV.info || {}, chips = [["⏰ وقت الفعالية", inf.time], ["👥 وقت الاجتماع الرسمي", inf.meet], ["📍 الموقع", inf.loc]].filter(x => x[1]);
@@ -188,6 +206,23 @@
   $("bothBtn").addEventListener("click", () => $("dayPick").querySelectorAll(".dopt input").forEach(i => { i.checked = true; dayToggled(i); }));
   $("poster").addEventListener("click", () => { $("zoomImg").src = $("poster").src; $("zoom").classList.add("show"); });
   $("zoom").addEventListener("click", () => $("zoom").classList.remove("show"));
+  const KMAX = 12;
+  function kidRow() {
+    if ($("kidsList").children.length >= KMAX) return;
+    $("kidsList").insertAdjacentHTML("beforeend", `<div class="krow"><input type="text" maxlength="30" placeholder="الاسم الأول للابن / الابنة" class="kn"><select class="ka"><option value="">العمر</option>${Array.from({ length: 14 }, (_, i) => `<option value="${i + 1}">${i + 1} ${i + 1 <= 2 || i + 1 >= 11 ? "سنة" : "سنوات"}</option>`).join("")}</select><button type="button" class="kdel" title="حذف">✕</button></div>`);
+    const r = $("kidsList").lastElementChild; r.querySelector(".kdel").addEventListener("click", () => { r.remove(); if (!$("kidsList").children.length) { $("kidsOn").checked = false; kidsToggled(); } kidAddVis(); });
+    kidAddVis();
+  }
+  const kidAddVis = () => { $("kidAdd").style.display = $("kidsList").children.length >= KMAX ? "none" : ""; };
+  function kidsToggled() { const on = $("kidsOn").checked; $("kidsWrap").style.display = on ? "" : "none"; if (on && !$("kidsList").children.length) kidRow(); }
+  function kidsVis() {
+    const ok = EV && EV.open && EV.days.some(x => x.kids) && ["fFirst", "fFather", "fGrand"].every(id => clean($(id).value).length >= 2) && $("fBranch").value;
+    $("kidsBox").style.display = ok ? "" : "none";
+  }
+  $("kidsOn").addEventListener("change", kidsToggled);
+  $("kidAdd").addEventListener("click", () => kidRow());
+  ["fFirst", "fFather", "fGrand"].forEach(id => $(id).addEventListener("input", kidsVis)); $("fBranch").addEventListener("change", kidsVis);
+  function kidsReset() { $("kidsOn").checked = false; $("kidsList").innerHTML = ""; kidsToggled(); kidsVis(); }
   const clean = v => String(v || "").replace(/[ً-ْـ]/g, "").replace(/\s+/g, " ").trim();
   const arOk = s => /^[ء-ي ]{2,30}$/.test(s);
   $("regForm").addEventListener("submit", async e => {
@@ -204,26 +239,39 @@
       if (!c) { err.textContent = `أجب عن سؤال: ${q.q}`; document.querySelector(`input[name="q_${q.k}"]`).closest(".q").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
       d.ans[q.k] = c.value;
     }
+    d.kids = [];
+    if ($("kidsBox").style.display !== "none" && $("kidsOn").checked) {
+      for (const r of $("kidsList").children) {
+        const n = clean(r.querySelector(".kn").value), a = r.querySelector(".ka").value;
+        if (!n && !a) continue;
+        if (!arOk(n) || n.includes(" ")) { err.textContent = "اكتب الاسم الأول فقط للابن بالحروف العربية"; r.querySelector(".kn").focus(); return; }
+        if (!a) { err.textContent = `اختر عمر ${n}`; r.querySelector(".ka").focus(); return; }
+        d.kids.push({ n, a: Number(a) });
+      }
+      const kd = EV.days.filter(x => x.kids);
+      if (d.kids.length && !kd.some(x => d.days.includes(x.k))) { err.textContent = `حضور الأبناء في ${kd.map(x => "«" + x.label + "»").join(" أو ")} — اختر هذا اليوم لتسجيلهم`; return; }
+    }
     const btn = $("submitBtn"); btn.disabled = true; btn.textContent = "⏳ جارٍ التسجيل...";
     let out; try { out = await call(Object.assign({ action: "evRegister", eventId, hp: $("fHp").value }, d)); } catch (x) { out = null; }
     btn.disabled = false; btn.textContent = "✅ تأكيد التسجيل";
     if (!out || !out.ok) {
-      const m = { expired: "انتهت فترة التسجيل.", ans: "أجب عن الأسئلة الخاصة بيوم الحضور.", closed: "التسجيل مغلق حالياً.", name: "تحقق من كتابة الأسماء بالحروف العربية.", branch: "اختر الفرع من القائمة.", days: "اختر يوم الحضور.", full: "اكتمل العدد المتاح للتسجيل." };
+      const m = { expired: "انتهت فترة التسجيل.", ans: "أجب عن الأسئلة الخاصة بيوم الحضور.", closed: "التسجيل مغلق حالياً.", name: "تحقق من كتابة الأسماء بالحروف العربية.", branch: "اختر الفرع من القائمة.", days: "اختر يوم الحضور.", full: "اكتمل العدد المتاح للتسجيل.", kids: "تحقق من أسماء الأبناء وأعمارهم (أقل من 15 سنة)." };
       err.textContent = out ? (m[out.error] || "تعذر التسجيل، أعد المحاولة.") : "تعذر الاتصال، تحقق من الإنترنت وأعد المحاولة.";
       return;
     }
     const labels = EV.days.filter(x => d.days.includes(x.k)).map(x => x.label).join(" + ");
     $("doneTitle").textContent = out.updated ? "تم تحديث تسجيلك" : "تم التسجيل بنجاح";
     $("doneSum").innerHTML = `<div><span>الاسم</span><b>${esc([d.first, d.father, d.grand].join(" "))}</b></div><div><span>الفرع</span><b>${esc(d.branch)}</b></div><div><span>أيام الحضور</span><b>${esc(labels)}</b></div>` +
-      EV.days.filter(x => d.days.includes(x.k)).flatMap(x => x.qs || []).map(q => `<div><span>${esc(q.short || q.q)}</span><b>${d.ans[q.k] === "yes" ? "نعم ✓" : "لا"}</b></div>`).join("");
-    $("doneNote").textContent = out.updated ? "كان الاسم مسجلاً مسبقاً، وتم تحديث أيام الحضور." : "شكراً لك، نسعد بحضوركم ✨";
+      EV.days.filter(x => d.days.includes(x.k)).flatMap(x => x.qs || []).map(q => `<div><span>${esc(q.short || q.q)}</span><b>${d.ans[q.k] === "yes" ? "نعم ✓" : "لا"}</b></div>`).join("") +
+      (d.kids.length ? `<div><span>الأبناء (${d.kids.length})</span><b>${esc(d.kids.map(k => `${k.n} ${d.first} (${k.a})`).join("، "))}</b></div>` : "");
+    $("doneNote").textContent = out.updated ? "كان الاسم مسجلاً مسبقاً، وتم تحديث بياناته." : "شكراً لك، نسعد بحضوركم ✨";
     $("regForm").style.display = "none"; $("doneBox").style.display = "";
     window.scrollTo({ top: $("regCard").offsetTop - 10, behavior: "smooth" });
   });
   function again(keepFamily) {
     if (!keepFamily) { ["fFather", "fGrand"].forEach(id => $(id).value = ""); $("fBranch").value = ""; }
     $("fFirst").value = ""; $("dayPick").querySelectorAll(".dopt input").forEach(i => { i.checked = false; dayToggled(i); }); $("dayPick").querySelectorAll(".qs input").forEach(i => { i.checked = false; });
-    $("doneBox").style.display = "none"; $("regForm").style.display = ""; $("err").textContent = ""; $("fFirst").focus();
+    kidsReset(); $("doneBox").style.display = "none"; $("regForm").style.display = ""; $("err").textContent = ""; $("fFirst").focus();
   }
   $("againFamily").addEventListener("click", () => again(true));
   $("againNew").addEventListener("click", () => again(false));
