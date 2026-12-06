@@ -5792,7 +5792,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "6 ديسمبر — 7";
+  const APP_VERSION = "6 ديسمبر — 8";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -8695,9 +8695,26 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
         <td data-label="أيام الحضور">${evrDaysLbl(ev, o).map(l => `<span class="evr-day">${escHtml(l)}</span>`).join("")}<div>${evrAnsHtml(ev, o)}</div></td>
         <td data-label="تاريخ التسجيل" style="font-size:0.8rem;">${escHtml(String(o.at || "").slice(0, 10))}${o.updatedAt ? '<div style="font-size:0.7rem; color:var(--muted);">(حدّث تسجيله)</div>' : ""}</td>
         <td data-label="المساهمات"><div class="evr-marks">${mk("c1447", "1447", st.y1447)}${mk("c1448", "1448", st.y1448)}${mk("ex", "معفي", st.exempt)}</div>${(au.nc || []).length ? `<div class="evr-ncst">في قائمة غير المساهمين: ${escHtml(au.nc.join("، "))}</div>` : ""}${au.unk && typeof o.ex !== "boolean" ? `<div class="evr-ncst">غير موجود في السجل — معفي تلقائياً</div>` : ""}${evrPickHtml(o)}</td>
-        <td data-label="الحالة"><span class="${EVR_ST[evrSt(o)][1]}">${EVR_ST[evrSt(o)][0]}</span></td>
+        <td data-label="الحالة"><span class="${EVR_ST[evrSt(o)][1]}">${EVR_ST[evrSt(o)][0]}</span>${evrStSel(o)}</td>
         <td class="m-actions"><button type="button" class="btn-action btn-outline att-btn" style="color:var(--exp-red);" title="حذف التسجيل" onclick="evrDelete('${o.id}')">🗑️</button></td></tr>`;
     }).join("") : `<tr><td colspan="8" style="text-align:center; color:var(--muted);">${all.length ? "لا توجد نتائج بهذه التصفية" : "لا توجد تسجيلات بعد — انسخ رابط صفحة التسجيل وأرسله لأفراد الأسرة"}</td></tr>`;
+  }
+  // اختيار الحالة يدوياً (مثل: معفي في عام ومساهم في الآخر ← مساهم)
+  function evrStMan(o) {
+    if (o.ex === true) return "exempt";
+    if (o.ex === false && o.c1447 === true && o.c1448 === true) return "contrib";
+    if (o.ex === false && o.c1447 === false && o.c1448 === false) return "non";
+    return "";
+  }
+  function evrStSel(o) {
+    const m = evrStMan(o);
+    return `<div style="margin-top:4px;"><select class="rec-input" title="تحديد الحالة يدوياً" style="font-size:0.74rem; padding:3px 6px; width:auto;" onchange="evrSetSt('${o.id}', this.value)"><option value="" ${m ? "" : "selected"}>الحالة: تلقائي</option><option value="contrib" ${m === "contrib" ? "selected" : ""}>تحديدها: مساهم</option><option value="exempt" ${m === "exempt" ? "selected" : ""}>تحديدها: معفي</option><option value="non" ${m === "non" ? "selected" : ""}>تحديدها: غير مساهم</option></select></div>`;
+  }
+  async function evrSetSt(id, v) {
+    const ev = EVC();
+    const patch = v === "contrib" ? { c1447: true, c1448: true, ex: false } : v === "exempt" ? { ex: true } : v === "non" ? { c1447: false, c1448: false, ex: false } : { c1447: null, c1448: null, ex: null, pick: null };
+    try { const out = await bkCall({ action: "evRegSet", eventId: ev.id, id, patch }); evrData[ev.id] = out.list || evrData[ev.id]; renderEvReg(); }
+    catch (e) { alert("تعذر الحفظ: " + e.message); evrLoad(); }
   }
   function evrPickHtml(o) {
     const cs = ((o.st || {}).auto || {}).cands; if (!Array.isArray(cs) || cs.length < 2) return "";
