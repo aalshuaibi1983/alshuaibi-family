@@ -8617,7 +8617,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   }
   function evSwitch(id) { evCurId = id; evResetForm && evResetForm(); renderEvents(); }
   function evRegUrl(ev) {
-    const base = /^https?:/.test(location.protocol) ? location.origin + location.pathname.replace(/[^/]*$/, "") : "https://aalshuaibi1983.github.io/alshuaibi-family/";
+    const base = /^https?:/.test(location.protocol) ? location.origin + location.pathname.replace(/[^/]*$/, "") : "https://portal.alshuaibi.family/";
     if (ev.id === "camp2_1448") return `${base}camp/`;
     return `${base}register.html?e=${encodeURIComponent(ev.id)}`;
   }
