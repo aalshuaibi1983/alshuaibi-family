@@ -5792,7 +5792,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "6 ديسمبر — 9";
+  const APP_VERSION = "6 ديسمبر — 10";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -8657,7 +8657,13 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   const evrQs = ev => ((ev.reg || {}).days || []).flatMap(d => (d.qs || []).map(q => Object.assign({ day: d.k }, q)));
   function evrAnsHtml(ev, o) { return evrQs(ev).filter(q => (o.days || []).includes(q.day) && o.ans && o.ans[q.k]).map(q => `<span class="evr-ans ${o.ans[q.k] === "yes" ? "y" : "n"}">${escHtml(q.short || q.q)}: ${o.ans[q.k] === "yes" ? "نعم" : "لا"}</span>`).join(""); }
   const EVR_ST = { contrib: ["✅ مساهم في العامين", "evr-ok"], exempt: ["🟦 معفي", "evr-ex"], non: ["⛔ غير مساهم", "evr-no"], review: ["⚠️ يحتاج مراجعة", "evr-rv"], unknown: ["❔ غير موجود في السجل", "evr-na"] };
-  const evrSt = o => (o.st && o.st.status) || o.status || "unknown";
+  // من كان معفياً في سنة ومساهماً في الأخرى يُعتبر مساهماً (ما لم تُحدد حالته يدوياً)
+  const evrSt = o => { const s = (o.st && o.st.status) || o.status || "unknown"; return s === "non" && o.st && evrMixC(o) ? "contrib" : s; };
+  function evrMixC(o) {
+    if (["c1447", "c1448", "ex"].some(k => typeof o[k] === "boolean")) return false;
+    const r = typeof evrYearInfo === "function" ? evrYearInfo(o) : null;
+    return !!r && ((r[1447] === "معفي" && r[1448] === "مساهم") || (r[1448] === "معفي" && r[1447] === "مساهم"));
+  }
   const evrElig = o => ({ contrib: "yes", exempt: "exempt", non: "no", review: "review", unknown: "none" })[evrSt(o)];
   function evrDaysLbl(ev, o) { const days = (ev.reg || {}).days || []; return days.filter(x => (o.days || []).includes(x.k)).map(x => x.label); }
   function evrSuggest(o, year) {
@@ -8717,7 +8723,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   function evrYearHtml(o) {
     const r = evrYearInfo(o); if (!r) return "";
     const mixed = (r[1447] === "معفي") !== (r[1448] === "معفي");
-    return `<div class="evr-ncst" style="${mixed ? "color:#B26A00; font-weight:900;" : ""}">${mixed ? "⚠️ " : ""}1447: ${r[1447]} · 1448: ${r[1448]}${mixed ? ` — ${r[1447] === "معفي" ? "معفي في 1447 وغير معفي في 1448" : "معفي في 1448 وغير معفي في 1447"}` : ""}</div>`;
+    return `<div class="evr-ncst" style="${mixed ? "color:#B26A00; font-weight:900;" : ""}">${mixed ? "⚠️ " : ""}1447: ${r[1447]} · 1448: ${r[1448]}${mixed ? ` — ${r[1447] === "معفي" ? "معفي في 1447 وغير معفي في 1448" : "معفي في 1448 وغير معفي في 1447"}${evrMixC(o) ? " ← يُعتبر مساهماً" : ""}` : ""}</div>`;
   }
   function evrStMan(o) {
     if (o.ex === true) return "exempt";
