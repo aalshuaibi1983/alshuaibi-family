@@ -5790,7 +5790,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "6 ديسمبر — 3";
+  const APP_VERSION = "6 ديسمبر — 4";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -5896,7 +5896,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   }
   function renderEvUser() {
     const sel = document.getElementById("euSel"); if (!sel) return;
-    if (sel.options.length !== evMine.length) sel.innerHTML = evMine.map(e => `<option value="${escHtml(e.id)}">${escHtml(e.title)} ${escHtml(e.year)}هـ</option>`).join("");
+    if (sel.options.length !== evMine.length) sel.innerHTML = evMine.map(e => `<option value="${escHtml(e.id)}">${escHtml(evTY(e))}</option>`).join("");
     const ev = EU(); const body = document.getElementById("euBody");
     if (!ev) { body.innerHTML = '<tr><td>لا توجد فعاليات.</td></tr>'; return; }
     const daySel = document.getElementById("euDay"); if (daySel) daySel.style.display = ev.kind === "reg" ? "" : "none";
@@ -5941,10 +5941,10 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${hEsc(ev.title)}</title><style>${OFFICIAL_CSS} body{margin:18px;background:#fff}.fr .fr-cover{padding:14px;min-height:0;margin-bottom:12px}.fr .fr-cover img{width:64px}.fr .fr-cover h1{font-size:1.1rem}.fr .fr-cover h2{font-size:1.05rem}
       .ev-grp{break-inside:avoid;page-break-inside:avoid;margin:0 0 12px}.ev-grp-h{display:flex;justify-content:space-between;background:#2F5233;color:#fff;padding:5px 12px;border-radius:8px 8px 0 0;font-size:.92rem;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       table.ev-fix{table-layout:fixed;width:100%}table.ev-fix td{height:24px}@page{size:A4 portrait;margin:10mm}</style></head><body><div class="fr">
-      <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>${hEsc(ev.title)} ${hEsc(ev.year)}هـ — ${full ? "كشف المشاركات" : "قائمة الأسماء"}</h2>
+      <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>${hEsc(evTY(ev))} — ${full ? "كشف المشاركات" : "قائمة الأسماء"}</h2>
       <div class="fr-meta"><div><strong>اللجنة المسؤولة:</strong> ${hEsc(ev.committeeName)} — <strong>العدد:</strong> ${all.length}</div><div><strong>تاريخ الطباعة:</strong> ${formatGregorianToday()}</div></div></div>
       ${Object.keys(g).map(k => `<div class="ev-grp"><div class="ev-grp-h"><b>${hEsc(k)}</b><span>${g[k].length}</span></div>${tbl(g[k])}</div>`).join("")}
-      <div class="fr-foot">${hEsc(entity)} — ${hEsc(ev.title)} ${hEsc(ev.year)}هـ — ${hEsc(ev.committeeName)}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
+      <div class="fr-foot">${hEsc(entity)} — ${hEsc(evTY(ev))} — ${hEsc(ev.committeeName)}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
     const w = window.open("", "_blank"); if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة."); return; }
     w.document.write(html); w.document.close();
   }
@@ -8309,7 +8309,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const isReg = ev.kind === "reg";
     ["evFormCard", "evEntriesCard", "evFeesBox", "evPaidNote"].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = isReg ? "none" : ""; });
     document.getElementById("evRegCard").style.display = isReg ? "" : "none";
-    document.getElementById("evTitle").textContent = `${ev.title} ${ev.year}هـ`;
+    document.getElementById("evTitle").textContent = evTY(ev);
     const fees = ev.fees || { contrib: 0, non: 0, maid: 0 };
     document.getElementById("evFeeContrib").value = fees.contrib;
     document.getElementById("evFeeNon").value = fees.non;
@@ -8564,7 +8564,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
         : `<div class="fr-section">${finTable([])}</div>`;
     } else if (kind === "summary") body = `<div class="fr-section"><div class="fr-head"><h3>الملخص المالي حسب الفروع</h3></div>${summary(list)}</div>
       <div class="fr-section"><table><tbody><tr><td>رسوم بنت المساهم</td><td class="n">${n(ev.fees.contrib)}</td></tr><tr><td>رسوم بنت غير المساهم</td><td class="n">${n(ev.fees.non)}</td></tr><tr><td>رسوم العاملة</td><td class="n">${n(ev.fees.maid)}</td></tr></tbody></table></div>`;
-    const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${hEsc(ev.title)} ${ev.year}هـ — ${KT[kind]}</title><style>${OFFICIAL_CSS}
+    const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${hEsc(evTY(ev))} — ${KT[kind]}</title><style>${OFFICIAL_CSS}
       body{margin:18px;background:#fff}.fr .fr-cover{padding:16px 18px;min-height:0;margin-bottom:14px}.fr .fr-cover img{width:70px}.fr .fr-cover h1{font-size:1.15rem;margin:6px 0 2px}.fr .fr-cover h2{font-size:1.05rem;margin:2px 0 8px}
       .ev-grp{break-inside:avoid;page-break-inside:avoid;margin:0 0 12px}
       .ev-grp-h{display:flex;justify-content:space-between;align-items:center;background:#2F5233;color:#fff;padding:5px 12px;border-radius:8px 8px 0 0;font-size:.92rem}
@@ -8573,17 +8573,18 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       table.ev-fix{table-layout:fixed;width:100%}table.ev-fix td,table.ev-fix th{overflow-wrap:anywhere}
       table.ev-fix td{height:24px}.ev-grp thead{display:table-header-group}.ev-grp tr{break-inside:avoid}
       @page{size:A4 ${kind === "attend" ? "portrait" : "landscape"};margin:10mm}</style></head><body><div class="fr">
-      <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>${hEsc(ev.title)} ${ev.year}هـ — ${KT[kind]}</h2>
+      <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>${hEsc(evTY(ev))} — ${KT[kind]}</h2>
       <div class="fr-meta"><div><strong>الفرع:</strong> ${br ? hEsc(br) : "جميع الفروع"} — <strong>عدد الأسماء:</strong> ${list.length}</div>
       <div><strong>الرسوم:</strong> بنت المساهم ${n(ev.fees.contrib)} — بنت غير المساهم ${n(ev.fees.non)} — العاملة ${n(ev.fees.maid)} ر.س</div><div><strong>تاريخ الطباعة:</strong> ${formatGregorianToday()}</div>${ev.committeeName ? `<div><strong>اللجنة المسؤولة:</strong> ${hEsc(ev.committeeName)}</div>` : ""}</div></div>
-      ${evCommitteeHtml(ev)}${body}<div class="fr-foot">${hEsc(entity)} — ${hEsc(ev.title)} ${ev.year}هـ${ev.committeeName ? " — " + hEsc(ev.committeeName) : ""}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
+      ${evCommitteeHtml(ev)}${body}<div class="fr-foot">${hEsc(entity)} — ${hEsc(evTY(ev))}${ev.committeeName ? " — " + hEsc(ev.committeeName) : ""}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
     const w = window.open("", "_blank");
     if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة."); return; }
     w.document.write(html); w.document.close();
   }
   // ===================== الفعاليات بالتسجيل المجاني (صفحة تسجيل عامة) =====================
-  const EVR_CAMP = () => ({ title: "فعالية المخيم الشتوي الثاني", com: "لجنة الأنشطة و الفعاليات",
-    intro: "بتوجيه من عميد الأسرة، يسر المجلس الإداري للأسرة دعوتكم للمشاركة في فعالية المخيم الشتوي الثاني",
+  function evTY(e) { const t = String((e && e.title) || ""), y = String((e && e.year) || ""); return !y || t.includes(y) ? t : `${t} ${y}هـ`; }
+  const EVR_CAMP = () => ({ title: "فعالية المخيم الشتوي لعام 1448 هـ", com: "لجنة الأنشطة و الفعاليات",
+    intro: "بتوجيه من عميد الأسرة، يسر المجلس الإداري للأسرة دعوتكم للمشاركة في فعالية المخيم الشتوي لعام 1448 هـ",
     days: [{ k: "d1", label: "اليوم الأول", date: "الخميس 6 شعبان 1448هـ — الموافق 14 يناير 2027م", note: "فعاليات ومسابقات متنوعة لجميع أبناء الأسرة (كافة الأعمار): بطولة البلوت، بطولة أفضل طبق، والعديد من المسابقات", kids: true,
         qs: [{ k: "baloot", q: "هل ستشارك في بطولة البلوت؟", short: "بطولة البلوت" }, { k: "dish", q: "هل ستشارك في بطولة أفضل طبق؟", short: "بطولة أفضل طبق" }] },
       { k: "d2", label: "اليوم الثاني", date: "الجمعة 7 شعبان 1448هـ — الموافق 15 يناير 2027م", note: "فعاليات وأنشطة متنوعة لفئة عمرية محددة: من 15 سنة فما فوق" }],
@@ -8593,7 +8594,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   function evRenderSwitch() {
     const sel = document.getElementById("evSel"); if (!sel) return;
     const d = EVD(), cur = EVC();
-    sel.innerHTML = d.list.map(e => `<option value="${escHtml(e.id)}">${escHtml(e.title)} ${escHtml(e.year || "")}هـ${e.kind === "reg" ? " — تسجيل" : ""}</option>`).join("");
+    sel.innerHTML = d.list.map(e => `<option value="${escHtml(e.id)}">${escHtml(evTY(e))}${e.kind === "reg" ? " — تسجيل" : ""}</option>`).join("");
     sel.value = cur.id;
   }
   function evSwitch(id) { evCurId = id; evResetForm && evResetForm(); renderEvents(); }
@@ -8769,7 +8770,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       if (!eventsData && ledgerHas(t => t.evEvent)) { alert("لم تُحمَّل بيانات الفعاليات من الخادم بعد. حدّث الصفحة ثم أعد المحاولة."); return; }
       const d = portalClone(EVD());
       let id = (kind === "reg" ? "reg_" : "ev_") + year + "_" + Date.now().toString(36);
-      if (evnCampTpl && kind === "reg" && /المخيم الشتوي الثاني/.test(title) && !d.list.some(e => e.id === "camp2_" + year)) id = "camp2_" + year;
+      if (evnCampTpl && kind === "reg" && /المخيم الشتوي/.test(title) && !d.list.some(e => e.id === "camp2_" + year)) id = "camp2_" + year;
       const ev = { id, title, year, date: "", kind, committeeName: com, committee: [], share: document.getElementById("evnShare").value, fees: { contrib: 0, non: 0, maid: 0 }, entries: [] };
       if (reg) ev.reg = Object.assign({ open: true }, reg);
       d.list.push(ev);
@@ -8800,10 +8801,10 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${hEsc(ev.title)}</title><style>${OFFICIAL_CSS} body{margin:18px;background:#fff}.fr .fr-cover{padding:14px;min-height:0;margin-bottom:12px}.fr .fr-cover img{width:64px}.fr .fr-cover h1{font-size:1.1rem}.fr .fr-cover h2{font-size:1.05rem}
       .ev-grp{break-inside:avoid;page-break-inside:avoid;margin:0 0 12px}.ev-grp-h{display:flex;justify-content:space-between;background:#2F5233;color:#fff;padding:5px 12px;border-radius:8px 8px 0 0;font-size:.92rem;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       table.ev-fix{table-layout:fixed;width:100%}table.ev-fix td{height:24px}@page{size:A4 portrait;margin:10mm}</style></head><body><div class="fr">
-      <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>${hEsc(ev.title)} ${hEsc(ev.year)}هـ — ${hEsc(opt.heading)}</h2>
+      <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>${hEsc(evTY(ev))} — ${hEsc(opt.heading)}</h2>
       <div class="fr-meta"><div><strong>اللجنة المسؤولة:</strong> ${hEsc(ev.committeeName || "")} — <strong>الأيام:</strong> ${hEsc(dayTxt)} — <strong>العدد:</strong> ${rows.length}${evrKidsN(ev, rows, opt.day) ? ` + الأبناء ${evrKidsN(ev, rows, opt.day)} = ${rows.length + evrKidsN(ev, rows, opt.day)}` : ""}</div><div><strong>تاريخ الطباعة:</strong> ${formatGregorianToday()}</div></div></div>
       ${rows.length ? Object.keys(g).map(k => `<div class="ev-grp"><div class="ev-grp-h"><b>فرع ${hEsc(k)}</b><span>${g[k].length}</span></div>${tbl(g[k])}</div>`).join("") : "<p>لا توجد أسماء.</p>"}
-      <div class="fr-foot">${hEsc(entity)} — ${hEsc(ev.title)} ${hEsc(ev.year)}هـ — ${hEsc(ev.committeeName || "")}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
+      <div class="fr-foot">${hEsc(entity)} — ${hEsc(evTY(ev))} — ${hEsc(ev.committeeName || "")}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
   }
   function evrOpenPrint(html) { const w = window.open("", "_blank"); if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة."); return; } w.document.write(html); w.document.close(); }
   function evrPrint() {
@@ -8820,7 +8821,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       list.forEach((o, i) => rows.push([i + 1, o.first, o.father, o.grand, o.branch].concat(days.map(d => (o.days || []).includes(d.k) ? "✓" : ""), qs.map(q => (o.days || []).includes(q.day) ? ((o.ans || {})[q.k] === "yes" ? "نعم" : (o.ans || {})[q.k] === "no" ? "لا" : "") : ""), [evrKids(o).length || "", evrKidsTxt(o), (o.st || {}).y1447 ? "نعم" : "لا", (o.st || {}).y1448 ? "نعم" : "لا", (o.st || {}).exempt ? "نعم" : "", EVR_ST[evrSt(o)][0].replace(/^\S+\s/, ""), String(o.at || "").slice(0, 10)])));
       const ws = XLSX.utils.aoa_to_sheet(rows); ws["!views"] = [{ RTL: true }]; ws["!cols"] = rows[0].map((h, i) => ({ wch: i === 0 ? 5 : i < 5 ? 16 : 12 }));
       const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; XLSX.utils.book_append_sheet(wb, ws, "المسجلون");
-      XLSX.writeFile(wb, `${ev.title}_${ev.year}.xlsx`);
+      XLSX.writeFile(wb, `${evTY(ev).replace(/\s+/g, "_")}.xlsx`);
     });
   }
   function evExcel() {
@@ -8832,7 +8833,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       ws["!views"] = [{ RTL: true }];
       const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; XLSX.utils.book_append_sheet(wb, ws, "المشاركات");
       if (ev.committeeName || (ev.committee || []).length) { const wc = XLSX.utils.aoa_to_sheet([["اللجنة المسؤولة", ev.committeeName || ""], [], ["م", "الاسم", "المهمة"]].concat(ev.committee.map((m, i) => [i + 1, m.name, m.role || ""]))); wc["!cols"] = [{ wch: 5 }, { wch: 34 }, { wch: 26 }]; wc["!views"] = [{ RTL: true }]; XLSX.utils.book_append_sheet(wb, wc, "اللجنة المسؤولة"); }
-      XLSX.writeFile(wb, `${ev.title}_${ev.year}.xlsx`);
+      XLSX.writeFile(wb, `${evTY(ev).replace(/\s+/g, "_")}.xlsx`);
     });
   }
 
