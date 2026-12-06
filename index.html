@@ -1937,8 +1937,8 @@
 <div class="kpi-value rev-val" id="cMenContrib"></div>
 <div class="kpi-foot" id="cMenContribPct"></div>
 </div>
-<div class="kpi-card exp">
-<div class="kpi-label">غير المساهمين (الرجال)</div>
+<div class="kpi-card exp" id="cMenNonCard" onclick="if (isAdmin) ncOpenList()" title="">
+<div class="kpi-label">غير المساهمين (الرجال)<span class="nc-open-hint" id="cMenNonHint" style="display:none;"> — اضغط لعرض القائمة</span></div>
 <div class="kpi-value exp-val" id="cMenNonContrib"></div>
 <div class="kpi-foot" id="cMenNonContribPct"></div>
 </div>
@@ -3162,6 +3162,7 @@
     document.getElementById("cMenContribPct").textContent = `نسبة الالتزام: ${mPct}%`;
     document.getElementById("cMenNonContrib").textContent = fmtInt(mNon);
     document.getElementById("cMenNonContribPct").textContent = `نسبة المتبقين: ${(100 - Number(mPct)).toFixed(1)}%`;
+    { const c = document.getElementById("cMenNonCard"), h = document.getElementById("cMenNonHint"); if (c) c.style.cursor = isAdmin ? "pointer" : ""; if (h) h.style.display = isAdmin ? "" : "none"; }
     document.getElementById("cWomenTotal").textContent = fmtInt(wCnt);
 
     document.getElementById("cWomenAmount").textContent = "مساهمات وداعمات من نساء الأسرة";
@@ -5790,7 +5791,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "6 ديسمبر — 4";
+  const APP_VERSION = "6 ديسمبر — 5";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -6762,12 +6763,28 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       .filter(r => show === "all" || (show === "unpaid" ? r.st === true : r.st === false))
       .filter(r => !q.length || q.every(w => nameTokens(r.p.name).includes(w)));
   }
+  // فتح قائمة غير المساهمين للسنة المختارة مباشرة (بدون اختيار من القوائم)
+  function ncResetFilters() {
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    set("ncBranch", ""); set("ncShow", "unpaid"); set("ncStatus", ""); set("ncSearch", "");
+    const ys = document.getElementById("ncYear"); if (ys) { if (![...ys.options].some(o => o.value === activeYear)) ys.innerHTML += `<option value="${activeYear}">${activeYear}هـ</option>`; ys.value = activeYear; }
+  }
+  function ncOpenList() {
+    if (!isAdmin) return;
+    const panel = document.getElementById("adminPanel"); if (!panel) return;
+    panel.style.display = "block";
+    if (panel.dataset.tab !== "contrib") adminTab("contrib");
+    ncResetFilters(); renderNonContrib();
+    const box = document.getElementById("ncBody"); if (box) setTimeout(() => box.closest(".admin-box").scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  }
+  let ncYearSeen = null;
   function renderNonContrib() {
     const body = document.getElementById("ncBody");
     if (!body || !isAdmin) return;
     const people = (nonContrib && nonContrib.people) || [];
     const bSel = document.getElementById("ncBranch"), ySel = document.getElementById("ncYear");
     const branches = [...new Set(people.map(p => p.branch))].sort();
+    if (ncYearSeen !== activeYear) { ncYearSeen = activeYear; ncResetFilters(); }
     const curB = bSel.value, curY = ySel.value;
     bSel.innerHTML = '<option value="">كل الفروع</option>' + branches.map(b => `<option value="${escHtml(b)}">${escHtml(b)}</option>`).join("");
     if (branches.includes(curB)) bSel.value = curB;
@@ -8192,6 +8209,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const hint = document.getElementById("adminHint"); if (hint) hint.style.display = tab ? "none" : "";
     try { localStorage.setItem("shuaibi_admin_tab", tab || "none"); } catch (e) {}
     if (tab === "log" && typeof loadBackupList === "function" && !init) { try { renderChangeLog(); } catch (e) {} }
+    if (tab === "contrib" && !init) { try { ncResetFilters(); renderNonContrib(); } catch (e) {} }
     updateAdminBadges();
   }
   function updateAdminBadges() {
