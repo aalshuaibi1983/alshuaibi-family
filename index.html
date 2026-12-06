@@ -2059,7 +2059,9 @@
 <div class="evn-grid">
 <label>عبارة الدعوة<input class="rec-input" id="evnIntro" type="text"/></label>
 <label>وقت المخيم / الفعالية<input class="rec-input" id="evnTime" type="text"/></label>
-<label>وقت الاجتماع الرسمي<input class="rec-input" id="evnMeet" type="text"/></label>
+<label>وقت الاجتماع الرسمي (اختياري)<input class="rec-input" id="evnMeet" type="text"/></label>
+<label>ملاحظة (مثل وقت بدء الفعاليات)<input class="rec-input" id="evnStart" type="text"/></label>
+<label>رقم واتساب للاستفسار عن المساهمات (اختياري)<input class="rec-input" dir="ltr" id="evnWa" type="text" placeholder="05xxxxxxxx"/></label>
 <label>الموقع<input class="rec-input" id="evnLoc" type="text"/></label>
 <label>آخر يوم للتسجيل (اختياري)<input class="rec-input" id="evnDeadline" type="date"/><small style="color:var(--muted); font-weight:700;">بعد هذا اليوم يُغلق التسجيل تلقائياً</small></label>
 <label style="grid-column:1/-1;">ملاحظة هامة<input class="rec-input" id="evnNote" type="text"/></label>
@@ -5788,7 +5790,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "6 ديسمبر — 2";
+  const APP_VERSION = "6 ديسمبر — 3";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -8582,11 +8584,11 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   // ===================== الفعاليات بالتسجيل المجاني (صفحة تسجيل عامة) =====================
   const EVR_CAMP = () => ({ title: "فعالية المخيم الشتوي الثاني", com: "لجنة الأنشطة و الفعاليات",
     intro: "بتوجيه من عميد الأسرة، يسر المجلس الإداري للأسرة دعوتكم للمشاركة في فعالية المخيم الشتوي الثاني",
-    days: [{ k: "d1", label: "اليوم الأول", date: "الخميس 6 شعبان 1448هـ — الموافق 14 يناير 2027م", note: "فعاليات ومسابقات متنوعة لجميع أبناء الأسرة (كافة الأعمار): بطولة البلوت، مسابقة أفضل طبق، والعديد من المسابقات", kids: true,
-        qs: [{ k: "baloot", q: "هل ستشارك في بطولة البلوت؟", short: "بطولة البلوت" }, { k: "dish", q: "هل ستشارك في مسابقة أفضل طبق؟", short: "مسابقة أفضل طبق" }] },
+    days: [{ k: "d1", label: "اليوم الأول", date: "الخميس 6 شعبان 1448هـ — الموافق 14 يناير 2027م", note: "فعاليات ومسابقات متنوعة لجميع أبناء الأسرة (كافة الأعمار): بطولة البلوت، بطولة أفضل طبق، والعديد من المسابقات", kids: true,
+        qs: [{ k: "baloot", q: "هل ستشارك في بطولة البلوت؟", short: "بطولة البلوت" }, { k: "dish", q: "هل ستشارك في بطولة أفضل طبق؟", short: "بطولة أفضل طبق" }] },
       { k: "d2", label: "اليوم الثاني", date: "الجمعة 7 شعبان 1448هـ — الموافق 15 يناير 2027م", note: "فعاليات وأنشطة متنوعة لفئة عمرية محددة: من 15 سنة فما فوق" }],
-    time: "من الساعة الثانية مساءً حتى منتصف الليل", meet: "من بعد صلاة المغرب إلى صلاة العشاء", loc: "يُعلن لاحقاً",
-    note: "يقتصر الحضور على الملتزمين بالمساهمة للعامين 1447هـ و 1448هـ", poster: "events/camp2_1448.jpg" });
+    time: "من الساعة الثانية مساءً حتى منتصف الليل", meet: "", loc: "يُعلن لاحقاً", start: "تبدأ الفعاليات الساعة 3:30 عصراً", wa: "0555966687",
+    note: "يقتصر الحضور على أبناء الأسرة الملتزمين بالمساهمة لعامي 1447 و 1448هـ", poster: "events/camp2_1448.jpg" });
   let evrData = {}, evnEditing = false, evnCampTpl = false;
   function evRenderSwitch() {
     const sel = document.getElementById("evSel"); if (!sel) return;
@@ -8731,6 +8733,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     document.getElementById("evnMeet").value = reg ? (inf.meet || "") : T ? T.meet : "";
     document.getElementById("evnLoc").value = reg ? (inf.loc || "") : T ? T.loc : "";
     document.getElementById("evnNote").value = reg ? (inf.note || "") : T ? T.note : "";
+    document.getElementById("evnStart").value = reg ? (inf.start || "") : T ? T.start : "";
+    document.getElementById("evnWa").value = reg ? (inf.wa || "") : T ? T.wa : "";
     document.getElementById("evnPoster").value = reg ? (reg.poster || "") : T ? T.poster : "";
     document.getElementById("evnDeadline").value = reg ? (reg.deadline || "") : "";
     const days = reg ? (reg.days || []) : T ? T.days : [{ k: "d1", label: "اليوم الأول" }];
@@ -8757,7 +8761,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
         const qs = g("qs").split(/[؛;]/).map(x => x.trim()).filter(Boolean).map((q, j) => { const prev = old.find(o => o.q === q) || old[j] || {}; let qk = prev.k || ("q" + (i + 1) + "_" + (j + 1)); while (usedQ.has(qk)) qk += "x"; usedQ.add(qk); return { k: qk, q, short: (prev.q === q && prev.short) || q.replace(/^هل\s+(ستشارك|ستشاركين|تشارك)\s+في\s+/, "").replace(/[؟?]\s*$/, "") }; });
         const d = { k, label: g("label").trim(), date: g("date").trim(), note: g("note").trim() }; if (qs.length) d.qs = qs; if ((row.querySelector('[data-dk="kids"]') || {}).checked) d.kids = true; return d; }).filter(d => d.label);
       if (!days.length) { msg.textContent = "أضف يوماً واحداً على الأقل"; return; }
-      reg = { days, intro: v("evnIntro"), poster: v("evnPoster"), deadline: v("evnDeadline"), info: { time: v("evnTime"), meet: v("evnMeet"), loc: v("evnLoc"), note: v("evnNote") } };
+      reg = { days, intro: v("evnIntro"), poster: v("evnPoster"), deadline: v("evnDeadline"), info: { time: v("evnTime"), meet: v("evnMeet"), loc: v("evnLoc"), note: v("evnNote"), start: v("evnStart"), wa: v("evnWa").replace(/[^\d+]/g, "") } };
     }
     if (evnEditing) {
       evSave(e => { e.title = title; e.year = year; e.committeeName = com; e.share = document.getElementById("evnShare").value; e.reg = Object.assign({}, e.reg || {}, reg); });

@@ -85,6 +85,9 @@
   .krow { display:grid; grid-template-columns:1fr 110px 44px; gap:8px; align-items:center; }
   .krow .kdel { height:46px; border:1.5px solid #F2C2BC; background:#FFF4F2; color:var(--red); border-radius:12px; font-weight:900; cursor:pointer; font-family:inherit; }
   .kadd { margin-top:8px; font-size:.9rem; font-weight:900; color:var(--g1); background:#FFF; border:1.5px solid var(--g1); border-radius:12px; padding:7px 14px; cursor:pointer; font-family:inherit; }
+  .wa { display:flex; gap:12px; align-items:center; margin-top:12px; background:linear-gradient(160deg,var(--g1),var(--g2)); color:#FFF7DC; border:2px solid var(--gold); border-radius:16px; padding:12px 14px; text-decoration:none; font-weight:800; font-size:.92rem; }
+  .wa .ic { flex:none; width:44px; height:44px; border-radius:50%; background:#25D366; color:#FFF; display:flex; align-items:center; justify-content:center; font-size:1.4rem; }
+  .wa b { display:block; color:var(--gold2); font-size:1.15rem; direction:ltr; text-align:right; }
   .hp { display:none !important; }
   html, body { overflow-x:hidden; }
   footer { text-align:center; color:var(--muted); font-size:.82rem; margin-top:22px; }
@@ -145,7 +148,9 @@
       <h2>📅 أيام الفعالية</h2>
       <div class="days" id="daysList"></div>
       <div class="info" id="infoList"></div>
+      <div class="deadline" id="startBox" style="display:none; margin:12px 0 0;"></div>
       <div class="alert" id="noteBox" style="display:none;"></div>
+      <a class="wa" id="waBox" style="display:none;" target="_blank" rel="noopener"><span class="ic">✆</span><span>للتأكد من حالة سداد المساهمات السنوية، تواصل مع اللجنة المالية عبر الواتساب<b id="waNum"></b></span></a>
     </div>
     <div class="card" id="posterCard" style="display:none;">
       <h2>📣 الإعلان</h2>
@@ -190,6 +195,9 @@
     $("daysList").innerHTML = EV.days.map(d => `<div class="day"><b>🗓️ ${esc(d.label)}</b>${d.date ? `<span class="dt">${esc(d.date)}</span>` : ""}${d.note ? `<span class="nt">${esc(d.note)}</span>` : ""}</div>`).join("");
     const inf = EV.info || {}, chips = [["⏰ وقت الفعالية", inf.time], ["👥 وقت الاجتماع الرسمي", inf.meet], ["📍 الموقع", inf.loc]].filter(x => x[1]);
     $("infoList").innerHTML = chips.map(([l, v]) => `<div class="chip"><span>${l}</span><b>${esc(v)}</b></div>`).join("");
+    if (inf.start) { $("startBox").style.display = ""; $("startBox").textContent = "📢 ملاحظة: " + inf.start; }
+    const wa = String(inf.wa || "").replace(/[^\d]/g, "");
+    if (wa.length >= 9) { $("waBox").style.display = ""; $("waNum").textContent = inf.wa; $("waBox").href = "https://wa.me/" + (wa.startsWith("0") ? "966" + wa.slice(1) : wa); }
     if (inf.note) { $("noteBox").style.display = ""; $("noteBox").textContent = "📢 ملاحظة هامة: " + inf.note; }
     if (EV.poster) { $("posterCard").style.display = ""; $("poster").src = /^https?:/.test(EV.poster) ? EV.poster : BASE + EV.poster; }
     if (EV.deadline) {
