@@ -5792,7 +5792,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "6 ديسمبر — 10";
+  const APP_VERSION = "6 ديسمبر — 11";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -8660,7 +8660,9 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   // من كان معفياً في سنة ومساهماً في الأخرى يُعتبر مساهماً (ما لم تُحدد حالته يدوياً)
   const evrSt = o => { const s = (o.st && o.st.status) || o.status || "unknown"; return s === "non" && o.st && evrMixC(o) ? "contrib" : s; };
   function evrMixC(o) {
-    if (["c1447", "c1448", "ex"].some(k => typeof o[k] === "boolean")) return false;
+    const au = (o.st || {}).auto || {};
+    if (typeof au.mixC === "boolean" && !au.mixC) return false;
+    if ((typeof o.c1447 === "boolean" && o.c1447 !== !!au.a1447) || (typeof o.c1448 === "boolean" && o.c1448 !== !!au.a1448) || (typeof o.ex === "boolean" && o.ex !== !!au.ex)) return false;
     const r = typeof evrYearInfo === "function" ? evrYearInfo(o) : null;
     return !!r && ((r[1447] === "معفي" && r[1448] === "مساهم") || (r[1448] === "معفي" && r[1447] === "مساهم"));
   }
