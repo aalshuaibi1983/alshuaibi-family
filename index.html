@@ -1385,7 +1385,7 @@
 </div>
 <div id="auditView" style="display: none;">
 <div class="section-card">
-<div class="section-title au-title"><span>📊 لجنة المتابعة و التدقيق<small class="au-sub">برئاسة عبدالله محمد عبدالله إبراهيم</small></span><span class="req-who" id="auWho"></span></div>
+<div class="section-title au-title"><span>📊 لجنة المتابعة و التدقيق</span><span class="req-who" id="auWho"></span></div>
 <div class="au-tabs" id="auTabs"><button type="button" data-t="dash" onclick="auTab('dash')">📈 لوحة اللجان</button><button type="button" data-t="eval" onclick="auTab('eval')">⭐ التقييم الدوري</button><button type="button" data-t="sv" onclick="auTab('sv')">📋 الاستبيانات</button><button type="button" data-t="rep" onclick="auTab('rep')">📄 التقرير الدوري</button></div>
 <div id="au_dash"></div><div id="au_eval" style="display:none"></div><div id="au_sv" style="display:none"></div><div id="au_rep" style="display:none"></div>
 </div>
@@ -5859,7 +5859,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "7 ديسمبر — 4";
+  const APP_VERSION = "7 ديسمبر — 5";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
