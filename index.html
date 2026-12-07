@@ -450,6 +450,26 @@
   @media (max-width:700px) { .eu-stats { grid-template-columns:repeat(2, minmax(0,1fr)) !important; } .eu-n { display:inline-flex; } }
   .evn-sub { font-weight:900; color:var(--primary-dark); margin:14px 0 8px; }
   .evn-day { display:grid; grid-template-columns: 1fr 1.4fr 1.4fr auto; gap:6px; margin-bottom:10px; } .evn-day .evn-qs { grid-column:1/-1; } @media (max-width:640px){ .evn-day { grid-template-columns:1fr; } }
+  .au-tabs { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 14px; } .au-tabs button { border:1px solid var(--border); background:#FFF; border-radius:20px; padding:7px 14px; font-family:inherit; font-weight:800; font-size:0.86rem; cursor:pointer; color:var(--primary-dark); } .au-tabs button.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+  .au-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:12px; margin-top:14px; }
+  .au-card { background:#FFF; border:1px solid var(--border); border-radius:14px; padding:12px 14px; font-size:0.86rem; }
+  .au-card-h { display:flex; justify-content:space-between; gap:8px; align-items:center; border-bottom:1px solid var(--border); padding-bottom:6px; margin-bottom:6px; font-size:0.95rem; color:var(--primary-dark); }
+  .au-row { display:flex; justify-content:space-between; gap:10px; padding:3px 0; } .au-row span { color:var(--muted); font-weight:700; } .au-row b { text-align:left; }
+  .au-bar { height:8px; background:#EEE; border-radius:6px; overflow:hidden; margin:2px 0 6px; } .au-bar i { display:block; height:100%; }
+  .au-flags { display:flex; gap:5px; flex-wrap:wrap; margin-top:6px; } .au-flag { background:#FFF4E0; color:#8A5300; border-radius:10px; padding:2px 8px; font-size:0.74rem; font-weight:800; } .au-flag.red { background:#FDECEA; color:#B42318; } .au-flag.green { background:#E6F4EA; color:#1E6B3A; }
+  .au-muted { color:var(--muted); font-size:0.8rem; } .au-err { color:#B42318; font-weight:800; font-size:0.85rem; min-height:1em; } .au-ok { color:#166534; font-weight:800; font-size:0.85rem; min-height:1em; }
+  .au-stars { color:#C9A646; letter-spacing:1px; } .au-det { margin-top:6px; } .au-det summary { cursor:pointer; font-weight:700; }
+  .au-sv { display:grid; grid-template-columns:1fr auto; gap:6px 12px; background:#FFF; border:1px solid var(--border); border-radius:14px; padding:10px 14px; margin-bottom:10px; align-items:center; }
+  .au-sv-n { text-align:center; } .au-sv-n b { display:block; font-size:1.3rem; color:var(--primary-dark); } .au-sv-n span { font-size:0.72rem; color:var(--muted); } .au-sv-b { grid-column:1/-1; display:flex; gap:6px; flex-wrap:wrap; }
+  .au-f { display:flex; flex-direction:column; gap:4px; font-size:0.82rem; font-weight:800; margin:8px 0; } .au-chk { display:flex; gap:8px; align-items:center; font-size:0.84rem; font-weight:700; margin:6px 0; } .au-lbl { font-size:0.82rem; font-weight:800; }
+  .au-actions { display:flex; gap:8px; margin-top:12px; } .au-modal { max-height:88vh; overflow:auto; } .au-modal h3 { color:var(--primary-dark); margin:0 0 8px; }
+  .au-rate button { border:none; background:none; font-size:1.5rem; color:#D9D2B6; cursor:pointer; padding:0 1px; } .au-rate button.on { color:#C9A646; }
+  .au-q { border:1px dashed #D9C892; border-radius:12px; padding:8px 10px; margin:8px 0; background:#FFFCF2; display:flex; flex-direction:column; gap:6px; } .au-q-h { display:flex; gap:6px; align-items:center; } .au-q-h b { flex:none; width:26px; height:26px; border-radius:50%; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; font-size:0.8rem; }
+  .au-qr { width:220px; margin:8px auto; border:3px solid #C9A646; border-radius:14px; padding:6px; background:#fff; } .au-qr svg { display:block; width:100%; height:auto; }
+  .au-url { text-align:center; font-weight:800; background:#F4F1E4; border-radius:10px; padding:6px; font-size:0.85rem; word-break:break-all; }
+  .au-res { border:1px solid var(--border); border-radius:12px; padding:8px 12px; margin:8px 0; background:#FFF; } .au-res-q { font-weight:800; margin-bottom:6px; color:var(--primary-dark); }
+  .au-rbar { display:grid; grid-template-columns:110px 1fr 78px; gap:8px; align-items:center; font-size:0.82rem; margin:3px 0; } .au-rbar div { background:#EEE; height:10px; border-radius:6px; overflow:hidden; } .au-rbar i { display:block; height:100%; background:var(--primary); }
+  .au-big { font-size:1.05rem; margin-bottom:4px; } .au-texts { margin:0; padding-right:18px; font-size:0.84rem; line-height:1.7; }
   .ev-stat { background:#FFF; border:1px solid var(--border); border-radius:12px; padding:10px; text-align:center; }
   .ev-stat span { display:block; font-size:0.76rem; color:var(--muted); font-weight:800; }
   .ev-stat b { font-size:1.15rem; color:var(--primary-dark); }
@@ -1031,6 +1051,7 @@
 <button class="nav-tab" id="tabReqBtn" onclick="switchView('requests')" style="display:none;">📝 طلبات الصرف <b class="adm-badge" id="reqBadge"></b></button>
 <button class="nav-tab" id="tabEventsBtn" onclick="switchView('events')" style="display:none;">🎉 الفعاليات</button>
 <button class="nav-tab" id="tabEvUserBtn" onclick="switchView('evuser')" style="display:none;">🎉 فعاليات لجنتي</button>
+<button class="nav-tab" id="tabAuditBtn" onclick="switchView('audit')" style="display:none;">📊 المتابعة والتقييم</button>
 </div>
 <button class="btn-pill btn-admin" id="adminToggleBtn" onclick="openAdminGate()"></button>
 <button class="btn-pill" id="lockBtn" onclick="lockApp(true)">🔒 قفل</button>
@@ -1339,6 +1360,14 @@
 <em class="wb-tag" style="font-style:normal;">إعداد وتطوير اللجنة المالية</em></div>
 <button aria-label="إغلاق" class="wb-x" onclick="hideWelcome()" type="button">✕</button>
 </div>
+<div id="auditView" style="display: none;">
+<div class="section-card">
+<div class="section-title"><span>📊 المتابعة والتقييم</span><span class="req-who" id="auWho"></span></div>
+<div class="au-tabs" id="auTabs"><button type="button" data-t="dash" onclick="auTab('dash')">📈 لوحة اللجان</button><button type="button" data-t="eval" onclick="auTab('eval')">⭐ التقييم الدوري</button><button type="button" data-t="sv" onclick="auTab('sv')">📋 الاستبيانات</button><button type="button" data-t="rep" onclick="auTab('rep')">📄 التقرير الدوري</button></div>
+<div id="au_dash"></div><div id="au_eval" style="display:none"></div><div id="au_sv" style="display:none"></div><div id="au_rep" style="display:none"></div>
+</div>
+</div>
+<div class="modal-bg" id="auModal" onclick="if(event.target===this) auModalClose()"><div class="modal-box au-modal" style="max-width:640px;"><div style="display:flex; justify-content:flex-end;"><button class="btn-action btn-outline" onclick="auModalClose()" type="button">✕</button></div><div id="auModalBody"></div></div></div>
 <div id="evUserView" style="display: none;">
 <div class="section-card">
 <div class="section-title"><span>🎉 فعاليات لجنتي</span><span class="req-who" id="euWho"></span></div>
@@ -3090,6 +3119,7 @@
     document.getElementById("aboutView").style.display = view === "about" ? "block" : "none";
     document.getElementById("reqView").style.display = view === "requests" && reqMe ? "block" : "none";
     document.getElementById("evUserView").style.display = view === "evuser" ? "block" : "none";
+    { const av = document.getElementById("auditView"); if (av) av.style.display = view === "audit" ? "block" : "none"; const ab = document.getElementById("tabAuditBtn"); if (ab) ab.classList.toggle("active", view === "audit"); if (view === "audit" && window.auShow) auShow(); }
     document.getElementById("tabEvUserBtn").classList.toggle("active", view === "evuser");
     if (view === "evuser") renderEvUser();
     document.getElementById("tabReqBtn").classList.toggle("active", view === "requests");
@@ -5806,7 +5836,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "7 ديسمبر — 2";
+  const APP_VERSION = "7 ديسمبر — 3";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -5862,6 +5892,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       const pages = Array.isArray(reqMe.pages) ? reqMe.pages : ["requests"];
       if (reqMe.id && pages.includes("requests")) { switchView("requests"); window.scrollTo(0, 0); }
     }
+    if (reqMe && window.auInit) auInit();
     if (reqMe) { setTimeout(pushNudgeCheck, 2500); reqLoad(true); clearInterval(reqPollTimer); reqPollTimer = setInterval(() => { if (!document.hidden) reqLoad(true); }, 180000); }
   }
   const USER_PAGES = [["finance", "📊 المؤشرات المالية", "tabFinanceBtn"], ["ledger", "📝 كشف الإيرادات والمصروفات", "tabLedgerBtn"], ["contributors", "👥 المساهمون", "tabContribBtn"],
@@ -9497,4 +9528,6 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 </div>
 </div>
 </div>
+<script src="qr.js"></script>
+<script src="audit.js"></script>
 </body></html>

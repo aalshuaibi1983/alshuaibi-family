@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E3821">
+<title>استبيان — أسرة الشعيبي بالأحساء</title>
+<meta property="og:title" content="استبيان — أسرة الشعيبي بالأحساء">
+<meta property="og:description" content="نسعد بمشاركتكم برأيكم">
+<meta property="og:image" content="https://portal.alshuaibi.family/logo.jpg">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<style>
+  :root { --g1:#2C4B2E; --g2:#1E3821; --g3:#173019; --gold:#C9A646; --gold2:#E8D38A; --cream:#FBF7EC; --ink:#1F3A21; --muted:#6B776C; --red:#B42318; --ok:#1E6B3A; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; padding:0; }
+  body { font-family:'Segoe UI', Tahoma, Arial, sans-serif; background:var(--cream); color:var(--ink); line-height:1.7;
+    background-image: radial-gradient(900px 500px at 100% -10%, rgba(201,166,70,.18), transparent 60%), radial-gradient(700px 500px at -10% 110%, rgba(44,75,46,.10), transparent 60%); min-height:100vh; }
+  .wrap { max-width:760px; margin:0 auto; padding:0 14px 40px; }
+  header.top { background:linear-gradient(160deg, var(--g1), var(--g2) 60%, var(--g3)); color:#FFF7DC; border-bottom:4px solid var(--gold); text-align:center; padding:22px 16px 26px; position:relative; overflow:hidden; }
+  header.top::before { content:""; position:absolute; inset:-60px; opacity:.07; background-image:repeating-linear-gradient(45deg,#E8D38A 0 2px,transparent 2px 46px),repeating-linear-gradient(-45deg,#E8D38A 0 2px,transparent 2px 46px); }
+  header.top > * { position:relative; }
+  .logo { width:118px; height:auto; border-radius:14px; background:#F7F7F7; padding:10px 12px 10px; box-shadow:0 0 0 3px var(--gold), 0 10px 26px rgba(0,0,0,.3); }
+  .fam { margin:10px 0 0; font-weight:800; color:var(--gold2); font-size:.95rem; }
+  h1 { margin:6px 0 4px; font-size:1.65rem; line-height:1.4; color:#FFF; }
+  .by { display:inline-block; margin-top:6px; background:rgba(201,166,70,.18); border:1px solid rgba(232,211,138,.6); color:var(--gold2); border-radius:999px; padding:3px 16px; font-weight:800; font-size:.9rem; }
+  .intro { margin:12px auto 0; max-width:560px; font-size:.95rem; color:#F4E7B8; }
+  .card { background:#FFF; border:1px solid #E7E0C9; border-radius:20px; box-shadow:0 10px 30px rgba(30,56,33,.08); padding:18px; margin-top:16px; }
+  .card h2 { margin:0 0 12px; font-size:1.15rem; color:var(--g1); display:flex; align-items:center; gap:8px; }
+  .card h2::before { content:""; width:6px; height:22px; border-radius:4px; background:var(--gold); display:inline-block; }
+  .poster { display:block; width:100%; border-radius:14px; border:1px solid #EFE6CC; cursor:zoom-in; }
+  .poster-tip { text-align:center; font-size:.8rem; color:var(--muted); margin-top:6px; }
+  .days { display:grid; gap:10px; }
+  .day { border:1.5px solid #E7DDBF; border-radius:16px; padding:12px 14px; background:linear-gradient(180deg,#FFFDF6,#FFF); }
+  .day b { color:var(--g1); font-size:1.05rem; } .day .dt { display:block; color:#7A5C10; font-weight:800; font-size:.9rem; } .day .nt { display:block; color:var(--muted); font-size:.88rem; margin-top:2px; }
+  .info { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin-top:12px; }
+  .chip { background:#F6F3E8; border:1px solid #E7DDBF; border-radius:14px; padding:10px 12px; font-size:.9rem; }
+  .chip span { display:block; color:var(--muted); font-size:.78rem; font-weight:800; }
+  .chip b { color:var(--g1); }
+  .alert { margin-top:12px; background:#FFF4F2; border:1.5px solid #F2C2BC; color:#8F1D12; border-radius:14px; padding:10px 14px; font-weight:800; font-size:.92rem; }
+  form .row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  @media (max-width:560px) { form .row { grid-template-columns:1fr; } h1 { font-size:1.4rem; } }
+  label.f { display:flex; flex-direction:column; gap:5px; font-weight:800; font-size:.92rem; color:var(--g1); }
+  label.f small { color:var(--muted); font-weight:700; font-size:.76rem; }
+  input[type=text], select { width:100%; font-family:inherit; font-size:1.02rem; padding:11px 12px; border:1.5px solid #D9D2BC; border-radius:12px; background:#FFFEFA; color:var(--ink); outline:none; transition:border-color .15s, box-shadow .15s; }
+  input[type=text]:focus, select:focus { border-color:var(--gold); box-shadow:0 0 0 4px rgba(201,166,70,.18); }
+  .field { margin-top:12px; }
+  .dpick { display:grid; gap:10px; margin-top:6px; }
+  .dopt { display:flex; gap:12px; align-items:flex-start; border:2px solid #E2D9BE; border-radius:16px; padding:12px 14px; cursor:pointer; background:#FFF; transition:all .15s; }
+  .dopt input { width:22px; height:22px; accent-color:var(--g1); margin-top:3px; flex:none; }
+  .dopt.on { border-color:var(--g1); background:#F1F7F1; box-shadow:0 0 0 3px rgba(44,75,46,.12); }
+  .dopt b { color:var(--g1); } .dopt small { display:block; color:var(--muted); font-weight:700; }
+  .deadline { background:linear-gradient(180deg,#FFF8E6,#FFF1CC); border:1.5px solid #E6CF8E; color:#6B5310; border-radius:14px; padding:10px 14px; font-weight:800; font-size:.95rem; margin-bottom:12px; text-align:center; }
+  .deadline small { display:block; font-weight:700; color:#8A6D1F; font-size:.82rem; }
+  .dwrap { display:grid; gap:8px; }
+  .qs { margin:0 18px 2px; border-right:3px solid var(--gold); padding:4px 12px 4px 0; display:grid; gap:10px; }
+  .q .qt { font-weight:800; font-size:.92rem; color:var(--g1); } .q .req { color:var(--red); }
+  .yn { display:flex; gap:10px; margin-top:6px; }
+  .yn label { flex:1; cursor:pointer; position:relative; } .yn input { position:absolute; opacity:0; pointer-events:none; }
+  .yn span { display:block; text-align:center; padding:9px 0; border:2px solid #E2D9BE; border-radius:12px; font-weight:900; background:#FFF; transition:all .15s; }
+  .yn input:checked + span { border-color:var(--g1); background:var(--g1); color:#FFF7DC; }
+  .both { margin-top:6px; font-size:.85rem; font-weight:800; color:var(--g1); background:none; border:none; cursor:pointer; text-decoration:underline; font-family:inherit; padding:0; }
+  .btn { display:block; width:100%; margin-top:16px; font-family:inherit; font-size:1.12rem; font-weight:900; color:#1E3821; background:linear-gradient(180deg,#E3C46A,#C9A646); border:none; border-radius:14px; padding:13px; cursor:pointer; box-shadow:0 8px 20px rgba(201,166,70,.35); }
+  .btn:disabled { opacity:.6; cursor:wait; }
+  .btn.alt { background:#FFF; border:2px solid var(--g1); color:var(--g1); box-shadow:none; }
+  .err { color:var(--red); font-weight:800; font-size:.9rem; min-height:1.4em; margin-top:8px; text-align:center; }
+  .done { text-align:center; }
+  .done .ic { width:76px; height:76px; border-radius:50%; background:#E6F4EA; color:var(--ok); font-size:2.4rem; display:flex; align-items:center; justify-content:center; margin:6px auto 8px; border:3px solid #BFE3C9; }
+  .done h3 { margin:0; color:var(--ok); font-size:1.3rem; }
+  .sum { margin:12px auto 0; max-width:420px; text-align:right; background:#F6F3E8; border-radius:14px; padding:10px 14px; font-weight:700; }
+  .sum div { display:flex; justify-content:space-between; gap:10px; border-bottom:1px dashed #E2D9BE; padding:4px 0; } .sum div:last-child { border:none; }
+  .sum span { color:var(--muted); }
+  .center-msg { text-align:center; padding:30px 10px; font-weight:800; color:var(--muted); }
+  .kids { margin-top:14px; border:1.5px dashed #D9C892; border-radius:16px; padding:12px 14px; background:#FFFCF2; }
+  .kchk { display:flex; gap:10px; align-items:center; font-weight:900; color:var(--g1); cursor:pointer; }
+  .kchk input { width:22px; height:22px; accent-color:var(--g1); flex:none; }
+  .ktip { color:var(--muted); font-size:.82rem; font-weight:700; margin:6px 0 0; }
+  .klist { display:grid; gap:8px; margin-top:10px; }
+  .krow { display:grid; grid-template-columns:1fr 110px 44px; gap:8px; align-items:center; }
+  .krow .kdel { height:46px; border:1.5px solid #F2C2BC; background:#FFF4F2; color:var(--red); border-radius:12px; font-weight:900; cursor:pointer; font-family:inherit; }
+  .kadd { margin-top:8px; font-size:.9rem; font-weight:900; color:var(--g1); background:#FFF; border:1.5px solid var(--g1); border-radius:12px; padding:7px 14px; cursor:pointer; font-family:inherit; }
+  .wa { display:flex; gap:12px; align-items:center; margin-top:12px; background:linear-gradient(160deg,var(--g1),var(--g2)); color:#FFF7DC; border:2px solid var(--gold); border-radius:16px; padding:12px 14px; text-decoration:none; font-weight:800; font-size:.92rem; }
+  .wa .ic { flex:none; width:44px; height:44px; border-radius:50%; background:#25D366; color:#FFF; display:flex; align-items:center; justify-content:center; font-size:1.4rem; }
+  .wa b { display:block; color:var(--gold2); font-size:1.15rem; direction:ltr; text-align:right; }
+  .hp { display:none !important; }
+  html, body { overflow-x:hidden; }
+  footer { text-align:center; color:var(--muted); font-size:.82rem; margin-top:22px; }
+  footer b { color:var(--g1); }
+  .zoom { position:fixed; inset:0; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; z-index:50; padding:10px; }
+  .zoom img { max-width:100%; max-height:100%; border-radius:10px; }
+  .zoom.show { display:flex; }
+</style>
+<style>
+  .sq { border:1.5px solid #E7DDBF; border-radius:16px; padding:12px 14px; margin-top:12px; background:linear-gradient(180deg,#FFFDF6,#FFF); }
+  .sq .qt { font-weight:900; color:var(--g1); font-size:1rem; } .sq .qt .req { color:var(--red); }
+  .stars { display:flex; gap:6px; justify-content:center; margin-top:8px; direction:ltr; flex-direction:row-reverse; }
+  .stars button { font-size:2.2rem; line-height:1; background:none; border:none; color:#DCD3B4; cursor:pointer; padding:0 2px; }
+  .stars button.on { color:var(--gold); }
+  .slbl { text-align:center; font-size:.8rem; color:var(--muted); font-weight:700; min-height:1.2em; }
+  .opts { display:grid; gap:8px; margin-top:8px; }
+  .opt { display:flex; gap:10px; align-items:center; border:2px solid #E2D9BE; border-radius:12px; padding:9px 12px; cursor:pointer; background:#FFF; font-weight:700; }
+  .opt input { width:20px; height:20px; accent-color:var(--g1); flex:none; }
+  .opt.on { border-color:var(--g1); background:#F1F7F1; }
+  textarea { width:100%; font-family:inherit; font-size:1rem; padding:10px 12px; border:1.5px solid #D9D2BC; border-radius:12px; background:#FFFEFA; margin-top:8px; min-height:90px; }
+  textarea:focus { border-color:var(--gold); outline:none; box-shadow:0 0 0 4px rgba(201,166,70,.18); }
+  .sq.bad { border-color:var(--red); box-shadow:0 0 0 3px rgba(180,35,24,.12); }
+</style>
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="../logo.jpg" alt="شعار أسرة الشعيبي بالأحساء">
+  <h1 id="svTitle">استبيان</h1>
+  <div class="by" id="svBy" style="display:none;"></div>
+  <div class="intro" id="svIntro"></div>
+</header>
+<main class="wrap">
+  <div id="loading" class="card center-msg">⏳ جارٍ تحميل الاستبيان...</div>
+  <div id="content" style="display:none;">
+    <div class="card">
+      <h2>📋 أسئلة الاستبيان</h2>
+      <div id="deadlineBox" class="deadline" style="display:none;"></div>
+      <div id="closedMsg" class="alert" style="display:none;"></div>
+      <form id="svForm" autocomplete="off" novalidate>
+        <div id="nameBox" style="display:none;">
+          <div class="row">
+            <label class="f">الاسم الأول *<input id="fFirst" maxlength="30" type="text" placeholder="مثال: محمد"></label>
+            <label class="f">اسم الأب *<input id="fFather" maxlength="30" type="text" placeholder="مثال: عبدالله"></label>
+            <label class="f">اسم الجد *<input id="fGrand" maxlength="30" type="text" placeholder="مثال: أحمد"></label>
+          </div>
+          <div class="field"><label class="f">الفرع *<select id="fBranch"><option value="">اختر الفرع...</option></select></label></div>
+          <p class="slbl" id="restrictTip" style="display:none; text-align:right;">هذا الاستبيان مخصص للمسجلين في الفعالية — اكتب اسمك كما سجّلته.</p>
+        </div>
+        <div id="qs"></div>
+        <input class="hp" id="fHp" tabindex="-1" autocomplete="off" type="text" aria-hidden="true">
+        <button class="btn" id="submitBtn" type="submit">📤 إرسال الإجابات</button>
+        <div class="err" id="err"></div>
+      </form>
+      <div class="done" id="doneBox" style="display:none;">
+        <div class="ic">✓</div>
+        <h3>شكراً لك! تم استلام إجاباتك</h3>
+        <p id="doneMsg" style="color:var(--muted); font-weight:700;">رأيك يساعدنا في تطوير فعاليات الأسرة.</p>
+      </div>
+    </div>
+  </div>
+  <footer>المجلس الإداري لأسرة الشعيبي بالأحساء — <b id="footCom">لجنة المتابعة</b></footer>
+</main>
+<script>
+  const API = "https://script.google.com/macros/s/AKfycbwQF1GHrbDWglWlBqo25duqT8FG8ESN4U5ACXuwPFfCQTL5OJEQvIpQwFnCGsQhoftU/exec";
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const SID = new URLSearchParams(location.search).get("id") || "";
+  let SV = null; const ans = {};
+  let DEV = ""; try { DEV = localStorage.getItem("shuaibi_sv_dev") || ""; if (!DEV) { DEV = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem("shuaibi_sv_dev", DEV); } } catch (e) { DEV = "d" + Math.random().toString(36).slice(2); }
+  const SLBL = ["", "ضعيف", "مقبول", "جيد", "جيد جداً", "ممتاز"];
+  async function api(body) { const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) }); return r.json(); }
+  function render() {
+    $("qs").innerHTML = SV.questions.map((q, i) => {
+      let b = "";
+      if (q.type === "stars") b = `<div class="stars" data-k="${q.k}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-v="${n}" aria-label="${n}">★</button>`).join("")}</div><div class="slbl" id="sl_${q.k}"></div>`;
+      else if (q.type === "yn") b = `<div class="yn"><label><input type="radio" name="q_${q.k}" value="yes"><span>نعم</span></label><label><input type="radio" name="q_${q.k}" value="no"><span>لا</span></label></div>`;
+      else if (q.type === "choice" || q.type === "multi") b = `<div class="opts">${q.opts.map(o => `<label class="opt"><input type="${q.type === "multi" ? "checkbox" : "radio"}" name="q_${q.k}" value="${esc(o)}"> ${esc(o)}</label>`).join("")}</div>${q.type === "multi" ? '<div class="slbl" style="text-align:right">يمكنك اختيار أكثر من إجابة</div>' : ""}`;
+      else b = `<textarea maxlength="1500" name="q_${q.k}" placeholder="اكتب رأيك هنا..."></textarea>`;
+      return `<div class="sq" id="sq_${q.k}"><div class="qt">${i + 1}. ${esc(q.q)} ${q.req ? '<span class="req">*</span>' : ""}</div>${b}</div>`;
+    }).join("");
+    document.querySelectorAll(".stars").forEach(st => st.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return; const v = Number(b.dataset.v), k = st.dataset.k;
+      ans[k] = v; st.querySelectorAll("button").forEach(x => x.classList.toggle("on", Number(x.dataset.v) <= v)); $("sl_" + k).textContent = SLBL[v]; $("sq_" + k).classList.remove("bad");
+    }));
+    document.querySelectorAll(".opt input").forEach(inp => inp.addEventListener("change", () => { const g = document.getElementsByName(inp.name); g.forEach(x => x.closest(".opt").classList.toggle("on", x.checked)); }));
+  }
+  function collect() {
+    const out = {};
+    for (const q of SV.questions) {
+      let v = "";
+      if (q.type === "stars") v = ans[q.k] || "";
+      else if (q.type === "yn" || q.type === "choice") { const c = document.querySelector(`input[name="q_${q.k}"]:checked`); v = c ? c.value : ""; }
+      else if (q.type === "multi") v = [...document.querySelectorAll(`input[name="q_${q.k}"]:checked`)].map(x => x.value);
+      else v = (document.querySelector(`textarea[name="q_${q.k}"]`) || {}).value || "";
+      if (q.req && (v === "" || (Array.isArray(v) && !v.length) || (typeof v === "string" && !v.trim()))) { const el = $("sq_" + q.k); el.classList.add("bad"); el.scrollIntoView({ behavior: "smooth", block: "center" }); return { bad: q }; }
+      $("sq_" + q.k).classList.remove("bad"); out[q.k] = v;
+    }
+    return { answers: out };
+  }
+  const clean = v => String(v || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/\s+/g, " ").trim();
+  async function init() {
+    if (!SID) { $("loading").textContent = "⚠️ رابط الاستبيان غير صحيح."; return; }
+    let r; try { r = await api({ action: "svInfo", id: SID }); } catch (e) { $("loading").textContent = "⚠️ تعذّر الاتصال، حاول مرة أخرى."; return; }
+    if (!r.ok) { $("loading").textContent = "⚠️ الاستبيان غير موجود."; return; }
+    SV = r.survey; document.title = SV.title + " — أسرة الشعيبي بالأحساء";
+    $("svTitle").textContent = SV.title; if (SV.intro) $("svIntro").textContent = SV.intro;
+    if (SV.eventTitle) { $("svBy").style.display = ""; $("svBy").textContent = "🎉 " + SV.eventTitle; }
+    if (SV.committeeName) $("footCom").textContent = SV.committeeName;
+    if (SV.deadline && SV.open) { $("deadlineBox").style.display = ""; $("deadlineBox").textContent = "⏰ آخر موعد للإجابة: " + new Date(SV.deadline + "T12:00:00").toLocaleDateString("ar-SA-u-ca-gregory", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
+    if (!SV.open) { $("closedMsg").style.display = ""; $("closedMsg").textContent = SV.expired ? "⛔ انتهت مدة الإجابة على هذا الاستبيان. شكراً لاهتمامكم." : "⛔ الاستبيان مغلق حالياً. شكراً لاهتمامكم."; $("svForm").style.display = "none"; }
+    if (SV.askName) { $("nameBox").style.display = ""; (r.branches || []).forEach(b => $("fBranch").insertAdjacentHTML("beforeend", `<option>${esc(b)}</option>`)); if (SV.restrict) $("restrictTip").style.display = ""; }
+    render(); $("loading").style.display = "none"; $("content").style.display = "";
+  }
+  $("svForm").addEventListener("submit", async e => {
+    e.preventDefault(); const err = $("err"); err.textContent = "";
+    const body = { action: "svSubmit", id: SID, device: DEV, hp: $("fHp").value };
+    if (SV.askName) {
+      const ok = s => /^[\u0621-\u064A ]{2,30}$/.test(s);
+      body.first = clean($("fFirst").value); body.father = clean($("fFather").value); body.grand = clean($("fGrand").value); body.branch = $("fBranch").value;
+      if (!ok(body.first) || !ok(body.father) || !ok(body.grand)) { err.textContent = "اكتب الاسم الأول واسم الأب واسم الجد بالحروف العربية"; return; }
+      if (!body.branch) { err.textContent = "اختر الفرع"; return; }
+    }
+    const c = collect(); if (c.bad) { err.textContent = "أجب على السؤال: " + c.bad.q; return; }
+    body.answers = c.answers;
+    const btn = $("submitBtn"); btn.disabled = true; btn.textContent = "⏳ جارٍ الإرسال...";
+    try {
+      const r = await api(body);
+      if (!r.ok) { err.textContent = ({ closed: "الاستبيان مغلق حالياً.", expired: "انتهت مدة الإجابة.", name: "تحقق من الاسم والفرع.", notreg: "لم نجد اسمك ضمن المسجلين في الفعالية — اكتب الاسم والفرع كما سجّلته.", req: "أجب على الأسئلة الإلزامية." })[r.error] || "تعذّر الإرسال، حاول مرة أخرى."; return; }
+      $("svForm").style.display = "none"; $("doneBox").style.display = ""; if (r.updated) $("doneMsg").textContent = "تم تحديث إجاباتك السابقة — شكراً لك.";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (x) { err.textContent = "تعذّر الاتصال، حاول مرة أخرى."; }
+    finally { btn.disabled = false; btn.textContent = "📤 إرسال الإجابات"; }
+  });
+  init();
+</script>
+</body>
+</html>
