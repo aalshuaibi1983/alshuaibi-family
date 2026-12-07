@@ -5806,7 +5806,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "7 ديسمبر — 1";
+  const APP_VERSION = "7 ديسمبر — 2";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -6924,8 +6924,9 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   // بطاقة بيانات الدخول لكل عضو: نسخ / واتساب / صورة
   const UC_URL = "https://portal.alshuaibi.family/";
   let ucCur = null;
-  const ucRole = u => [u.board ? BOARD_LBL[u.board] : "", u.committee ? "رئيس " + u.committee : ""].filter(Boolean).join(" — ");
-  const ucText = u => `السلام عليكم ورحمة الله وبركاته\nالأخ الكريم: ${u.name}${ucRole(u) ? "\n" + ucRole(u) : ""}\n\nبيانات دخولك إلى بوابة أسرة الشعيبي بالأحساء:\n🌐 الرابط: ${UC_URL}\n🔑 رمز الدخول: ${u.pinView}\n\nبعد الدخول يبقى حسابك مسجلاً على جهازك، ويُرجى تفعيل إشعارات الجوال.\nالرمز خاص بك — نأمل عدم مشاركته مع أحد.\n\nاللجنة المالية`;
+  const ucFem = u => /النسائية/.test(u.committee || "");
+  const ucRole = u => [u.board ? BOARD_LBL[u.board] : "", u.committee ? (ucFem(u) ? "رئيسة " : "رئيس ") + u.committee : ""].filter(Boolean).join(" — ");
+  const ucText = u => `السلام عليكم ورحمة الله وبركاته\n${ucFem(u) ? "الأخت الكريمة" : "الأخ الكريم"}: ${u.name}${ucRole(u) ? "\n" + ucRole(u) : ""}\n\nبيانات دخولك إلى بوابة أسرة الشعيبي بالأحساء:\n🌐 الرابط: ${UC_URL}\n🔑 رمز الدخول: ${u.pinView}\n\nبعد الدخول يبقى حسابك مسجلاً على جهازك، ويُرجى تفعيل إشعارات الجوال.\nالرمز خاص بك — نأمل عدم مشاركته مع أحد.\n\nاللجنة المالية`;
   function ucOpen(id) {
     const u = usrCache.find(x => x.id === id); if (!u || !u.pinView) return; ucCur = u;
     document.getElementById("ucCard").innerHTML = `<img src="${LOGO_SRC}" style="width:64px; height:64px; border-radius:14px; background:#F7F7F7; padding:3px;"><div style="font-weight:900; font-size:1.05rem; margin-top:6px;">بوابة أسرة الشعيبي بالأحساء</div><div style="margin-top:10px; font-size:1.15rem; font-weight:900; color:#FFF7DC;">${escHtml(u.name)}</div>${ucRole(u) ? `<div style="font-size:0.85rem; color:#EADFB5;">${escHtml(ucRole(u))}</div>` : ""}<div style="margin:12px auto 6px; display:inline-block; background:#FFF7DC; color:#1B361E; border-radius:12px; padding:6px 22px; font-size:1.9rem; font-weight:900; letter-spacing:6px; direction:ltr;">${escHtml(u.pinView)}</div><div style="font-size:0.8rem; color:#EADFB5;">رمز الدخول</div><div style="margin-top:8px; direction:ltr; font-weight:800;">portal.alshuaibi.family</div>`;
