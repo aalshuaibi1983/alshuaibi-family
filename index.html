@@ -469,6 +469,29 @@
   .au-url { text-align:center; font-weight:800; background:#F4F1E4; border-radius:10px; padding:6px; font-size:0.85rem; word-break:break-all; }
   .au-res { border:1px solid var(--border); border-radius:12px; padding:8px 12px; margin:8px 0; background:#FFF; } .au-res-q { font-weight:800; margin-bottom:6px; color:var(--primary-dark); }
   .au-rbar { display:grid; grid-template-columns:110px 1fr 78px; gap:8px; align-items:center; font-size:0.82rem; margin:3px 0; } .au-rbar div { background:#EEE; height:10px; border-radius:6px; overflow:hidden; } .au-rbar i { display:block; height:100%; background:var(--primary); }
+  .au-title > span:first-child { display:flex; flex-direction:column; gap:2px; } .au-sub { font-size:0.8rem; font-weight:700; color:var(--muted); }
+  .au-note { background:#EEF6EF; color:#1E6B3A; border:1px solid #CFE6D3; border-radius:12px; padding:8px 12px; font-size:0.84rem; font-weight:700; margin:10px 0; }
+  .au-kpis .ev-stat b { font-size:1.15rem; }
+  @media (max-width:640px) {
+    #auditView .section-card { padding:14px 12px; }
+    .au-title { flex-wrap:wrap; gap:6px; } .au-title > span:first-child { font-size:1.05rem; }
+    .au-tabs { flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; margin:4px -12px 12px; padding:2px 12px 6px; position:sticky; top:0; z-index:5; background:var(--card, #fff); }
+    .au-tabs::-webkit-scrollbar { display:none; } .au-tabs button { flex:none; padding:9px 14px; font-size:0.85rem; }
+    #auditView .req-filters { display:grid; grid-template-columns:auto 1fr; gap:8px; align-items:center; }
+    #auditView .req-filters .rec-input { max-width:none !important; width:100%; } #auditView .req-filters .btn-action { grid-column:1/-1; }
+    .au-kpis { display:grid !important; grid-template-columns:1fr 1fr; gap:8px; } .au-kpis .ev-stat { padding:8px 6px; min-width:0; } .au-kpis .ev-stat:first-child { grid-column:1/-1; }
+    .au-kpis .ev-stat span { font-size:0.72rem; } .au-kpis .ev-stat b { font-size:1rem; }
+    .au-grid { grid-template-columns:1fr; gap:10px; } .au-card { padding:10px 12px; font-size:0.84rem; }
+    .au-row { align-items:flex-start; } .au-row span { flex:none; } .au-row b { font-size:0.84rem; }
+    .au-sv { grid-template-columns:1fr auto; padding:10px; } .au-sv-b { display:grid; grid-template-columns:1fr 1fr; } .au-sv-b .btn-action { width:100%; justify-content:center; }
+    #auModal { align-items:flex-end; padding:0; } #auModal .au-modal { width:100%; max-width:100% !important; max-height:94vh; border-radius:18px 18px 0 0; padding:14px 14px calc(14px + env(safe-area-inset-bottom)); }
+    #auModal .au-f { text-align:right; } #auModal .rec-input { font-size:16px; }
+    .au-q-h { flex-wrap:wrap; } .au-q-h select { flex:1 1 calc(100% - 40px); min-width:0; } .au-q-h .btn-action { flex:1; display:flex; justify-content:center; align-items:center; padding:8px 0; }
+    .au-actions { flex-wrap:wrap; position:sticky; bottom:-14px; background:#fff; padding:10px 0 4px; margin-bottom:-4px; } .au-actions .btn-action { flex:1 1 45%; justify-content:center; }
+    .au-rate button { font-size:1.9rem; padding:0 3px; }
+    .au-rbar { grid-template-columns:72px 1fr 64px; gap:6px; font-size:0.78rem; }
+    .au-qr { width:200px; }
+  }
   .au-big { font-size:1.05rem; margin-bottom:4px; } .au-texts { margin:0; padding-right:18px; font-size:0.84rem; line-height:1.7; }
   .ev-stat { background:#FFF; border:1px solid var(--border); border-radius:12px; padding:10px; text-align:center; }
   .ev-stat span { display:block; font-size:0.76rem; color:var(--muted); font-weight:800; }
@@ -1051,7 +1074,7 @@
 <button class="nav-tab" id="tabReqBtn" onclick="switchView('requests')" style="display:none;">📝 طلبات الصرف <b class="adm-badge" id="reqBadge"></b></button>
 <button class="nav-tab" id="tabEventsBtn" onclick="switchView('events')" style="display:none;">🎉 الفعاليات</button>
 <button class="nav-tab" id="tabEvUserBtn" onclick="switchView('evuser')" style="display:none;">🎉 فعاليات لجنتي</button>
-<button class="nav-tab" id="tabAuditBtn" onclick="switchView('audit')" style="display:none;">📊 المتابعة والتقييم</button>
+<button class="nav-tab" id="tabAuditBtn" onclick="switchView('audit')" style="display:none;">📊 لجنة المتابعة و التدقيق</button>
 </div>
 <button class="btn-pill btn-admin" id="adminToggleBtn" onclick="openAdminGate()"></button>
 <button class="btn-pill" id="lockBtn" onclick="lockApp(true)">🔒 قفل</button>
@@ -1362,7 +1385,7 @@
 </div>
 <div id="auditView" style="display: none;">
 <div class="section-card">
-<div class="section-title"><span>📊 المتابعة والتقييم</span><span class="req-who" id="auWho"></span></div>
+<div class="section-title au-title"><span>📊 لجنة المتابعة و التدقيق<small class="au-sub">برئاسة عبدالله محمد عبدالله إبراهيم</small></span><span class="req-who" id="auWho"></span></div>
 <div class="au-tabs" id="auTabs"><button type="button" data-t="dash" onclick="auTab('dash')">📈 لوحة اللجان</button><button type="button" data-t="eval" onclick="auTab('eval')">⭐ التقييم الدوري</button><button type="button" data-t="sv" onclick="auTab('sv')">📋 الاستبيانات</button><button type="button" data-t="rep" onclick="auTab('rep')">📄 التقرير الدوري</button></div>
 <div id="au_dash"></div><div id="au_eval" style="display:none"></div><div id="au_sv" style="display:none"></div><div id="au_rep" style="display:none"></div>
 </div>
@@ -5836,7 +5859,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "7 ديسمبر — 3";
+  const APP_VERSION = "7 ديسمبر — 4";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";

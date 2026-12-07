@@ -38,6 +38,7 @@
   .chip b { color:var(--g1); }
   .alert { margin-top:12px; background:#FFF4F2; border:1.5px solid #F2C2BC; color:#8F1D12; border-radius:14px; padding:10px 14px; font-weight:800; font-size:.92rem; }
   form .row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .anon { background:#EEF6EF; color:#1E6B3A; border:1px solid #CFE6D3; border-radius:12px; padding:9px 12px; font-weight:800; font-size:0.9rem; text-align:center; margin:0 0 12px; }
   @media (max-width:560px) { form .row { grid-template-columns:1fr; } h1 { font-size:1.4rem; } }
   label.f { display:flex; flex-direction:column; gap:5px; font-weight:800; font-size:.92rem; color:var(--g1); }
   label.f small { color:var(--muted); font-weight:700; font-size:.76rem; }
@@ -120,6 +121,7 @@
       <div id="deadlineBox" class="deadline" style="display:none;"></div>
       <div id="closedMsg" class="alert" style="display:none;"></div>
       <form id="svForm" autocomplete="off" novalidate>
+        <p class="anon">🔒 الاستبيان سرّي — لا يُطلب منك كتابة اسمك.</p>
         <div id="nameBox" style="display:none;">
           <div class="row">
             <label class="f">الاسم الأول *<input id="fFirst" maxlength="30" type="text" placeholder="مثال: محمد"></label>
@@ -185,7 +187,7 @@
     if (!SID) { $("loading").textContent = "⚠️ رابط الاستبيان غير صحيح."; return; }
     let r; try { r = await api({ action: "svInfo", id: SID }); } catch (e) { $("loading").textContent = "⚠️ تعذّر الاتصال، حاول مرة أخرى."; return; }
     if (!r.ok) { $("loading").textContent = "⚠️ الاستبيان غير موجود."; return; }
-    SV = r.survey; document.title = SV.title + " — أسرة الشعيبي بالأحساء";
+    SV = r.survey; SV.askName = false; SV.restrict = false; document.title = SV.title + " — أسرة الشعيبي بالأحساء";
     $("svTitle").textContent = SV.title; if (SV.intro) $("svIntro").textContent = SV.intro;
     if (SV.eventTitle) { $("svBy").style.display = ""; $("svBy").textContent = "🎉 " + SV.eventTitle; }
     if (SV.committeeName) $("footCom").textContent = SV.committeeName;

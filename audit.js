@@ -7,7 +7,7 @@
   const A = window.AU = { tab: "dash", dash: null, evals: null, svs: null, manage: false, view: false, mine: [] };
   const $ = id => document.getElementById(id);
   const E = s => escHtml(String(s == null ? "" : s));
-  const money = n => fmtNum(Math.round(Number(n || 0))) + " ر.س";
+  const money = n => fmtInt(Math.round(Number(n || 0))) + " ر.س";
   const stars = v => { v = Number(v) || 0; let s = ""; for (let i = 1; i <= 5; i++) s += i <= Math.round(v) ? "★" : "☆"; return `<span class="au-stars">${s}</span>`; };
   const ck = n => comKey(n || "");
   const call = body => reqCall(body);
@@ -22,7 +22,7 @@
       if (!show) { const l = await call({ action: "auSvList" }); A.mine = l.list || []; show = A.mine.length > 0; }
     } catch (e) { show = false; }
     btn.style.display = show ? "" : "none";
-    btn.textContent = A.view ? "📊 المتابعة والتقييم" : "📋 استبيانات فعالياتي";
+    btn.textContent = A.view ? "📊 لجنة المتابعة و التدقيق" : "📋 استبيانات فعالياتي";
     // رئيس لجنة المتابعة: الصفحة الرئيسية عند الدخول
     if (A.manage && typeof reqMe !== "undefined" && reqMe && !reqMe.admin) switchView("audit");
   };
@@ -90,7 +90,7 @@
     const T = cs.reduce((a, c) => ({ budget: a.budget + c.budget, used: a.used + c.used, pending: a.pending + c.pending, late: a.late + c.late, n: a.n + c.n, ev: a.ev + c.events.length, reg: a.reg + c.events.reduce((s, e) => s + e.n, 0) }), { budget: 0, used: 0, pending: 0, late: 0, n: 0, ev: 0, reg: 0 });
     const st = (l, v, c) => `<div class="ev-stat ${c || ""}"><span>${l}</span><b>${v}</b></div>`;
     box.innerHTML = `<div class="req-filters"><label class="au-lbl">السنة المالية</label><select class="rec-input" style="max-width:140px" onchange="AU.year=this.value; auDashR()">${years.map(x => `<option ${x === y ? "selected" : ""} value="${x}">${x}هـ</option>`).join("")}</select><button class="btn-action btn-outline" type="button" onclick="auDashR(true)">🔄 تحديث</button></div>
-      <div class="ev-stats eu-stats">${st("اللجان", cs.length, "gold")}${st("إجمالي الميزانيات", money(T.budget))}${st("المصروف", money(T.used))}${st("نسبة الصرف", T.budget ? Math.round(T.used / T.budget * 100) + "%" : "—")}${st("طلبات الصرف", T.n)}${st("بانتظار الاعتماد", T.pending)}${st("تسويات متأخرة", T.late, T.late ? "red" : "green")}${st("الفعاليات", T.ev)}${st("المسجلون في الفعاليات", fmtInt(T.reg))}</div>
+      <div class="ev-stats eu-stats au-kpis">${st("اللجان", cs.length, "gold")}${st("إجمالي الميزانيات", money(T.budget))}${st("المصروف", money(T.used))}${st("نسبة الصرف", T.budget ? Math.round(T.used / T.budget * 100) + "%" : "—")}${st("طلبات الصرف", T.n)}${st("بانتظار الاعتماد", T.pending)}${st("تسويات متأخرة", T.late, T.late ? "red" : "green")}${st("الفعاليات", T.ev)}${st("المسجلون في الفعاليات", fmtInt(T.reg))}</div>
       <div class="au-grid">${cs.map(c => comCard(c)).join("")}</div>
       <p class="au-muted">تُحسب البيانات تلقائياً من طلبات الصرف والميزانيات والفعاليات المسجلة في البوابة. التسوية «متأخرة» إذا تجاوزت ${d.settleDays || 14} يوماً من الصرف دون رفع الفواتير.</p>`;
   }
@@ -187,8 +187,7 @@
       <label class="au-f">الفعالية المرتبطة (اختياري)<select class="rec-input" id="svE" onchange="auSvEv()"><option value="">— بدون —</option>${evs.map(v => `<option value="${E(v.id)}" data-c="${E(v.committeeName)}" data-k="${E(v.kind)}" ${v.id === s.eventId ? "selected" : ""}>${E(v.title)}</option>`).join("")}</select></label>
       <label class="au-f">اللجنة المعنية<select class="rec-input" id="svC"><option value="">—</option>${comList(A.dash || {}).map(c => `<option ${c.name === s.committeeName ? "selected" : ""}>${E(c.name)}</option>`).join("")}</select></label>
       <label class="au-f">آخر موعد للإجابة (اختياري)<input class="rec-input" type="date" id="svD" value="${E(s.deadline || "")}"></label>
-      <label class="au-chk"><input type="checkbox" id="svN" ${s.askName ? "checked" : ""}> طلب الاسم الثلاثي والفرع (يمنع تكرار الإجابة من نفس الشخص)</label>
-      <label class="au-chk" id="svRW"><input type="checkbox" id="svR" ${s.restrict ? "checked" : ""} onchange="if(this.checked) document.getElementById('svN').checked=true"> مقصور على المسجلين في الفعالية فقط</label>
+      <p class="au-note">🔒 الاستبيان <b>بدون اسم</b> — لا يُطلب من المشارك كتابة اسمه، وتُحسب إجابة واحدة لكل جوال.</p>
       <div class="evn-sub">الأسئلة</div><div id="svQs"></div>
       <button class="btn-action btn-outline" type="button" onclick="auQAdd()">➕ إضافة سؤال</button>
       <p class="au-err" id="svMsg"></p>
@@ -197,7 +196,6 @@
   };
   window.auSvEv = function (init) {
     const o = $("svE").selectedOptions[0]; const isReg = o && o.dataset.k === "reg";
-    $("svRW").style.display = isReg ? "" : "none"; if (!isReg) $("svR").checked = false;
     if (!init && o && o.value) { const c = o.dataset.c; [...$("svC").options].forEach(x => { if (ck(x.value) === ck(c)) x.selected = true; }); }
   };
   function auQRender() {
@@ -217,7 +215,7 @@
     if (!qs.length) { $("svMsg").textContent = "أضف سؤالاً واحداً على الأقل"; return; }
     const bad = qs.find(q => (q.type === "choice" || q.type === "multi") && (q.opts || []).length < 2); if (bad) { $("svMsg").textContent = `أضف خيارين على الأقل للسؤال: ${bad.q}`; return; }
     const eo = $("svE").selectedOptions[0];
-    const survey = { id: id || "", title: $("svT").value.trim(), intro: $("svI").value.trim(), eventId: $("svE").value, eventTitle: $("svE").value ? eo.text : "", committeeName: $("svC").value, deadline: $("svD").value, askName: $("svN").checked, restrict: $("svR").checked, questions: qs };
+    const survey = { id: id || "", title: $("svT").value.trim(), intro: $("svI").value.trim(), eventId: $("svE").value, eventTitle: $("svE").value ? eo.text : "", committeeName: $("svC").value, deadline: $("svD").value, askName: false, restrict: false, questions: qs };
     try { const out = await call({ action: "auSvSave", survey }); auModalClose(); await auSvs(true); if (!id) auSvShare(out.survey.id); } catch (e) { $("svMsg").textContent = "تعذّر الحفظ: " + e.message; }
   };
   window.auSvToggle = async function (id) { const s = A.svs.find(x => x.id === id); if (!s) return; try { await call({ action: "auSvSave", survey: { id, open: !s.open } }); auSvs(true); } catch (e) { alert(e.message); } };
@@ -267,7 +265,7 @@
     const entity = prefs.ofEntity || "المجلس الإداري لأسرة الشعيبي بالأحساء";
     return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${hEsc(title)}</title><style>${OFFICIAL_CSS} body{margin:18px;background:#fff}.fr .fr-cover{padding:14px;min-height:0;margin-bottom:12px}.fr .fr-cover img{width:64px}.fr .fr-cover h1{font-size:1.1rem}.fr .fr-cover h2{font-size:1.05rem}${PCSS} table{width:100%}@page{size:A4 portrait;margin:10mm}</style></head><body><div class="fr">
       <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>${hEsc(title)}</h2>${sub ? `<div style="font-weight:800;color:#2F5233">${hEsc(sub)}</div>` : ""}<div class="fr-meta"><div>${meta}</div><div><strong>تاريخ الطباعة:</strong> ${formatGregorianToday()}</div></div></div>
-      ${body}<div class="fr-foot">${hEsc(entity)} — إعداد لجنة المتابعة</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
+      ${body}<div class="fr-foot">${hEsc(entity)} — إعداد لجنة المتابعة و التدقيق</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
   }
   window.auSvPrint = function () { const r = A.res; if (!r) return; evrOpenPrint(officialDoc("نتائج " + r.survey.title, r.survey.eventTitle || r.survey.committeeName || "", `<strong>عدد الإجابات:</strong> ${r.count}`, svResHtml(r, true))); };
   window.auSvExcel = function () {
@@ -313,7 +311,7 @@
     }
     const per = from || to ? `من ${from || "البداية"} إلى ${to || "اليوم"}` : `السنة المالية ${y}هـ`;
     const body = `<h3 style="color:#2F5233">أولاً: أداء اللجان المالي</h3>${tbl}<h3 style="color:#2F5233">ثانياً: الفعاليات والمسجلون</h3>${evT}<h3 style="color:#2F5233">ثالثاً: تقييمات لجنة المتابعة</h3>${evalH}<h3 style="color:#2F5233">رابعاً: نتائج الاستبيانات</h3>${svH || "<p>لا توجد استبيانات في الفترة.</p>"}${$("arR").checked && $("arTxt").value.trim() ? `<h3 style="color:#2F5233">خامساً: التوصيات</h3><p style="white-space:pre-line">${hEsc($("arTxt").value.trim())}</p>` : ""}`;
-    evrOpenPrint(officialDoc("تقرير المتابعة والتقييم", per, `<strong>عدد اللجان:</strong> ${cs.length} — <strong>إجمالي المصروف:</strong> ${money(T.u)} من ${money(T.b)}`, body));
+    evrOpenPrint(officialDoc("تقرير لجنة المتابعة و التدقيق", per, `<strong>عدد اللجان:</strong> ${cs.length} — <strong>إجمالي المصروف:</strong> ${money(T.u)} من ${money(T.b)}`, body));
   };
   window.auModalClose = () => $("auModal").classList.remove("show");
 })();
