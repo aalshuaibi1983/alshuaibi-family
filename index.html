@@ -1413,6 +1413,20 @@
 <div style="display:flex; gap:8px; align-items:center; margin-top:14px;"><button class="btn-action btn-gold" onclick="reqPaySave()" type="button">💾 تنفيذ وتسجيل في الكشوفات</button><button class="btn-action btn-outline" onclick="reqPayClose()" type="button">إلغاء</button><span id="rpMsg" style="color:#B42318; font-weight:800; font-size:0.85rem;"></span></div>
 </div>
 </div>
+<div class="modal-bg" id="ucModal" onclick="if(event.target===this) this.classList.remove('show')">
+<div class="modal-box" style="max-width:520px;">
+<div style="display:flex; justify-content:space-between; align-items:center; gap:10px;"><h3>📨 بيانات الدخول</h3><button class="btn-action btn-outline" onclick="document.getElementById('ucModal').classList.remove('show')" type="button">✕</button></div>
+<div id="ucCard" style="background:linear-gradient(160deg,#24452A,#132815); color:#F4E7B8; border:3px solid #C9A646; border-radius:18px; padding:16px; text-align:center; margin:8px 0 12px;"></div>
+<textarea class="rec-input" id="ucMsg" rows="9" style="width:100%; font-size:0.88rem; line-height:1.8;" readonly></textarea>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+<button class="btn-action btn-gold" type="button" onclick="ucCopy('msg')">📋 نسخ الرسالة كاملة</button>
+<button class="btn-action btn-outline" type="button" onclick="ucCopy('pin')">🔑 نسخ الرمز فقط</button>
+<button class="btn-action btn-outline" type="button" onclick="ucWhatsApp()" style="border-color:#25D366; color:#128C4A;">💬 إرسال عبر واتساب</button>
+<button class="btn-action btn-outline" type="button" onclick="ucImage()">🖼️ حفظ البطاقة صورة</button>
+</div>
+<p id="ucNote" style="font-size:0.82rem; margin:8px 0 0; min-height:1.2em; color:#166534; font-weight:700;"></p>
+<p style="font-size:0.78rem; color:var(--muted); margin:6px 0 0;">«إرسال عبر واتساب» يفتح الواتساب برسالة جاهزة — اختر الشخص ثم أرسل.</p>
+</div></div>
 <div class="modal-bg" id="pushModal" onclick="if(event.target===this) pushClose()">
 <div class="modal-box" style="max-width:520px;">
 <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;"><h3>🔔 إشعارات الجوال</h3><button class="btn-action btn-outline" onclick="pushClose()" type="button">✕</button></div>
@@ -5792,7 +5806,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "6 ديسمبر — 11";
+  const APP_VERSION = "7 ديسمبر — 1";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -6432,7 +6446,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     try { renderUsrRoster(); } catch (e) { console.warn("roster", e); }
     const box = document.getElementById("usrList"); if (!box) return;
     box.innerHTML = usrCache.length ? usrCache.map(u => `<div class="att-item"><span>${u.active ? "👤" : "⛔"}</span><span class="nm"><b>${escHtml(u.name)}</b>${u.board ? " — " + BOARD_LBL[u.board] : ""}${u.committee ? " — رئيس " + escHtml(u.committee) : ""}${u.active ? "" : " (موقوف)"}${u.devices ? ` <small style="color:#166534;">🔔 الإشعارات مفعّلة على ${u.devices} ${u.devices > 1 ? "أجهزة" : "جهاز"}</small>` : ""}${u.push ? ' <small style="color:#166534;">(ntfy)</small>' : ""}${u.email ? ` <small>📧 ${escHtml(u.email)}</small>` : ""}${u.notify === false ? ' <small style="color:#B42318;">(الإشعارات متوقفة)</small>' : (!u.devices && !u.push && !u.email ? ' <small style="color:#B42318;">لم يفعّل إشعارات الجوال بعد</small>' : "")}<br>${usrPinView(u)}${u.pinAt ? `<br><small style="color:var(--muted);">🔑 آخر تغيير للرمز: ${escHtml(new Date(u.pinAt).toLocaleDateString("ar-SA-u-ca-gregory"))}</small>` : ""}<br><small style="color:var(--muted);">الصفحات: ${(u.pages || USER_PAGES.map(p => p[0])).map(k => (USER_PAGES.find(p => p[0] === k) || [, k])[1]).join("، ")}</small></span>
-      <button type="button" class="btn-action btn-gold att-btn" onclick="usrPinOpen('${u.id}')">🔑 تغيير الرمز</button><button type="button" class="btn-action btn-outline att-btn" onclick="usrEdit('${u.id}')">✏️ تعديل / الصفحات</button><button type="button" class="btn-action btn-outline att-btn" onclick="usrDelete('${u.id}')">🗑️</button></div>`).join("") : '<div style="color:var(--muted); font-size:0.86rem;">لا توجد حسابات بعد.</div>';
+      ${u.pinView ? `<button type="button" class="btn-action btn-gold att-btn" onclick="ucOpen('${u.id}')">📨 إرسال بيانات الدخول</button>` : ""}<button type="button" class="btn-action btn-gold att-btn" onclick="usrPinOpen('${u.id}')">🔑 تغيير الرمز</button><button type="button" class="btn-action btn-outline att-btn" onclick="usrEdit('${u.id}')">✏️ تعديل / الصفحات</button><button type="button" class="btn-action btn-outline att-btn" onclick="usrDelete('${u.id}')">🗑️</button></div>`).join("") : '<div style="color:var(--muted); font-size:0.86rem;">لا توجد حسابات بعد.</div>';
   }
   async function admEmailSave() {
     const m = document.getElementById("admEmailMsg");
@@ -6905,6 +6919,43 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   function ncTemplateChanged() {
     clearTimeout(ncTplTimer);
     ncTplTimer = setTimeout(() => { nonContrib = Object.assign({}, nonContrib, { template: document.getElementById("ncTemplate").value }); ncSave(); }, 1200);
+  }
+
+  // بطاقة بيانات الدخول لكل عضو: نسخ / واتساب / صورة
+  const UC_URL = "https://portal.alshuaibi.family/";
+  let ucCur = null;
+  const ucRole = u => [u.board ? BOARD_LBL[u.board] : "", u.committee ? "رئيس " + u.committee : ""].filter(Boolean).join(" — ");
+  const ucText = u => `السلام عليكم ورحمة الله وبركاته\nالأخ الكريم: ${u.name}${ucRole(u) ? "\n" + ucRole(u) : ""}\n\nبيانات دخولك إلى بوابة أسرة الشعيبي بالأحساء:\n🌐 الرابط: ${UC_URL}\n🔑 رمز الدخول: ${u.pinView}\n\nبعد الدخول يبقى حسابك مسجلاً على جهازك، ويُرجى تفعيل إشعارات الجوال.\nالرمز خاص بك — نأمل عدم مشاركته مع أحد.\n\nاللجنة المالية`;
+  function ucOpen(id) {
+    const u = usrCache.find(x => x.id === id); if (!u || !u.pinView) return; ucCur = u;
+    document.getElementById("ucCard").innerHTML = `<img src="${LOGO_SRC}" style="width:64px; height:64px; border-radius:14px; background:#F7F7F7; padding:3px;"><div style="font-weight:900; font-size:1.05rem; margin-top:6px;">بوابة أسرة الشعيبي بالأحساء</div><div style="margin-top:10px; font-size:1.15rem; font-weight:900; color:#FFF7DC;">${escHtml(u.name)}</div>${ucRole(u) ? `<div style="font-size:0.85rem; color:#EADFB5;">${escHtml(ucRole(u))}</div>` : ""}<div style="margin:12px auto 6px; display:inline-block; background:#FFF7DC; color:#1B361E; border-radius:12px; padding:6px 22px; font-size:1.9rem; font-weight:900; letter-spacing:6px; direction:ltr;">${escHtml(u.pinView)}</div><div style="font-size:0.8rem; color:#EADFB5;">رمز الدخول</div><div style="margin-top:8px; direction:ltr; font-weight:800;">portal.alshuaibi.family</div>`;
+    document.getElementById("ucMsg").value = ucText(u); document.getElementById("ucNote").textContent = "";
+    document.getElementById("ucModal").classList.add("show");
+  }
+  async function ucCopy(k) {
+    if (!ucCur) return; const ok = await copyText(k === "pin" ? ucCur.pinView : ucText(ucCur));
+    const n = document.getElementById("ucNote"); n.style.color = ok ? "#166534" : "#B42318"; n.textContent = ok ? (k === "pin" ? "✅ تم نسخ الرمز" : "✅ تم نسخ الرسالة — الصقها في محادثة الشخص") : "تعذّر النسخ — انسخ النص يدوياً";
+  }
+  function ucWhatsApp() { if (ucCur) window.open("https://wa.me/?text=" + encodeURIComponent(ucText(ucCur)), "_blank"); }
+  async function ucImage() {
+    if (!ucCur) return; const u = ucCur, W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#24452A"); g.addColorStop(1, "#132815"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.strokeStyle = "#C9A646"; x.lineWidth = 14; x.strokeRect(30, 30, W - 60, H - 60);
+    const img = new Image(); img.src = LOGO_SRC; await new Promise(r => { img.onload = r; img.onerror = r; });
+    x.fillStyle = "#F7F7F7"; x.beginPath(); x.roundRect ? x.roundRect(W / 2 - 120, 90, 240, 240, 44) : x.rect(W / 2 - 120, 90, 240, 240); x.fill(); try { x.drawImage(img, W / 2 - 108, 102, 216, 216); } catch (e) {}
+    x.textAlign = "center"; x.direction = "rtl"; const F = (sz, w) => `${w || "bold"} ${sz}px Tahoma, "Segoe UI", Arial, sans-serif`;
+    x.fillStyle = "#F4E7B8"; x.font = F(50); x.fillText("بوابة أسرة الشعيبي بالأحساء", W / 2, 410);
+    x.fillStyle = "#FFF7DC"; x.font = F(u.name.length > 28 ? 48 : 58); x.fillText(u.name, W / 2, 540);
+    if (ucRole(u)) { x.fillStyle = "#EADFB5"; x.font = F(38, "normal"); x.fillText(ucRole(u), W / 2, 605); }
+    x.fillStyle = "#FFF7DC"; x.beginPath(); x.roundRect ? x.roundRect(W / 2 - 260, 680, 520, 190, 34) : x.rect(W / 2 - 260, 680, 520, 190); x.fill();
+    x.fillStyle = "#1B361E"; x.font = F(130); x.direction = "ltr"; x.fillText(String(u.pinView).split("").join(" "), W / 2, 820);
+    x.direction = "rtl"; x.fillStyle = "#EADFB5"; x.font = F(38, "normal"); x.fillText("رمز الدخول الخاص بك", W / 2, 935);
+    x.fillStyle = "#C9A646"; x.font = F(54); x.direction = "ltr"; x.fillText("portal.alshuaibi.family", W / 2, 1065);
+    x.direction = "rtl"; x.fillStyle = "#EADFB5"; x.font = F(32, "normal"); x.fillText("الرمز خاص بك — نأمل عدم مشاركته مع أحد", W / 2, 1160); x.fillText("اللجنة المالية", W / 2, 1220);
+    const blob = await new Promise(r => c.toBlob(r, "image/png")); const fn = `بيانات_الدخول_${u.name.split(" ").slice(0, 3).join("_")}.png`;
+    try { const f = new File([blob], fn, { type: "image/png" }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: ucText(u) }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click(); a.remove();
+    const n = document.getElementById("ucNote"); n.style.color = "#166534"; n.textContent = "✅ تم حفظ صورة البطاقة";
   }
   async function copyText(t) {
     try { await navigator.clipboard.writeText(t); return true; }
