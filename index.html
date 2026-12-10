@@ -1420,6 +1420,8 @@
 <input class="rec-input" id="euSearch" oninput="renderEvUser()" placeholder="بحث بالاسم..." style="max-width:220px;" type="search"/>
 <select class="rec-input" id="euDay" onchange="renderEvUser()" style="display:none; max-width:200px;"></select>
 <select class="rec-input" id="euBranch" onchange="renderEvUser()" style="display:none; max-width:200px;"></select>
+<select class="rec-input" id="euFilt" onchange="renderEvUser()" style="max-width:210px;"></select>
+<select class="rec-input" id="euSort" onchange="renderEvUser()" style="max-width:200px;"></select>
 <button class="btn-action btn-outline" onclick="euReg = {}; renderEvUser()" type="button">🔄 تحديث</button>
 <button class="btn-action btn-outline" onclick="euPrint()" type="button">🖨️ طباعة الكشف</button>
 <button class="btn-action btn-outline" id="euAttBtn" onclick="evxAttToggle(1)" style="display:none;" type="button">✅ تسجيل الحضور</button>
@@ -5884,7 +5886,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "10 ديسمبر — 3";
+  const APP_VERSION = "10 ديسمبر — 4";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -5970,6 +5972,52 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     try { const out = await reqCall({ action: "evRegList", eventId: ev.id }); euReg[ev.id] = out.list || []; } catch (e) { euReg[ev.id] = []; }
     renderEvUser();
   }
+  // ---- فرز وتصفية قائمة رئيس اللجنة (تنطبق على العرض والطباعة) ----
+  function euFillSel(id, opts) {
+    const el = document.getElementById(id); if (!el) return "";
+    const key = opts.map(o => o[0]).join("|"), cur = el.value;
+    if (el.dataset.k !== key) { el.innerHTML = opts.map(o => `<option value="${o[0]}">${o[1]}</option>`).join(""); el.dataset.k = key; }
+    el.value = opts.some(o => o[0] === cur) ? cur : opts[0][0];
+    return el.value;
+  }
+  function euControls(ev, list) {
+    const reg = ev.kind === "reg", full = ev.share === "full", hasSt = reg && list.some(o => o.status), hasAt = list.some(o => o.at);
+    const f = [["", "كل الأسماء"], ["att", reg ? "✅ الحاضرون" : "✅ الحاضرات"], ["noatt", reg ? "⬜ لم يحضروا بعد" : "⬜ لم يحضرن بعد"]];
+    if (reg) { if (list.some(o => evrKids(o).length)) f.push(["kids", "مع أبناء"]); if (hasSt) f.push(["st:contrib", "مساهم في العامين"], ["st:exempt", "معفي"], ["st:non", "غير مساهم"], ["st:unknown", "غير موجود في السجل"]); }
+    else { if (list.some(o => o.maid)) f.push(["maid", "مع عاملة"]); if (full) f.push(["cat:contrib", "بنات المساهمين"], ["cat:non", "بنات غير المساهمين"], ["due", "عليها مبلغ متبقٍ"], ["paid", "مسددة بالكامل"]); }
+    const so = [["", "الترتيب: حسب الفرع"], ["name", "الترتيب: بالاسم"]];
+    if (hasAt) so.push(["new", "الأحدث تسجيلاً"], ["old", "الأقدم تسجيلاً"]);
+    return { filt: euFillSel("euFilt", f), sort: euFillSel("euSort", so), label: (f.find(x => x[0] === document.getElementById("euFilt").value) || ["", ""])[1] };
+  }
+  function euApply(ev, list, fd) {
+    const c = euControls(ev, list), reg = ev.kind === "reg", nm = o => reg ? evrName(o) : o.name;
+    const dk = reg && fd && !fd.startsWith("q:") && fd !== "__all" ? fd : "";
+    const att = o => { if (reg) return dk ? !!(o.att || {})[dk] : Object.keys(o.att || {}).length > 0; return !!(((window.EVX || {}).matt || {})[ev.id] || {})[o.id]; };
+    const rem = o => { const due = Number((ev.fees || {})[o.cat] || 0) + (o.maid ? Number((ev.fees || {}).maid || 0) : 0); return due - Number(o.paid || 0); };
+    let r = list.filter(o => { const f = c.filt;
+      if (!f) return true; if (f === "att") return att(o); if (f === "noatt") return !att(o);
+      if (f === "kids") return evrKids(o).length > 0; if (f === "maid") return !!o.maid;
+      if (f.startsWith("st:")) return evrSt(o) === f.slice(3);
+      if (f === "cat:contrib") return o.cat === "contrib"; if (f === "cat:non") return o.cat !== "contrib";
+      if (f === "due") return rem(o) > 0; if (f === "paid") return rem(o) <= 0; return true; });
+    if (c.sort === "name") r = r.slice().sort((a, b) => arCmp(nm(a), nm(b)));
+    else if (c.sort === "new") r = r.slice().sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+    else if (c.sort === "old") r = r.slice().sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
+    return { rows: r, flat: !!c.sort, label: c.filt ? c.label.replace(/^\S+\s/, "") : "" };
+  }
+  function euRegRows(ev) {
+    const all = (euReg[ev.id] || []).slice().sort((a, b) => arCmp(a.branch, b.branch) || arCmp(evrName(a), evrName(b)));
+    const q = arNorm((document.getElementById("euSearch") || {}).value || ""), fd = (document.getElementById("euDay") || {}).value || "", fb = (document.getElementById("euBranch") || {}).value || "";
+    const base = all.filter(o => (!q || arNorm(evrName(o) + " " + o.branch).includes(q)) && evrDayOk(ev, o, fd) && (!fb || o.branch === fb));
+    return Object.assign({ all, fd }, euApply(ev, base, fd));
+  }
+  const euFam = en => en.branch === EV_OTHER ? (en.family || "أسرة أخرى") : en.branch;
+  function euManRows(ev) {
+    const all = (ev.entries || []).slice().sort((a, b) => ((a.branch === EV_OTHER) - (b.branch === EV_OTHER)) || arCmp(euFam(a), euFam(b)) || arCmp(a.name, b.name));
+    const q = arNorm((document.getElementById("euSearch") || {}).value || ""), fb = (document.getElementById("euBranch") || {}).value || "";
+    const base = all.filter(en => (!q || arNorm(en.name + " " + euFam(en) + " " + (en.mother || "")).includes(q)) && (!fb || euFam(en) === fb));
+    return Object.assign({ all }, euApply(ev, base, ""));
+  }
   function renderEvUserReg(ev) {
     const body = document.getElementById("euBody"), days = (ev.reg || {}).days || [];
     document.getElementById("euWho").textContent = `${ev.committeeName} — طلبات التسجيل`;
@@ -5979,8 +6027,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const all = euReg[ev.id].slice().sort((a, b) => arCmp(a.branch, b.branch) || arCmp(evrName(a), evrName(b)));
     const brSel = document.getElementById("euBranch");
     if (brSel) { brSel.style.display = ""; const cb = brSel.value, brs = [...new Set(all.map(o => o.branch))]; brSel.innerHTML = '<option value="">كل الفروع</option>' + brs.map(b => `<option value="${escHtml(b)}">${escHtml(b)}</option>`).join(""); brSel.value = brs.includes(cb) ? cb : ""; }
-    const q = arNorm(document.getElementById("euSearch").value || ""), fd = daySel ? daySel.value : "", fb = brSel ? brSel.value : "";
-    const rows = all.filter(o => (!q || arNorm(evrName(o) + " " + o.branch).includes(q)) && evrDayOk(ev, o, fd) && (!fb || o.branch === fb));
+    const fd = daySel ? daySel.value : "", { rows } = euRegRows(ev);
     const ekn = evrKidsN(ev, all, "");
     document.getElementById("euStats").innerHTML = `<div class="ev-stat"><b>${all.length}</b><span>إجمالي المسجلين</span></div>` + (ekn ? `<div class="ev-stat"><b>${ekn}</b><span>الأبناء (أقل من 15)</span></div>` : "") + days.map(d => `<div class="ev-stat"><b>${all.filter(o => (o.days || []).includes(d.k)).length}</b><span>${escHtml(d.label)}${d.kids && evrKidsN(ev, all, d.k) ? ` (+${evrKidsN(ev, all, d.k)} أبناء)` : ""}</span></div>`).join("") + evrQs(ev).map(q => `<div class="ev-stat"><b>${all.filter(o => evrDayOk(ev, o, "q:" + q.k)).length}</b><span>${escHtml(q.short || q.q)}</span></div>`).join("") + `<div class="ev-stat"><b>${new Set(all.map(o => o.branch)).size}</b><span>عدد الفروع</span></div>`;
     const hasSt = all.some(o => o.status);
@@ -5996,7 +6043,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const ev = EU(); const body = document.getElementById("euBody");
     if (!ev) { body.innerHTML = '<tr><td>لا توجد فعاليات.</td></tr>'; return; }
     const daySel = document.getElementById("euDay"); if (daySel) daySel.style.display = ev.kind === "reg" ? "" : "none";
-    const brS = document.getElementById("euBranch"); if (brS) brS.style.display = ev.kind === "reg" ? "" : "none";
+    const brS = document.getElementById("euBranch"); if (brS) brS.style.display = "";
     const atB = document.getElementById("euAttBtn"); if (atB) atB.style.display = "";
     const cntEl = document.getElementById("euCount"); if (cntEl) cntEl.textContent = "";
     if (ev.kind === "reg") { renderEvUserReg(ev); return; }
@@ -6006,7 +6053,9 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const fam = en => en.branch === EV_OTHER ? (en.family || "أسرة أخرى") : en.branch;
     const calc = en => { const fee = Number((ev.fees || {})[en.cat] || 0), maid = en.maid ? Number((ev.fees || {}).maid || 0) : 0, due = fee + maid, paid = Number(en.paid || 0); return { due, paid, rem: Math.max(0, due - paid), over: Math.max(0, paid - due) }; };
     const all = (ev.entries || []).slice().sort((a, b) => ((a.branch === EV_OTHER) - (b.branch === EV_OTHER)) || arCmp(fam(a), fam(b)) || arCmp(a.name, b.name));
-    const rows = all.filter(en => !q || arNorm(en.name + " " + fam(en) + " " + (en.mother || "")).includes(q));
+    if (brS) { const cb = brS.value, fs = [...new Set(all.map(fam))]; brS.innerHTML = '<option value="">كل الفروع</option>' + fs.map(b => `<option value="${escHtml(b)}">${escHtml(b)}</option>`).join(""); brS.value = fs.includes(cb) ? cb : ""; }
+    const { rows } = euManRows(ev);
+    if (cntEl) cntEl.textContent = rows.length === all.length ? `${all.length} اسم` : `${rows.length} من ${all.length}`;
     const maids = all.filter(e => e.maid).length;
     let stats = `<div class="ev-stat"><b>${all.length}</b><span>عدد المشاركات</span></div><div class="ev-stat"><b>${new Set(all.map(fam)).size}</b><span>عدد الفروع والأسر</span></div><div class="ev-stat"><b>${maids}</b><span>مع عاملة</span></div>`;
     if (full) { const t = all.reduce((a, en) => { const c = calc(en); a.d += c.due; a.p += c.paid; a.r += c.rem; return a; }, { d: 0, p: 0, r: 0 });
@@ -6021,27 +6070,26 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const ev = EU(); if (!ev) return;
     if (ev.kind === "reg") {
       const day = (document.getElementById("euDay") || {}).value || "";
-      const br = (document.getElementById("euBranch") || {}).value || "";
-      const rows = (euReg[ev.id] || []).filter(o => evrDayOk(ev, o, day) && (!br || o.branch === br)).sort((a, b) => arCmp(a.branch, b.branch) || arCmp(evrName(a), evrName(b)));
+      const R = euRegRows(ev), rows = R.rows;
       const hq = day.startsWith("q:") ? evrQs(ev).find(x => x.k === day.slice(2)) : null;
-      evrOpenPrint(evrPrintHtml(ev, rows, { heading: hq ? "المسجلون في " + (hq.short || hq.q) : "كشف الحضور", day, attend: true, status: rows.some(o => o.status) })); return;
+      evrOpenPrint(evrPrintHtml(ev, rows, { heading: (hq ? "المسجلون في " + (hq.short || hq.q) : "كشف الحضور") + (R.label ? " — " + R.label : ""), day, attend: true, status: rows.some(o => o.status), flat: R.flat, keep: R.flat })); return;
     }
     const full = ev.share === "full";
     let prefs = {}; try { prefs = JSON.parse(localStorage.getItem("shuaibi_official_report_prefs") || "{}"); } catch (e) {}
     const entity = prefs.ofEntity || "المجلس الإداري لأسرة الشعيبي بالأحساء";
-    const fam = en => en.branch === EV_OTHER ? (en.family || "أسرة أخرى") : en.branch;
-    const all = (ev.entries || []).slice().sort((a, b) => ((a.branch === EV_OTHER) - (b.branch === EV_OTHER)) || arCmp(fam(a), fam(b)) || arCmp(a.name, b.name));
-    const g = {}; all.forEach(en => (g[fam(en)] = g[fam(en)] || []).push(en));
+    const fam = euFam, MR = euManRows(ev), all = MR.rows, flat = MR.flat;
+    const g = {}; if (flat) g["__flat"] = all; else all.forEach(en => (g[fam(en)] = g[fam(en)] || []).push(en));
     const calc = en => { const due = Number((ev.fees || {})[en.cat] || 0) + (en.maid ? Number((ev.fees || {}).maid || 0) : 0), paid = Number(en.paid || 0); return { due, paid, rem: due - paid }; };
-    const cols = full ? '<col style="width:6%"><col style="width:30%"><col style="width:20%"><col style="width:9%"><col style="width:11%"><col style="width:12%"><col style="width:12%">' : '<col style="width:6%"><col style="width:32%"><col style="width:26%"><col style="width:10%"><col style="width:26%">';
-    const tbl = arr => `<table class="ev-fix"><colgroup>${cols}</colgroup><thead><tr><th>م</th><th>الاسم</th><th>اسم الأم</th><th>العاملة</th>${full ? "<th>المستحق</th><th>المدفوع</th><th>المتبقي</th>" : "<th>حضور / ملاحظات</th>"}</tr></thead><tbody>
-      ${arr.map((en, i) => { const c = calc(en); return `<tr><td class="c">${i + 1}</td><td>${hEsc(en.name)}</td><td>${hEsc(en.mother || "")}</td><td class="c">${en.maid ? "نعم" : "—"}</td>${full ? `<td class="n">${fmtNum(c.due)}</td><td class="n">${fmtNum(c.paid)}</td><td class="n">${c.rem > 0 ? fmtNum(c.rem) : c.rem < 0 ? "زيادة " + fmtNum(-c.rem) : "✓"}</td>` : "<td></td>"}</tr>`; }).join("")}</tbody></table>`;
+    const matt = (((window.EVX || {}).matt || {})[ev.id]) || {};
+    const cols = (flat ? '<col style="width:13%">' : "") + (full ? '<col style="width:6%"><col style="width:30%"><col style="width:20%"><col style="width:9%"><col style="width:11%"><col style="width:12%"><col style="width:12%">' : '<col style="width:6%"><col style="width:32%"><col style="width:26%"><col style="width:10%"><col style="width:26%">');
+    const tbl = arr => `<table class="ev-fix"><colgroup>${cols}</colgroup><thead><tr>${flat ? "<th>الفرع</th>" : ""}<th>م</th><th>الاسم</th><th>اسم الأم</th><th>العاملة</th>${full ? "<th>المستحق</th><th>المدفوع</th><th>المتبقي</th>" : "<th>حضور / ملاحظات</th>"}</tr></thead><tbody>
+      ${arr.map((en, i) => { const c = calc(en); return `<tr>${flat ? `<td>${hEsc(fam(en))}</td>` : ""}<td class="c">${i + 1}</td><td>${hEsc(en.name)}</td><td>${hEsc(en.mother || "")}</td><td class="c">${en.maid ? "نعم" : "—"}</td>${full ? `<td class="n">${fmtNum(c.due)}</td><td class="n">${fmtNum(c.paid)}</td><td class="n">${c.rem > 0 ? fmtNum(c.rem) : c.rem < 0 ? "زيادة " + fmtNum(-c.rem) : "✓"}</td>` : `<td class="c">${matt[en.id] ? "✅ حضرت" : ""}</td>`}</tr>`; }).join("")}</tbody></table>`;
     const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${hEsc(ev.title)}</title><style>${OFFICIAL_CSS} body{margin:18px;background:#fff}.fr .fr-cover{padding:14px;min-height:0;margin-bottom:12px}.fr .fr-cover img{width:64px}.fr .fr-cover h1{font-size:1.1rem}.fr .fr-cover h2{font-size:1.05rem}
       .ev-grp{break-inside:avoid;page-break-inside:avoid;margin:0 0 12px}.ev-grp-h{display:flex;justify-content:space-between;background:#2F5233;color:#fff;padding:5px 12px;border-radius:8px 8px 0 0;font-size:.92rem;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       table.ev-fix{table-layout:fixed;width:100%}table.ev-fix td{height:24px}@page{size:A4 portrait;margin:10mm}</style></head><body><div class="fr">
-      <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>${hEsc(evTY(ev))} — ${full ? "كشف المشاركات" : "قائمة الأسماء"}</h2>
+      <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>${hEsc(evTY(ev))} — ${full ? "كشف المشاركات" : "قائمة الأسماء"}${MR.label ? " — " + hEsc(MR.label) : ""}</h2>
       <div class="fr-meta"><div><strong>اللجنة المسؤولة:</strong> ${hEsc(ev.committeeName)} — <strong>العدد:</strong> ${all.length}</div><div><strong>تاريخ الطباعة:</strong> ${formatGregorianToday()}</div></div></div>
-      ${Object.keys(g).map(k => `<div class="ev-grp"><div class="ev-grp-h"><b>${hEsc(k)}</b><span>${g[k].length}</span></div>${tbl(g[k])}</div>`).join("")}
+      ${!all.length ? "<p>لا توجد أسماء.</p>" : flat ? tbl(all) : Object.keys(g).map(k => `<div class="ev-grp"><div class="ev-grp-h"><b>${hEsc(k)}</b><span>${g[k].length}</span></div>${tbl(g[k])}</div>`).join("")}
       <div class="fr-foot">${hEsc(entity)} — ${hEsc(evTY(ev))} — ${hEsc(ev.committeeName)}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
     const w = window.open("", "_blank"); if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة."); return; }
     w.document.write(html); w.document.close();
@@ -9054,7 +9102,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       table.ev-fix{table-layout:fixed;width:100%}table.ev-fix td{height:24px}@page{size:A4 portrait;margin:10mm}</style></head><body><div class="fr">
       <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>${hEsc(evTY(ev))} — ${hEsc(opt.heading)}</h2>
       <div class="fr-meta"><div><strong>اللجنة المسؤولة:</strong> ${hEsc(ev.committeeName || "")} — <strong>الأيام:</strong> ${hEsc(dayTxt)} — <strong>العدد:</strong> ${rows.length}${evrKidsN(ev, rows, opt.day) ? ` + الأبناء ${evrKidsN(ev, rows, opt.day)} = ${rows.length + evrKidsN(ev, rows, opt.day)}` : ""}</div><div><strong>تاريخ الطباعة:</strong> ${formatGregorianToday()}</div></div></div>
-      ${!rows.length ? "<p>لا توجد أسماء.</p>" : opt.flat ? tbl(rows.slice().sort((a, b) => arCmp(evrName(a), evrName(b)))) : Object.keys(g).map(k => `<div class="ev-grp"><div class="ev-grp-h"><b>فرع ${hEsc(k)}</b><span>${g[k].length}</span></div>${tbl(g[k])}</div>`).join("")}
+      ${!rows.length ? "<p>لا توجد أسماء.</p>" : opt.flat ? tbl(opt.keep ? rows : rows.slice().sort((a, b) => arCmp(evrName(a), evrName(b)))) : Object.keys(g).map(k => `<div class="ev-grp"><div class="ev-grp-h"><b>فرع ${hEsc(k)}</b><span>${g[k].length}</span></div>${tbl(g[k])}</div>`).join("")}
       <div class="fr-foot">${hEsc(entity)} — ${hEsc(evTY(ev))} — ${hEsc(ev.committeeName || "")}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
   }
   function evrOpenPrint(html) { const w = window.open("", "_blank"); if (!w) { alert("اسمح بالنوافذ المنبثقة للطباعة."); return; } w.document.write(html); w.document.close(); }
