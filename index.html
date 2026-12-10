@@ -469,6 +469,16 @@
   .au-url { text-align:center; font-weight:800; background:#F4F1E4; border-radius:10px; padding:6px; font-size:0.85rem; word-break:break-all; }
   .au-res { border:1px solid var(--border); border-radius:12px; padding:8px 12px; margin:8px 0; background:#FFF; } .au-res-q { font-weight:800; margin-bottom:6px; color:var(--primary-dark); }
   .au-rbar { display:grid; grid-template-columns:110px 1fr 78px; gap:8px; align-items:center; font-size:0.82rem; margin:3px 0; } .au-rbar div { background:#EEE; height:10px; border-radius:6px; overflow:hidden; } .au-rbar i { display:block; height:100%; background:var(--primary); }
+  .evr-nm-bg { position:fixed; inset:0; background:rgba(10,25,12,.55); z-index:3000; display:flex; align-items:center; justify-content:center; padding:16px; }
+  .evr-nm { background:#fff; border-radius:18px; width:100%; max-width:480px; padding:18px 18px 16px; box-shadow:0 20px 50px rgba(0,0,0,.3); text-align:right; max-height:92vh; overflow:auto; }
+  .evr-nm h3 { margin:0 0 8px; color:var(--primary-dark, #1B361E); font-size:1.1rem; }
+  .evr-nm-o { font-size:0.85rem; color:#555; margin:0 0 12px; background:#FBF6E6; border-radius:10px; padding:8px 10px; }
+  .evr-nm-g { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .evr-nm-f { display:flex; flex-direction:column; gap:4px; font-size:0.82rem; font-weight:800; color:#333; } .evr-nm-f .rec-input { width:100%; font-size:16px; }
+  .evr-nm-h { font-size:0.8rem; color:#1E6B3A; background:#EEF6EF; border-radius:10px; padding:8px 10px; margin:12px 0 6px; }
+  .evr-nm-msg { min-height:1.2em; font-size:0.88rem; font-weight:700; margin:6px 0; } .evr-nm-msg.err { color:#B42318; } .evr-nm-msg.ok { color:#1E6B3A; }
+  .evr-nm-a { display:flex; gap:8px; } .evr-nm-a .btn-action { flex:1; justify-content:center; }
+  @media (max-width:640px) { .evr-nm-bg { align-items:flex-end; padding:0; } .evr-nm { border-radius:18px 18px 0 0; max-width:100%; padding-bottom:calc(16px + env(safe-area-inset-bottom)); } }
   .au-title > span:first-child { display:flex; flex-direction:column; gap:2px; } .au-sub { font-size:0.8rem; font-weight:700; color:var(--muted); }
   .au-note { background:#EEF6EF; color:#1E6B3A; border:1px solid #CFE6D3; border-radius:12px; padding:8px 12px; font-size:0.84rem; font-weight:700; margin:10px 0; }
   .au-kpis .ev-stat b { font-size:1.15rem; }
@@ -5859,7 +5869,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "7 ديسمبر — 5";
+  const APP_VERSION = "10 ديسمبر — 1";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -8804,13 +8814,13 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       const st = o.st || {}, au = st.auto || {};
       const mk = (k, lbl, eff) => { const man = typeof o[k] === "boolean"; return `<label title="${man ? "محدد يدوياً" : "تلقائي من السجل"}">${lbl}<input type="checkbox" ${eff ? "checked" : ""} onchange="evrMark('${o.id}','${k}',this.checked)"/><span class="evr-sug ${man ? "man" : ""}">${man ? `يدوي <b onclick="event.preventDefault(); evrMark('${o.id}','${k}',null)" title="إعادته تلقائياً">↺</b>` : "تلقائي"}</span></label>`; };
       return `<tr><td class="m-hide">${i + 1}</td>
-        <td class="text-right m-desc" style="font-weight:800;">${escHtml(evrName(o))}${o.pick ? `<div style="font-size:0.74rem; font-weight:700; color:var(--muted);">👤 ${escHtml(o.pick)}</div>` : ""}${evrKidsHtml(ev, o, "")}</td>
+        <td class="text-right m-desc" style="font-weight:800;">${escHtml(evrName(o))}${o.pick ? `<div style="font-size:0.74rem; font-weight:700; color:var(--muted);">👤 ${escHtml(o.pick)}</div>` : ""}${o.orig ? `<div style="font-size:0.72rem; font-weight:700; color:#8a6d00;" title="الاسم كما سجّله الشخص">✏️ عُدّل — كان: ${escHtml(o.orig)}</div>` : ""}${evrKidsHtml(ev, o, "")}</td>
         <td data-label="الفرع">${escHtml(o.branch)}</td>
         <td data-label="أيام الحضور">${evrDaysLbl(ev, o).map(l => `<span class="evr-day">${escHtml(l)}</span>`).join("")}<div>${evrAnsHtml(ev, o)}</div></td>
         <td data-label="تاريخ التسجيل" style="font-size:0.8rem;">${escHtml(String(o.at || "").slice(0, 10))}${o.updatedAt ? '<div style="font-size:0.7rem; color:var(--muted);">(حدّث تسجيله)</div>' : ""}</td>
         <td data-label="المساهمات"><div class="evr-marks">${mk("c1447", "1447", st.y1447)}${mk("c1448", "1448", st.y1448)}${mk("ex", "معفي", st.exempt)}</div>${(au.nc || []).length ? `<div class="evr-ncst">في قائمة غير المساهمين: ${escHtml(au.nc.join("، "))}</div>` : ""}${au.unk && typeof o.ex !== "boolean" ? `<div class="evr-ncst">غير موجود في السجل — معفي تلقائياً</div>` : ""}${evrYearHtml(o)}${evrPickHtml(o)}</td>
         <td data-label="الحالة"><span class="${EVR_ST[evrSt(o)][1]}">${EVR_ST[evrSt(o)][0]}</span>${evrStSel(o)}</td>
-        <td class="m-actions"><button type="button" class="btn-action btn-outline att-btn" style="color:var(--exp-red);" title="حذف التسجيل" onclick="evrDelete('${o.id}')">🗑️</button></td></tr>`;
+        <td class="m-actions"><button type="button" class="btn-action btn-outline att-btn" title="تعديل الاسم والفرع" onclick="evrEditName('${o.id}')">✏️</button> <button type="button" class="btn-action btn-outline att-btn" style="color:var(--exp-red);" title="حذف التسجيل" onclick="evrDelete('${o.id}')">🗑️</button></td></tr>`;
     }).join("") : `<tr><td colspan="8" style="text-align:center; color:var(--muted);">${all.length ? "لا توجد نتائج بهذه التصفية" : "لا توجد تسجيلات بعد — انسخ رابط صفحة التسجيل وأرسله لأفراد الأسرة"}</td></tr>`;
   }
   // اختيار الحالة يدوياً (مثل: معفي في عام ومساهم في الآخر ← مساهم)
@@ -8874,6 +8884,39 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     if (!confirm(`سيتم تحديد المساهمات لـ ${marks.length} مسجّل من سجل المساهمين (وُجد ${hit} منهم في السجل).\nمن لم يُعثر عليه يُحدَّد «لم يساهم» ويمكنك تعديله يدوياً. متابعة؟`)) return;
     try { const out = await bkCall({ action: "evRegBulk", eventId: ev.id, marks }); evrData[ev.id] = out.list || evrData[ev.id]; renderEvReg(); }
     catch (e) { alert("تعذر الحفظ: " + e.message); }
+  }
+  function evrBranchList(cur) {
+    const b = [...new Set((contribData.menBranches || []).map(x => String(x.name || "").trim()).filter(Boolean))];
+    if (cur && !b.includes(cur)) b.push(cur);
+    return b;
+  }
+  function evrEditName(id) {
+    const ev = EVC(), o = (evrData[ev.id] || []).find(x => x.id === id); if (!o) return;
+    let m = document.getElementById("evrNameModal");
+    if (!m) { m = document.createElement("div"); m.id = "evrNameModal"; m.className = "evr-nm-bg"; m.onclick = e => { if (e.target === m) m.remove(); }; document.body.appendChild(m); }
+    const f = (k, lbl) => `<label class="evr-nm-f"><span>${lbl}</span><input class="rec-input" id="evrNm_${k}" value="${escHtml(o[k] || "")}" autocomplete="off"></label>`;
+    m.innerHTML = `<div class="evr-nm"><h3>✏️ تعديل اسم المسجّل</h3>
+      ${o.orig ? `<p class="evr-nm-o">الاسم كما سجّله: <b>${escHtml(o.orig)}</b></p>` : `<p class="evr-nm-o">الاسم الحالي: <b>${escHtml(evrName(o))} — ${escHtml(o.branch)}</b></p>`}
+      <div class="evr-nm-g">${f("first", "الاسم")}${f("father", "اسم الأب")}${f("grand", "اسم الجد")}
+      <label class="evr-nm-f"><span>الفرع</span><select class="rec-input" id="evrNm_branch">${evrBranchList(o.branch).map(b => `<option ${b === o.branch ? "selected" : ""}>${escHtml(b)}</option>`).join("")}</select></label></div>
+      <p class="evr-nm-h">💡 بعد الحفظ تُحدَّد حالته (مساهم / معفي / غير مساهم) تلقائياً من سجل المساهمين حسب الاسم الجديد.</p>
+      <div id="evrNmMsg" class="evr-nm-msg"></div>
+      <div class="evr-nm-a"><button type="button" class="btn-action" id="evrNmSave" onclick="evrSaveName('${o.id}')">💾 حفظ وتحديد الحالة</button><button type="button" class="btn-action btn-outline" onclick="document.getElementById('evrNameModal').remove()">إلغاء</button></div></div>`;
+    setTimeout(() => { const i = document.getElementById("evrNm_first"); if (i) i.focus(); }, 50);
+  }
+  async function evrSaveName(id) {
+    const ev = EVC(), g = k => String(document.getElementById("evrNm_" + k).value || "").replace(/[ً-ْـ]/g, "").replace(/\s+/g, " ").trim();
+    const patch = { first: g("first"), father: g("father"), grand: g("grand"), branch: g("branch") };
+    const msg = document.getElementById("evrNmMsg"), btn = document.getElementById("evrNmSave");
+    if (![patch.first, patch.father, patch.grand].every(x => /^[ء-ي ]{2,30}$/.test(x)) || !patch.branch) { msg.className = "evr-nm-msg err"; msg.textContent = "اكتب الاسم واسم الأب واسم الجد بالحروف العربية فقط، واختر الفرع."; return; }
+    btn.disabled = true; msg.className = "evr-nm-msg"; msg.textContent = "⏳ جارٍ الحفظ والتعرّف على الحالة...";
+    try {
+      const out = await bkCall({ action: "evRegSet", eventId: ev.id, id, patch });
+      evrData[ev.id] = out.list || evrData[ev.id]; renderEvReg();
+      const o = (evrData[ev.id] || []).find(x => x.id === id), st = o ? evrSt(o) : "";
+      msg.className = "evr-nm-msg ok"; msg.innerHTML = `✅ تم الحفظ — الحالة الآن: <b>${escHtml((EVR_ST[st] || ["—"])[0])}</b>`;
+      setTimeout(() => { const m = document.getElementById("evrNameModal"); if (m) m.remove(); }, 2200);
+    } catch (e) { btn.disabled = false; msg.className = "evr-nm-msg err"; msg.textContent = e.message === "name" ? "الاسم غير صحيح — استخدم الحروف العربية فقط." : "تعذر الحفظ: " + e.message; }
   }
   async function evrDelete(id) {
     const ev = EVC(), o = (evrData[ev.id] || []).find(x => x.id === id); if (!o) return;
