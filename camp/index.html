@@ -204,7 +204,7 @@
       const dt = new Date(EV.deadline + "T12:00:00"), f = o => { try { return new Intl.DateTimeFormat("ar-SA", o).format(dt); } catch (e) { return EV.deadline; } };
       $("deadlineBox").style.display = ""; $("deadlineBox").innerHTML = `⏳ آخر يوم للتسجيل: <b>${esc(f({ calendar: "islamic-umalqura", weekday: "long", day: "numeric", month: "long", year: "numeric" }))}</b><small>الموافق ${esc(f({ calendar: "gregory", day: "numeric", month: "long", year: "numeric" }))}م</small>`;
     }
-    if (!EV.open) { $("closedMsg").style.display = ""; if (EV.expired) $("closedMsg").textContent = "⛔ انتهت فترة التسجيل في هذه الفعالية. شكراً لاهتمامكم."; $("regForm").style.display = "none"; }
+    if (!EV.open) { $("closedMsg").style.display = ""; if (EV.expired) $("closedMsg").textContent = "⛔ انتهت فترة التسجيل في هذه الفعالية. شكراً لاهتمامكم."; $("regForm").style.display = "none"; } else if (EV.full) { $("closedMsg").style.display = ""; $("closedMsg").textContent = "⛔ اكتمل العدد المتاح للتسجيل في هذه الفعالية. شكراً لاهتمامكم."; $("regForm").style.display = "none"; }
     $("loading").style.display = "none"; $("content").style.display = "";
   }
   function dayToggled(i) {

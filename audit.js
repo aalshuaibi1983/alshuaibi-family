@@ -177,6 +177,18 @@
     { type: "text", q: "ما الذي أعجبك أكثر؟", req: false },
     { type: "text", q: "ما اقتراحاتك للتطوير؟", req: false }];
   let svQ = [];
+  window.auOfficialDoc = officialDoc;
+  window.auSvResHtml = (r, pr) => svResHtml(r, pr);
+  window.auSvSummary = async function (evId) {
+    const l = await call({ action: "auSvList" }), out = [];
+    for (const s of (l.list || []).filter(x => x.eventId === evId)) { try { out.push(await call({ action: "auSvResults", id: s.id })); } catch (e) {} }
+    return out;
+  };
+  window.auSvForEvent = async function (evId) {
+    try { await loadDash(); } catch (e) { alert("تعذر فتح الاستبيانات: " + e.message); return; }
+    switchView("audit"); A.tab = "sv"; auShow();
+    setTimeout(() => { auSvOpen("", true); const s = $("svE"); if (s) { s.value = evId; auSvEv(); } }, 350);
+  };
   window.auSvOpen = function (id, tpl) {
     const s = (A.svs || []).find(x => x.id === id) || {};
     const evs = (A.dash && A.dash.events) || [];
@@ -260,12 +272,12 @@
       return `<div class="au-res"><div class="au-res-q">${i + 1}. ${E(q.q)} <small>(${s.n} إجابة)</small></div>${b}</div>`; }).join("");
   }
   const PCSS = `.au-stars{color:#C9A646;letter-spacing:1px}.au-res{break-inside:avoid;border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin:8px 0}.au-res-q{font-weight:800;margin-bottom:6px}.au-rbar{display:grid;grid-template-columns:120px 1fr 90px;gap:8px;align-items:center;font-size:.85rem;margin:3px 0}.au-rbar div{background:#eee;height:12px;border-radius:6px;overflow:hidden}.au-rbar i{display:block;height:100%;background:#2F5233;-webkit-print-color-adjust:exact;print-color-adjust:exact}.au-big{font-size:1.1rem;margin-bottom:4px}.au-texts{margin:0;padding-right:18px;font-size:.85rem;line-height:1.7}.au-muted{color:#666;font-size:.85rem}`;
-  function officialDoc(title, sub, meta, body) {
+  function officialDoc(title, sub, meta, body, foot) {
     let prefs = {}; try { prefs = JSON.parse(localStorage.getItem("shuaibi_official_report_prefs") || "{}"); } catch (e) {}
     const entity = prefs.ofEntity || "المجلس الإداري لأسرة الشعيبي بالأحساء";
-    return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${hEsc(title)}</title><style>${OFFICIAL_CSS} body{margin:18px;background:#fff}.fr .fr-cover{padding:14px;min-height:0;margin-bottom:12px}.fr .fr-cover img{width:64px}.fr .fr-cover h1{font-size:1.1rem}.fr .fr-cover h2{font-size:1.05rem}${PCSS} table{width:100%}@page{size:A4 portrait;margin:10mm}</style></head><body><div class="fr">
+    return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>${hEsc(title)}</title><style>${OFFICIAL_CSS} body{margin:18px;background:#fff}.fr .fr-cover{padding:14px;min-height:0;margin-bottom:12px}.fr .fr-cover img{width:64px}.fr .fr-cover h1{font-size:1.1rem}.fr .fr-cover h2{font-size:1.05rem}${PCSS} table{width:100%} .fr .fr-foot::after{content:none}@page{size:A4 portrait;margin:10mm}</style></head><body><div class="fr">
       <div class="fr-cover"><img src="${LOGO_SRC}" alt=""><h1>${hEsc(entity)}</h1><h2>${hEsc(title)}</h2>${sub ? `<div style="font-weight:800;color:#2F5233">${hEsc(sub)}</div>` : ""}<div class="fr-meta"><div>${meta}</div><div><strong>تاريخ الطباعة:</strong> ${formatGregorianToday()}</div></div></div>
-      ${body}<div class="fr-foot">${hEsc(entity)} — إعداد لجنة المتابعة و التدقيق</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
+      ${body}<div class="fr-foot" style="--x:1">${hEsc(entity)} — إعداد ${hEsc(foot || "لجنة المتابعة و التدقيق")}</div></div><script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`;
   }
   window.auSvPrint = function () { const r = A.res; if (!r) return; evrOpenPrint(officialDoc("نتائج " + r.survey.title, r.survey.eventTitle || r.survey.committeeName || "", `<strong>عدد الإجابات:</strong> ${r.count}`, svResHtml(r, true))); };
   window.auSvExcel = function () {

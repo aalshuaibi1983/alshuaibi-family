@@ -469,6 +469,17 @@
   .au-url { text-align:center; font-weight:800; background:#F4F1E4; border-radius:10px; padding:6px; font-size:0.85rem; word-break:break-all; }
   .au-res { border:1px solid var(--border); border-radius:12px; padding:8px 12px; margin:8px 0; background:#FFF; } .au-res-q { font-weight:800; margin-bottom:6px; color:var(--primary-dark); }
   .au-rbar { display:grid; grid-template-columns:110px 1fr 78px; gap:8px; align-items:center; font-size:0.82rem; margin:3px 0; } .au-rbar div { background:#EEE; height:10px; border-radius:6px; overflow:hidden; } .au-rbar i { display:block; height:100%; background:var(--primary); }
+  .evx-att { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .evx-a { border:1.5px solid #CFD8CF; background:#fff; border-radius:12px; padding:7px 12px; font-weight:800; font-size:0.85rem; cursor:pointer; font-family:inherit; min-height:40px; }
+  .evx-a.on { background:#E6F4EA; border-color:#2F7A45; color:#1E6B3A; }
+  .evx-att-done { font-size:0.74rem; font-weight:800; color:#1E6B3A; margin-top:4px; }
+  .evx-sug { margin-top:6px; display:flex; flex-wrap:wrap; gap:5px; align-items:center; font-size:0.78rem; font-weight:800; color:#8a6d00; }
+  .evx-sug button { border:1px dashed #C9A646; background:#FFF8E1; color:#5B4300; border-radius:10px; padding:4px 9px; font-weight:800; font-size:0.78rem; cursor:pointer; font-family:inherit; }
+  .evx-chk { display:flex; gap:8px; align-items:flex-start; font-size:0.86rem; font-weight:700; padding:6px 0; line-height:1.5; }
+  .evx-chk input { margin-top:3px; width:18px; height:18px; flex:none; }
+  .evx-muted { color:#666; font-size:0.85rem; margin:4px 0; }
+  .evx-toast { position:fixed; bottom:20px; left:50%; transform:translate(-50%, 30px); background:#1B361E; color:#F4E7B8; padding:10px 18px; border-radius:14px; font-weight:800; z-index:3100; opacity:0; pointer-events:none; transition:.25s; box-shadow:0 8px 24px rgba(0,0,0,.25); max-width:90vw; text-align:center; }
+  .evx-toast.show { opacity:1; transform:translate(-50%, 0); }
   .evr-nm-bg { position:fixed; inset:0; background:rgba(10,25,12,.55); z-index:3000; display:flex; align-items:center; justify-content:center; padding:16px; }
   .evr-nm { background:#fff; border-radius:18px; width:100%; max-width:480px; padding:18px 18px 16px; box-shadow:0 20px 50px rgba(0,0,0,.3); text-align:right; max-height:92vh; overflow:auto; }
   .evr-nm h3 { margin:0 0 8px; color:var(--primary-dark, #1B361E); font-size:1.1rem; }
@@ -1411,6 +1422,7 @@
 <select class="rec-input" id="euBranch" onchange="renderEvUser()" style="display:none; max-width:200px;"></select>
 <button class="btn-action btn-outline" onclick="euReg = {}; renderEvUser()" type="button">🔄 تحديث</button>
 <button class="btn-action btn-outline" onclick="euPrint()" type="button">🖨️ طباعة الكشف</button>
+<button class="btn-action btn-outline" id="euAttBtn" onclick="evxAttToggle(1)" style="display:none;" type="button">✅ تسجيل الحضور</button>
 </div>
 <div class="ev-stats eu-stats" id="euStats"></div>
 <div class="eu-count" id="euCount"></div>
@@ -2140,6 +2152,9 @@
 <label>رقم واتساب للاستفسار عن المساهمات (اختياري)<input class="rec-input" dir="ltr" id="evnWa" type="text" placeholder="05xxxxxxxx"/></label>
 <label>الموقع<input class="rec-input" id="evnLoc" type="text"/></label>
 <label>آخر يوم للتسجيل (اختياري)<input class="rec-input" id="evnDeadline" type="date"/><small style="color:var(--muted); font-weight:700;">بعد هذا اليوم يُغلق التسجيل تلقائياً</small></label>
+<label>إغلاق التسجيل في موعد محدد (اختياري)<input class="rec-input" id="evnCloseAt" type="datetime-local"/><small style="color:var(--muted); font-weight:700;">يُغلق تلقائياً في هذا اليوم والساعة</small></label>
+<label>الحد الأقصى لعدد المسجلين (اختياري)<input class="rec-input" id="evnMaxN" type="number" min="0" inputmode="numeric" placeholder="بدون حد"/><small style="color:var(--muted); font-weight:700;">عند اكتماله تظهر «اكتمل العدد» في صفحة التسجيل</small></label>
+<label class="evx-chk" style="grid-column:1/-1;"><input type="checkbox" id="evnNotify"/> 🔔 إشعار على الجوال عند كل تسجيل جديد (لك ولرئيس اللجنة المسؤولة)</label>
 <label style="grid-column:1/-1;">ملاحظة هامة<input class="rec-input" id="evnNote" type="text"/></label>
 <label style="grid-column:1/-1;">صورة الإعلان (رابط — اختياري)<input class="rec-input" dir="ltr" id="evnPoster" type="text"/></label>
 </div>
@@ -2178,9 +2193,9 @@
 <div class="evr-link">
 <div class="evr-link-h"><b>🔗 رابط صفحة التسجيل</b><span class="evr-state" id="evrState"></span></div>
 <div class="evr-url" dir="ltr" id="evrUrl"></div>
-<div class="evr-acts"><button class="btn-action btn-gold" onclick="evrCopy()" type="button">📋 نسخ الرابط</button><a class="btn-action btn-outline" href="#" id="evrOpen" rel="noopener" style="text-decoration:none;" target="_blank">↗ فتح الصفحة</a><button class="btn-action btn-outline" id="evrToggle" onclick="evrToggleOpen()" type="button"></button><button class="btn-action btn-outline" onclick="evNewOpen(true)" type="button">⚙️ إعدادات التسجيل</button><button class="btn-action btn-outline" id="evrShowSt" onclick="evrToggleShowSt()" type="button"></button><span id="evrMsg" style="font-weight:800; font-size:0.85rem;"></span></div>
+<div class="evr-acts"><button class="btn-action btn-gold" onclick="evrCopy()" type="button">📋 نسخ الرابط</button><a class="btn-action btn-outline" href="#" id="evrOpen" rel="noopener" style="text-decoration:none;" target="_blank">↗ فتح الصفحة</a><button class="btn-action btn-outline" id="evrToggle" onclick="evrToggleOpen()" type="button"></button><button class="btn-action btn-outline" onclick="evNewOpen(true)" type="button">⚙️ إعدادات التسجيل</button><button class="btn-action btn-outline" id="evrShowSt" onclick="evrToggleShowSt()" type="button"></button><button class="btn-action btn-outline" onclick="evxRemind()" type="button">📣 رسالة تذكير</button><button class="btn-action btn-outline" id="evxSvBtn" onclick="evxSurvey()" style="display:none;" type="button">📋 استبيان رضا</button><button class="btn-action btn-outline" onclick="evxSummary()" type="button">🧾 ملخص الفعالية</button><span id="evrMsg" style="font-weight:800; font-size:0.85rem;"></span></div>
 </div>
-<div class="section-title" style="margin-top:14px;"><span>📋 طلبات التسجيل</span><button class="btn-action btn-outline" onclick="evrLoad(true)" type="button">🔄 تحديث</button></div>
+<div class="section-title" style="margin-top:14px;"><span>📋 طلبات التسجيل</span><span style="display:flex; gap:6px; flex-wrap:wrap;"><button class="btn-action btn-outline" id="evxAttBtn" onclick="evxAttToggle(0)" type="button">✅ تسجيل الحضور</button><button class="btn-action btn-outline" onclick="evrLoad(true)" type="button">🔄 تحديث</button></span></div>
 <div class="ev-toolbar">
 <input class="rec-input" id="evrSearch" oninput="renderEvReg()" placeholder="🔍 بحث بالاسم..." type="search"/>
 <select class="rec-input" id="evrBranch" onchange="renderEvReg()"></select>
@@ -5869,7 +5884,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "10 ديسمبر — 1";
+  const APP_VERSION = "10 ديسمبر — 2";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -5970,8 +5985,9 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     document.getElementById("euStats").innerHTML = `<div class="ev-stat"><b>${all.length}</b><span>إجمالي المسجلين</span></div>` + (ekn ? `<div class="ev-stat"><b>${ekn}</b><span>الأبناء (أقل من 15)</span></div>` : "") + days.map(d => `<div class="ev-stat"><b>${all.filter(o => (o.days || []).includes(d.k)).length}</b><span>${escHtml(d.label)}${d.kids && evrKidsN(ev, all, d.k) ? ` (+${evrKidsN(ev, all, d.k)} أبناء)` : ""}</span></div>`).join("") + evrQs(ev).map(q => `<div class="ev-stat"><b>${all.filter(o => evrDayOk(ev, o, "q:" + q.k)).length}</b><span>${escHtml(q.short || q.q)}</span></div>`).join("") + `<div class="ev-stat"><b>${new Set(all.map(o => o.branch)).size}</b><span>عدد الفروع</span></div>`;
     const hasSt = all.some(o => o.status);
     document.getElementById("euHead").innerHTML = `<tr><th>م</th><th>الاسم</th><th>الفرع</th><th>أيام الحضور</th>${hasSt ? "<th>الحالة</th>" : ""}<th>تاريخ التسجيل</th></tr>`;
-    body.innerHTML = rows.map((o, i) => `<tr><td class="m-hide">${i + 1}</td><td class="m-desc" style="font-weight:800;"><span class="eu-n">${i + 1}</span> ${escHtml(evrName(o))}${evrKidsHtml(ev, o, fd)}</td><td data-label="الفرع">${escHtml(o.branch)}</td><td data-label="أيام الحضور">${evrDaysLbl(ev, o).map(l => `<span class="evr-day">${escHtml(l)}</span>`).join("")}<div>${evrAnsHtml(ev, o)}</div></td>${hasSt ? `<td data-label="الحالة"><span class="${EVR_ST[evrSt(o)][1]}">${EVR_ST[evrSt(o)][0]}</span></td>` : ""}<td class="m-hide">${escHtml(String(o.at || "").slice(0, 10))}</td></tr>`).join("") || '<tr><td colspan="6">لا توجد تسجيلات بهذه التصفية.</td></tr>';
+    body.innerHTML = rows.map((o, i) => `<tr><td class="m-hide">${i + 1}</td><td class="m-desc" style="font-weight:800;"><span class="eu-n">${i + 1}</span> ${escHtml(evrName(o))}${evrKidsHtml(ev, o, fd)}</td><td data-label="الفرع">${escHtml(o.branch)}</td><td data-label="أيام الحضور">${evrDaysLbl(ev, o).map(l => `<span class="evr-day">${escHtml(l)}</span>`).join("")}<div>${evrAnsHtml(ev, o)}</div>${window.evxAttHtml ? evxAttHtml(ev, o, 1) : ""}</td>${hasSt ? `<td data-label="الحالة"><span class="${EVR_ST[evrSt(o)][1]}">${EVR_ST[evrSt(o)][0]}</span></td>` : ""}<td class="m-hide">${escHtml(String(o.at || "").slice(0, 10))}</td></tr>`).join("") || '<tr><td colspan="6">لا توجد تسجيلات بهذه التصفية.</td></tr>';
     const cnt = document.getElementById("euCount"); if (cnt) { const rk = evrKidsN(ev, rows, fd); cnt.textContent = (rows.length === all.length ? `${all.length} مسجّل` : `${rows.length} من ${all.length} مسجّل`) + (rk ? ` + ${rk} من الأبناء` : ""); }
+    if (window.evxAttStats) document.getElementById("euStats").insertAdjacentHTML("beforeend", evxAttStats(ev, all, 1));
     if (hasSt) document.getElementById("euStats").innerHTML += ["contrib", "exempt", "non", "review", "unknown"].filter(k => k !== "review" || all.some(o => evrSt(o) === "review")).map(k => `<div class="ev-stat"><b>${all.filter(o => evrSt(o) === k).length}</b><span>${EVR_ST[k][0].replace(/^\S+\s/, "")}</span></div>`).join("");
   }
   function renderEvUser() {
@@ -5981,6 +5997,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     if (!ev) { body.innerHTML = '<tr><td>لا توجد فعاليات.</td></tr>'; return; }
     const daySel = document.getElementById("euDay"); if (daySel) daySel.style.display = ev.kind === "reg" ? "" : "none";
     const brS = document.getElementById("euBranch"); if (brS) brS.style.display = ev.kind === "reg" ? "" : "none";
+    const atB = document.getElementById("euAttBtn"); if (atB) atB.style.display = ev.kind === "reg" ? "" : "none";
     const cntEl = document.getElementById("euCount"); if (cntEl) cntEl.textContent = "";
     if (ev.kind === "reg") { renderEvUserReg(ev); return; }
     const full = ev.share === "full";
@@ -8740,10 +8757,13 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     return `${base}register.html?e=${encodeURIComponent(ev.id)}`;
   }
   function evRenderRegHead(ev) {
-    const reg = ev.reg || {}, expired = !!(reg.deadline && todayG() > reg.deadline), open = reg.open !== false && !expired, url = evRegUrl(ev);
+    const reg = ev.reg || {}, nowL = (() => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); })();
+    const timeUp = !!(reg.closeAt && nowL >= String(reg.closeAt).slice(0, 16)), full = Number(reg.maxN) > 0 && (evrData[ev.id] || []).length >= Number(reg.maxN);
+    const expired = !!(reg.deadline && todayG() > reg.deadline) || timeUp, open = reg.open !== false && !expired, url = evRegUrl(ev);
     document.getElementById("evrUrl").textContent = url;
     document.getElementById("evrOpen").href = url;
-    const st = document.getElementById("evrState"); st.textContent = (open ? "🟢 التسجيل مفتوح" : expired ? "🔴 انتهى موعد التسجيل" : "🔴 التسجيل مغلق") + (reg.deadline ? ` — آخر يوم ${reg.deadline}` : ""); st.classList.toggle("closed", !open);
+    const st = document.getElementById("evrState"); st.textContent = (open ? (full ? "🟠 اكتمل العدد" : "🟢 التسجيل مفتوح") : expired ? "🔴 انتهى موعد التسجيل" : "🔴 التسجيل مغلق") + (reg.deadline ? ` — آخر يوم ${reg.deadline}` : "") + (reg.closeAt ? ` — يُغلق ${String(reg.closeAt).replace("T", " الساعة ")}` : "") + (Number(reg.maxN) > 0 ? ` — الحد ${reg.maxN} مسجّل` : ""); st.classList.toggle("closed", !open || full);
+    if (window.evxHead) evxHead(ev);
     document.getElementById("evrToggle").textContent = open ? "⏸ إيقاف التسجيل" : "▶ فتح التسجيل";
     document.getElementById("evrShowSt").textContent = reg.showStatus ? "👁 الحالة ظاهرة لرئيس اللجنة — إخفاء" : "🙈 الحالة مخفية عن رئيس اللجنة — إظهار";
     const days = reg.days || [];
@@ -8807,7 +8827,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     document.getElementById("evStats").innerHTML = stat("إجمالي المسجلين", fmtInt(all.length), "gold") + (kn ? stat("الأبناء (أقل من 15)", fmtInt(kn), "gold") : "") + days.map(x => stat(x.label + (x.kids && evrKidsN(ev, all, x.k) ? ` (+${evrKidsN(ev, all, x.k)} أبناء)` : ""), fmtInt(all.filter(o => (o.days || []).includes(x.k)).length))).join("") +
       (days.length > 1 ? stat("الأيام كلها", fmtInt(all.filter(o => (o.days || []).length === days.length).length)) : "") +
       evrQs(ev).map(q => stat(q.short || q.q, fmtInt(all.filter(o => evrDayOk(ev, o, "q:" + q.k)).length))).join("") +
-      stat("مساهم في العامين", fmtInt(all.filter(o => evrSt(o) === "contrib").length), "green") + stat("معفي", fmtInt(all.filter(o => evrSt(o) === "exempt").length)) + stat("غير مساهم", fmtInt(all.filter(o => evrSt(o) === "non").length), "red") + (all.some(o => evrSt(o) === "review") ? stat("يحتاج مراجعة", fmtInt(all.filter(o => evrSt(o) === "review").length)) : "") + stat("غير موجود في السجل", fmtInt(all.filter(o => evrSt(o) === "unknown").length));
+      stat("مساهم في العامين", fmtInt(all.filter(o => evrSt(o) === "contrib").length), "green") + stat("معفي", fmtInt(all.filter(o => evrSt(o) === "exempt").length)) + stat("غير مساهم", fmtInt(all.filter(o => evrSt(o) === "non").length), "red") + (all.some(o => evrSt(o) === "review") ? stat("يحتاج مراجعة", fmtInt(all.filter(o => evrSt(o) === "review").length)) : "") + stat("غير موجود في السجل", fmtInt(all.filter(o => evrSt(o) === "unknown").length)) + (window.evxAttStats ? evxAttStats(ev, all, 0) : "");
     const body = document.getElementById("evrBody"); if (!body) return;
     if (!evrData[ev.id]) { body.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--muted);">⏳ جارٍ التحميل...</td></tr>'; return; }
     body.innerHTML = rows.length ? rows.map((o, i) => {
@@ -8816,9 +8836,9 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       return `<tr><td class="m-hide">${i + 1}</td>
         <td class="text-right m-desc" style="font-weight:800;">${escHtml(evrName(o))}${o.pick ? `<div style="font-size:0.74rem; font-weight:700; color:var(--muted);">👤 ${escHtml(o.pick)}</div>` : ""}${o.orig ? `<div style="font-size:0.72rem; font-weight:700; color:#8a6d00;" title="الاسم كما سجّله الشخص">✏️ عُدّل — كان: ${escHtml(o.orig)}</div>` : ""}${evrKidsHtml(ev, o, "")}</td>
         <td data-label="الفرع">${escHtml(o.branch)}</td>
-        <td data-label="أيام الحضور">${evrDaysLbl(ev, o).map(l => `<span class="evr-day">${escHtml(l)}</span>`).join("")}<div>${evrAnsHtml(ev, o)}</div></td>
+        <td data-label="أيام الحضور">${evrDaysLbl(ev, o).map(l => `<span class="evr-day">${escHtml(l)}</span>`).join("")}<div>${evrAnsHtml(ev, o)}</div>${window.evxAttHtml ? evxAttHtml(ev, o, 0) : ""}</td>
         <td data-label="تاريخ التسجيل" style="font-size:0.8rem;">${escHtml(String(o.at || "").slice(0, 10))}${o.updatedAt ? '<div style="font-size:0.7rem; color:var(--muted);">(حدّث تسجيله)</div>' : ""}</td>
-        <td data-label="المساهمات"><div class="evr-marks">${mk("c1447", "1447", st.y1447)}${mk("c1448", "1448", st.y1448)}${mk("ex", "معفي", st.exempt)}</div>${(au.nc || []).length ? `<div class="evr-ncst">في قائمة غير المساهمين: ${escHtml(au.nc.join("، "))}</div>` : ""}${au.unk && typeof o.ex !== "boolean" ? `<div class="evr-ncst">غير موجود في السجل — معفي تلقائياً</div>` : ""}${evrYearHtml(o)}${evrPickHtml(o)}</td>
+        <td data-label="المساهمات"><div class="evr-marks">${mk("c1447", "1447", st.y1447)}${mk("c1448", "1448", st.y1448)}${mk("ex", "معفي", st.exempt)}</div>${(au.nc || []).length ? `<div class="evr-ncst">في قائمة غير المساهمين: ${escHtml(au.nc.join("، "))}</div>` : ""}${au.unk && typeof o.ex !== "boolean" ? `<div class="evr-ncst">غير موجود في السجل — معفي تلقائياً</div>` : ""}${evrYearHtml(o)}${evrPickHtml(o)}${window.evxSuggHtml ? evxSuggHtml(o) : ""}</td>
         <td data-label="الحالة"><span class="${EVR_ST[evrSt(o)][1]}">${EVR_ST[evrSt(o)][0]}</span>${evrStSel(o)}</td>
         <td class="m-actions"><button type="button" class="btn-action btn-outline att-btn" title="تعديل الاسم والفرع" onclick="evrEditName('${o.id}')">✏️</button> <button type="button" class="btn-action btn-outline att-btn" style="color:var(--exp-red);" title="حذف التسجيل" onclick="evrDelete('${o.id}')">🗑️</button></td></tr>`;
     }).join("") : `<tr><td colspan="8" style="text-align:center; color:var(--muted);">${all.length ? "لا توجد نتائج بهذه التصفية" : "لا توجد تسجيلات بعد — انسخ رابط صفحة التسجيل وأرسله لأفراد الأسرة"}</td></tr>`;
@@ -8965,6 +8985,9 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     document.getElementById("evnWa").value = reg ? (inf.wa || "") : T ? T.wa : "";
     document.getElementById("evnPoster").value = reg ? (reg.poster || "") : T ? T.poster : "";
     document.getElementById("evnDeadline").value = reg ? (reg.deadline || "") : "";
+    document.getElementById("evnCloseAt").value = reg ? (reg.closeAt || "") : "";
+    document.getElementById("evnMaxN").value = reg && Number(reg.maxN) > 0 ? reg.maxN : "";
+    document.getElementById("evnNotify").checked = !reg || reg.notify !== false;
     const days = reg ? (reg.days || []) : T ? T.days : [{ k: "d1", label: "اليوم الأول" }];
     document.getElementById("evnDays").innerHTML = days.map(evnDayRow).join("");
     document.getElementById("evnMsg").textContent = "";
@@ -8989,7 +9012,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
         const qs = g("qs").split(/[؛;]/).map(x => x.trim()).filter(Boolean).map((q, j) => { const prev = old.find(o => o.q === q) || old[j] || {}; let qk = prev.k || ("q" + (i + 1) + "_" + (j + 1)); while (usedQ.has(qk)) qk += "x"; usedQ.add(qk); return { k: qk, q, short: (prev.q === q && prev.short) || q.replace(/^هل\s+(ستشارك|ستشاركين|تشارك)\s+في\s+/, "").replace(/[؟?]\s*$/, "") }; });
         const d = { k, label: g("label").trim(), date: g("date").trim(), note: g("note").trim() }; if (qs.length) d.qs = qs; if ((row.querySelector('[data-dk="kids"]') || {}).checked) d.kids = true; return d; }).filter(d => d.label);
       if (!days.length) { msg.textContent = "أضف يوماً واحداً على الأقل"; return; }
-      reg = { days, intro: v("evnIntro"), poster: v("evnPoster"), deadline: v("evnDeadline"), info: { time: v("evnTime"), meet: v("evnMeet"), loc: v("evnLoc"), note: v("evnNote"), start: v("evnStart"), wa: v("evnWa").replace(/[^\d+]/g, "") } };
+      reg = { days, intro: v("evnIntro"), poster: v("evnPoster"), deadline: v("evnDeadline"), closeAt: v("evnCloseAt"), maxN: Math.max(0, parseInt(v("evnMaxN"), 10) || 0), notify: document.getElementById("evnNotify").checked, info: { time: v("evnTime"), meet: v("evnMeet"), loc: v("evnLoc"), note: v("evnNote"), start: v("evnStart"), wa: v("evnWa").replace(/[^\d+]/g, "") } };
     }
     if (evnEditing) {
       evSave(e => { e.title = title; e.year = year; e.committeeName = com; e.share = document.getElementById("evnShare").value; e.reg = Object.assign({}, e.reg || {}, reg); });
@@ -9596,4 +9619,5 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 </div>
 <script src="qr.js"></script>
 <script src="audit.js"></script>
+<script src="evx.js"></script>
 </body></html>
