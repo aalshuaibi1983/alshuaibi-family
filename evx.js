@@ -20,9 +20,37 @@
 
   // ---------- 1) تسجيل الحضور ----------
   function attBtns() {
-    ["evxAttBtn", "euAttBtn"].forEach(id => { const b = $(id); if (b) { b.textContent = X.att ? "⏹ إنهاء تسجيل الحضور" : "✅ تسجيل الحضور"; b.classList.toggle("btn-gold", X.att); } });
+    ["evxAttBtn", "euAttBtn", "evxMAttBtn"].forEach(id => { const b = $(id); if (b) { b.textContent = X.att ? "⏹ إنهاء تسجيل الحضور" : "✅ تسجيل الحضور"; b.classList.toggle("btn-gold", X.att); } });
   }
-  window.evxAttToggle = head => { X.att = !X.att; attBtns(); head ? renderEvUser() : renderEvReg(); if (X.att) toast("✅ اضغط على اليوم بجانب كل اسم لتسجيل حضوره"); };
+  const rr = w => w === 1 ? renderEvUser() : w === 2 ? renderEvents() : renderEvReg();
+  window.evxAttToggle = w => { X.att = !X.att; attBtns(); rr(w); if (X.att) toast(w === 2 || (w === 1 && EU() && EU().kind !== "reg") ? "✅ اضغط «تسجيل الحضور» بجانب كل اسم عند وصوله" : "✅ اضغط على اليوم بجانب كل اسم لتسجيل حضوره"); };
+
+  // ---------- حضور فعاليات القائمة اليدوية (مثل القرقيعان) ----------
+  X.matt = {}; X.mld = {};
+  async function mLoad(ev, w) {
+    try { const out = await (w === 1 ? reqCall : bkCall)({ action: "evAttList", eventId: ev.id }); X.matt[ev.id] = out.att || {}; }
+    catch (e) { X.matt[ev.id] = X.matt[ev.id] || {}; }
+    rr(w);
+  }
+  window.evxMAttHtml = (ev, en, w) => {
+    const m = X.matt[ev.id];
+    if (!m) { if (!X.mld[ev.id]) { X.mld[ev.id] = 1; mLoad(ev, w); } return ""; }
+    const on = !!m[en.id];
+    if (!X.att) return on ? '<div class="evx-att-done">✅ حضرت</div>' : "";
+    return `<div class="evx-att"><button type="button" class="evx-a ${on ? "on" : ""}" onclick="evxMAtt('${en.id}',${w})">${on ? "✅ حضرت" : "⬜ تسجيل الحضور"}</button></div>`;
+  };
+  window.evxMAtt = async (id, w) => {
+    const ev = w === 1 ? EU() : EVC(), m = X.matt[ev.id] = X.matt[ev.id] || {};
+    const val = !m[id]; if (val) m[id] = new Date().toISOString(); else delete m[id];
+    rr(w);
+    try { const out = await (w === 1 ? reqCall : bkCall)({ action: "evAttSet", eventId: ev.id, entryId: id, val }); X.matt[ev.id] = out.att || m; rr(w); }
+    catch (e) { alert("تعذر حفظ الحضور: " + (e.message === "bad" ? "الخادم يحتاج تحديثاً" : e.message)); delete X.matt[ev.id]; delete X.mld[ev.id]; rr(w); }
+  };
+  window.evxMAttStats = (ev, entries, w) => {
+    const m = X.matt[ev.id] || {}, at = entries.filter(e => m[e.id]).length;
+    if (!X.att && !at) return "";
+    return w === 1 ? `<div class="ev-stat green"><b>${at} / ${entries.length}</b><span>الحضور</span></div>` : `<div class="ev-stat green"><span>الحضور</span><b>${at} من ${entries.length}</b></div>`;
+  };
   window.evxAttHtml = (ev, o, head) => {
     const days = ((ev.reg || {}).days || []).filter(d => (o.days || []).includes(d.k)), at = o.att || {};
     if (!X.att) { const done = days.filter(d => at[d.k]); return done.length ? `<div class="evx-att-done">${done.map(d => `✅ حضر ${E(d.label)}`).join(" · ")}</div>` : ""; }

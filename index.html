@@ -2246,7 +2246,7 @@
 </form>
 </div>
 <div class="section-card" id="evEntriesCard">
-<div class="section-title"><span>📋 كشف المشاركات</span></div>
+<div class="section-title"><span>📋 كشف المشاركات</span><button class="btn-action btn-outline" id="evxMAttBtn" onclick="evxAttToggle(2)" type="button">✅ تسجيل الحضور</button></div>
 <div class="ev-toolbar">
 <input class="rec-input" id="evSearch" oninput="renderEvents()" placeholder="🔍 بحث بالاسم أو اسم الوالدة..." type="search"/>
 <select class="rec-input" id="evFilterBranch" onchange="renderEvents()"></select>
@@ -5884,7 +5884,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "10 ديسمبر — 2";
+  const APP_VERSION = "10 ديسمبر — 3";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -5997,7 +5997,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     if (!ev) { body.innerHTML = '<tr><td>لا توجد فعاليات.</td></tr>'; return; }
     const daySel = document.getElementById("euDay"); if (daySel) daySel.style.display = ev.kind === "reg" ? "" : "none";
     const brS = document.getElementById("euBranch"); if (brS) brS.style.display = ev.kind === "reg" ? "" : "none";
-    const atB = document.getElementById("euAttBtn"); if (atB) atB.style.display = ev.kind === "reg" ? "" : "none";
+    const atB = document.getElementById("euAttBtn"); if (atB) atB.style.display = "";
     const cntEl = document.getElementById("euCount"); if (cntEl) cntEl.textContent = "";
     if (ev.kind === "reg") { renderEvUserReg(ev); return; }
     const full = ev.share === "full";
@@ -6011,10 +6011,10 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     let stats = `<div class="ev-stat"><b>${all.length}</b><span>عدد المشاركات</span></div><div class="ev-stat"><b>${new Set(all.map(fam)).size}</b><span>عدد الفروع والأسر</span></div><div class="ev-stat"><b>${maids}</b><span>مع عاملة</span></div>`;
     if (full) { const t = all.reduce((a, en) => { const c = calc(en); a.d += c.due; a.p += c.paid; a.r += c.rem; return a; }, { d: 0, p: 0, r: 0 });
       stats += `<div class="ev-stat"><b>${fmtNum(t.d)}</b><span>المستحق</span></div><div class="ev-stat"><b>${fmtNum(t.p)}</b><span>المدفوع</span></div><div class="ev-stat"><b>${fmtNum(t.r)}</b><span>المتبقي</span></div>`; }
-    document.getElementById("euStats").innerHTML = stats;
+    document.getElementById("euStats").innerHTML = stats + (window.evxMAttStats ? evxMAttStats(ev, all, 1) : "");
     document.getElementById("euHead").innerHTML = `<tr><th>م</th><th>الاسم</th><th>الفرع / الأسرة</th><th>اسم الأم</th><th>العاملة</th>${full ? "<th>الفئة</th><th>المستحق</th><th>المدفوع</th><th>المتبقي</th>" : ""}</tr>`;
     body.innerHTML = rows.map((en, i) => { const c = full ? calc(en) : null;
-      return `<tr><td data-label="م">${i + 1}</td><td data-label="الاسم" style="font-weight:700;">${escHtml(en.name)}</td><td data-label="الفرع / الأسرة">${escHtml(fam(en))}</td><td data-label="اسم الأم">${escHtml(en.mother || "—")}</td><td data-label="العاملة">${en.maid ? "نعم" : "—"}</td>
+      return `<tr><td data-label="م">${i + 1}</td><td data-label="الاسم" style="font-weight:700;">${escHtml(en.name)}${window.evxMAttHtml ? evxMAttHtml(ev, en, 1) : ""}</td><td data-label="الفرع / الأسرة">${escHtml(fam(en))}</td><td data-label="اسم الأم">${escHtml(en.mother || "—")}</td><td data-label="العاملة">${en.maid ? "نعم" : "—"}</td>
       ${full ? `<td data-label="الفئة">${en.cat === "contrib" ? "ابنة مساهم" : "ابنة غير مساهم"}</td><td data-label="المستحق">${fmtNum(c.due)}</td><td data-label="المدفوع">${fmtNum(c.paid)}</td><td data-label="المتبقي">${c.rem ? fmtNum(c.rem) : c.over ? "زيادة " + fmtNum(c.over) : "✓"}</td>` : ""}</tr>`; }).join("") || '<tr><td colspan="9">لا توجد نتائج.</td></tr>';
   }
   function euPrint() {
@@ -8499,7 +8499,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       stat("إجمالي المستحق", fmtNum(sum("due")), "gold") +
       stat("إجمالي المدفوع", fmtNum(sum("paid")), "green") +
       stat("المتبقي (الفرق)", fmtNum(sum("rem")) + (all.some(x => x.rem) ? ` <small style="font-size:0.7em;">(${all.filter(x => x.rem).length})</small>` : ""), sum("rem") > 0 ? "red" : "green") +
-      (sum("over") ? stat("زيادة مدفوعة", fmtNum(sum("over")) + ` <small style="font-size:0.7em;">(${all.filter(x => x.over).length})</small>`, "gold") : "");
+      (sum("over") ? stat("زيادة مدفوعة", fmtNum(sum("over")) + ` <small style="font-size:0.7em;">(${all.filter(x => x.over).length})</small>`, "gold") : "") +
+      (window.evxMAttStats ? evxMAttStats(ev, ev.entries, 2) : "");
     // table
     const q = nameTokens((document.getElementById("evSearch") || {}).value || "");
     const fbv = (filt || {}).value || "", st = (document.getElementById("evFilterStatus") || {}).value || "";
@@ -8511,7 +8512,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       const diffCls = x.diff > 0 ? "bal-neg" : x.diff < 0 ? "bal-pos" : "";
       return `<tr>
         <td class="m-hide">${i + 1}</td>
-        <td class="text-right m-desc" style="font-weight:800;">${escHtml(en.name)}${en.note ? `<div style="font-size:0.74rem; color:var(--muted);">${escHtml(en.note)}</div>` : ""}</td>
+        <td class="text-right m-desc" style="font-weight:800;">${escHtml(en.name)}${en.note ? `<div style="font-size:0.74rem; color:var(--muted);">${escHtml(en.note)}</div>` : ""}${window.evxMAttHtml ? evxMAttHtml(ev, en, 2) : ""}</td>
         <td data-label="الفرع / الأسرة">${escHtml(evFamily(en))}${en.branch === EV_OTHER ? ' <span class="cat-chip" style="margin:0;">من خارج الأسرة</span>' : ""}</td>
         <td data-label="اسم الوالدة">${escHtml(en.mother || "—")}</td>
         <td data-label="الاستحقاق"><span class="nc-chip ${en.cat === "contrib" ? "nc-paid" : "nc-match"}">${en.cat === "contrib" ? "بنت مساهم" : "بنت غير مساهم"}</span> ${fmtNum(x.fee).replace(".00", "")}</td>
