@@ -4156,9 +4156,37 @@ ${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.open
     return n < 0 ? `(${fmtNum(-n)})` : fmtNum(n);
   }
 
+  // هل الفروقات مجرد نقل بين الحسابات (مجموعها صفر لكل سنة)؟ عندها هي إعادة تصنيف وليست فرقاً في الأموال
+  function adjNetZero(list) {
+    const by = {}; (list || []).forEach(a => { by[a.year] = (by[a.year] || 0) + Number(a.amount || 0); });
+    const ys = Object.keys(by); return ys.length > 0 && ys.every(y => Math.abs(by[y]) < 0.01);
+  }
+  function adjAny(st) { return Math.abs(st.tot.adjust) > 0.004 || st.accounts.some(a => Math.abs(a.adjust || 0) > 0.004); }
   function adjLabel(st) {
     const ys = Array.from(new Set(st.adjInRange.map(a => a.year)));
-    return `تسوية فروقات الأرصدة الافتتاحية${ys.length ? " لسنة " + ys.map(y => y + "هـ").join(" و") : ""}`;
+    const yt = ys.length ? " لسنة " + ys.map(y => y + "هـ").join(" و") : "";
+    return adjNetZero(st.adjInRange) ? `إعادة تصنيف الأرصدة الافتتاحية بين الحسابات${yt}` : `تسوية فروقات الأرصدة الافتتاحية${yt}`;
+  }
+
+  // إيضاح الأرصدة بين السنتين الهجريتين: يفرّق بين إعادة التصنيف (مجموعها صفر) والفروقات الفعلية التي تحتاج تحليلاً
+  function adjNoteHtml(list) {
+    const u = unifiedLedger(), years = Array.from(new Set(list.map(a => a.year))).sort(), parts = [];
+    years.forEach(y => {
+      const L = list.filter(a => a.year === y), net = L.reduce((t, a) => t + Number(a.amount || 0), 0);
+      const py = String(Number(y) - 1);
+      const prevTot = Object.values(u.carried).reduce((t, v) => t + Number(v || 0), 0) + u.entries.filter(e => Number(e.year) < Number(y)).reduce((t, e) => t + e.rev - e.exp, 0) + u.adjustments.filter(x => Number(x.year) < Number(y)).reduce((t, x) => t + Number(x.amount || 0), 0);
+      const openTot = prevTot + net;
+      if (Math.abs(net) < 0.01) {
+        const from = L.filter(a => a.amount < 0), to = L.filter(a => a.amount > 0);
+        const moves = from.map(f => { const t = to.find(x => Math.abs(x.amount + f.amount) < 0.01) || to[0]; return `نُقل <strong>${fmtAcc(-f.amount)} ر.س</strong> من حساب «${hEsc(f.acc)}» إلى حساب «${hEsc(t ? t.acc : "")}»`; }).join("، و");
+        const src = from.map(f => u.entries.find(e => e.year === py && e.acc === f.acc && Math.abs(Number(e.rev || 0) - (-f.amount)) < 0.01)).filter(Boolean);
+        parts.push(`عند ترحيل الأرصدة إلى سنة ${y}هـ ${moves}، لتطابق الأرصدة الافتتاحية أرصدة الحسابات البنكية الفعلية.${src.length ? ` وسبب ذلك القيد المسجل في نهاية سنة ${py}هـ: «${hEsc(src[0].t.desc)}»؛ إذ أُثبت المبلغ في حساب «${hEsc(src[0].acc)}» بينما هو مودع فعلياً في الحساب البنكي الآخر.` : ""} هذا النقل إعادة تصنيف بين الحسابات وليس فرقاً في الأموال: مجموع أرصدة إقفال جميع الحسابات لسنة ${py}هـ (${fmtAcc(prevTot)} ر.س) يساوي مجموع الأرصدة الافتتاحية لسنة ${y}هـ (${fmtAcc(openTot)} ر.س)، ولذلك لا يؤثر على إجمالي المقبوضات أو المدفوعات أو الرصيد النقدي، ويظهر أثره في عمود «التسويات» لكل حساب فقط.`);
+      } else {
+        parts.push(`الأرصدة الافتتاحية المسجلة لسنة ${y}هـ لا تطابق رصيد إقفال السنة السابقة المحسوب من الحركات: ${L.map(a => `${hEsc(a.acc)}: الافتتاحي ${fmtAcc(a.opening)} مقابل الإقفال ${fmtAcc(a.prevClosing)}، والفرق ${fmtAcc(a.amount)} ر.س`).join("؛ ")}. صافي الفرق ${fmtAcc(net)} ر.س، وقد أُظهر بنداً مستقلاً بتاريخ بداية السنة. <strong>يلزم من المحاسب تحليل هذا الفرق وتوثيق سببه قبل الاعتماد.</strong>`);
+      }
+    });
+    const zero = adjNetZero(list);
+    return `<li><strong>${zero ? "إعادة تصنيف الأرصدة بين الحسابات عند الانتقال بين السنتين الهجريتين" : "تسوية فروقات الأرصدة بين السنتين الهجريتين"}:</strong> ${parts.join(" ")}</li>`;
   }
 
   // ===== Sheet builders =====
@@ -4171,7 +4199,7 @@ ${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.open
   }
 
   function sheetSummary(st, entityName, titleWord) {
-    const hasAdj = Math.abs(st.tot.adjust) > 0.004;
+    const hasAdj = adjAny(st);
     const W = hasAdj ? 7 : 6;
     const t = xTitleRows(`${entityName} — ${titleWord || "ملخص الحسابات"} ${st.L.period}`, `آخر تحديث للبيانات: ${lastUpdatedStr}${st.L.yearsNote} — المبالغ بالريال السعودي`, W);
     const rows = t.rows;
@@ -4340,10 +4368,11 @@ ${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.open
     merges.push(`A${rows.length}:C${rows.length}`);
     const surplusRow = rows.length;
     let adjRow = null;
-    if (Math.abs(st.tot.adjust) > 0.004) {
+    if (adjAny(st)) {
       rows.push([]);
+      const nz = adjNetZero(st.adjInRange);
       const adjList = st.adjInRange.map(a => ({ type: adjLabel(st), account: a.acc, count: 1, amount: a.amount }));
-      adjRow = section("ثالثاً: تسويات الأرصدة بين السنتين الهجريتين", adjList, st.tot.adjust, "إجمالي التسويات");
+      adjRow = section(nz ? "ثالثاً: إعادة تصنيف الأرصدة بين الحسابات (لا تغيّر الإجمالي)" : "ثالثاً: تسويات الأرصدة بين السنتين الهجريتين", adjList, st.tot.adjust, nz ? "صافي إعادة التصنيف" : "إجمالي التسويات");
     }
     rows.push([C(st.L.closing, XS.TOT_LBL), C("", XS.TOT_LBL), C("", XS.TOT_LBL), F(`D${openRow}+D${surplusRow}${adjRow ? `+D${adjRow}` : ""}`, st.tot.closing, XS.TOT_NUM)]);
     merges.push(`A${rows.length}:C${rows.length}`);
@@ -4497,7 +4526,7 @@ ${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.open
     const today = formatGregorianToday();
     const draftNote = o.isDraft ? `<div class="fr-draftnote">مسودة لأغراض المراجعة — غير مدققة ولا يُعتمد عليها قبل مطابقتها واعتمادها من المحاسب القانوني</div>` : "";
     const secHead = (no, title, sub) => `<div class="fr-head"><div><h3>${title}</h3><div class="fr-sub">${sub}</div></div><span class="fr-no">${no}</span></div>`;
-    const hasAdj = Math.abs(st.tot.adjust) > 0.004;
+    const hasAdj = adjAny(st);
     const adjTd = v => hasAdj ? `<td class="n">${fmtAcc(v)}</td>` : "";
     const accRows = st.accounts.map((a, i) => `<tr><td class="c">${i + 1}</td><td>${hEsc(a.name)}</td><td class="n">${fmtAcc(a.opening)}</td><td class="n">${fmtAcc(a.receipts)}</td><td class="n">${fmtAcc(a.payments)}</td>${adjTd(a.adjust)}<td class="n"><strong>${fmtAcc(a.closing)}</strong></td></tr>`).join("");
     const listRows = list => list.length ? list.map(x => `<tr><td>${hEsc(x.type)}</td><td>${hEsc(x.account)}</td><td class="c">${fmtInt(x.count)}</td><td class="n">${fmtAcc(x.amount)}</td></tr>`).join("") : `<tr><td colspan="4" class="c">لا توجد</td></tr>`;
@@ -4525,7 +4554,7 @@ ${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.open
         <tr><td>إجمالي المقبوضات ${L.within}</td><td class="n">${fmtAcc(st.tot.receipts)}</td></tr>
         <tr><td>إجمالي المدفوعات ${L.within}</td><td class="n">${fmtAcc(st.tot.payments)}</td></tr>
         <tr><td>فائض / (عجز) المقبوضات عن المدفوعات</td><td class="n">${fmtAcc(st.tot.receipts - st.tot.payments)}</td></tr>
-        ${hasAdj ? `<tr><td>${adjLabel(st)} (إيضاح)</td><td class="n">${fmtAcc(st.tot.adjust)}</td></tr>` : ""}
+        ${Math.abs(st.tot.adjust) > 0.004 ? `<tr><td>${adjLabel(st)} (إيضاح)</td><td class="n">${fmtAcc(st.tot.adjust)}</td></tr>` : ""}
         <tr class="tot"><td>${L.closing}</td><td class="n">${fmtAcc(st.tot.closing)}</td></tr>
       </tbody></table>${draftNote}</div>`;
 
@@ -4580,7 +4609,7 @@ ${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.open
       `<li><strong>مصدر البيانات:</strong> أُعدت هذه القوائم آلياً من سجل الحركات المالية المسجلة في بوابة الأسرة (${fmtInt(st.txCount)} حركة ${L.within})، ويُرفق الكشف التفصيلي للحركات${o.ofAppendix ? " في ملحق هذا التقرير" : " عند الطلب"}.</li>`
     ];
     if (st.range && st.allAdjustments.length) {
-      notes.push(`<li><strong>تسوية فروقات الأرصدة بين السنتين الهجريتين:</strong> الأرصدة الافتتاحية المسجلة لكل سنة هجرية لا تطابق رصيد إقفال السنة السابقة المحسوب من الحركات المسجلة؛ وقد أُظهر الفرق بنداً مستقلاً بتاريخ بداية السنة الجديدة كما يلي: ${st.allAdjustments.map(a => `${hEsc(a.acc)} لسنة ${a.year}هـ: الرصيد الافتتاحي المسجل ${fmtAcc(a.opening)} مقابل رصيد الإقفال المحسوب ${fmtAcc(a.prevClosing)}، والفرق ${fmtAcc(a.amount)} ر.س`).join("؛ ")}. <strong>يلزم من المحاسب تحليل هذه الفروقات وتوثيق سببها قبل الاعتماد.</strong></li>`);
+      notes.push(adjNoteHtml(st.allAdjustments));
     }
     if (st.range && st.mismatches.length) {
       notes.push(`<li><strong>فروقات التواريخ:</strong> ${fmtInt(st.mismatches.length)} حركة ضمن الفترة يختلف تاريخها الميلادي المسجل عن تاريخها الهجري بأكثر من يومين، واعتُمد التاريخ المحسوب من الهجري. ترد قائمتها في ورقة «فروقات التواريخ» بملف Excel.</li>`);
@@ -5892,7 +5921,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "14 ديسمبر — 1";
+  const APP_VERSION = "14 ديسمبر — 2";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
