@@ -1118,6 +1118,7 @@
 <button class="nav-tab" id="tabReqBtn" onclick="switchView('requests')" style="display:none;">📝 طلبات الصرف <b class="adm-badge" id="reqBadge"></b></button>
 <button class="nav-tab" id="tabEventsBtn" onclick="switchView('events')" style="display:none;">🎉 الفعاليات</button>
 <button class="nav-tab" id="tabEvUserBtn" onclick="switchView('evuser')" style="display:none;">🎉 فعاليات لجنتي</button>
+<button class="nav-tab" id="tabPlusBtn" onclick="switchView('plus')" style="display:none;">🗓️ الخطط والتقويم</button>
 <button class="nav-tab" id="tabAuditBtn" onclick="switchView('audit')" style="display:none;">📊 لجنة المتابعة و التدقيق</button>
 </div>
 <button class="btn-pill btn-admin" id="adminToggleBtn" onclick="openAdminGate()"></button>
@@ -1401,6 +1402,11 @@
 <button class="tl-tool" onclick="tlHealth()" type="button"><span>🩺</span><b>فحص سلامة البيانات</b><small>يكشف الأخطاء قبل إصدار التقارير: حركات بلا تاريخ، تكرار، فروقات المطابقة، أسماء مكررة…</small></button>
 <button class="tl-tool" onclick="tlBank()" type="button"><span>🏦</span><b>مطابقة كشف البنك من ملف</b><small>ارفع كشف الحساب (Excel) فتظهر الحركات غير المطابقة فقط.</small></button>
 <button class="tl-tool" onclick="tlZakat()" type="button"><span>🕌</span><b>تقرير صندوق الزكاة</b><small>الزكاة الواردة والمصروفة والمتبقي، منفصلة عن بقية الحسابات.</small></button>
+<button class="tl-tool" onclick="plPay()" type="button"><span>💳</span><b>بيانات التحويل ورقم المرجع</b><small>الآيبان في الرسائل والحملات، ورقم مرجع ثابت لكل مساهم يُتعرَّف عليه من كشف البنك.</small></button>
+<button class="tl-tool" onclick="plCamps()" type="button"><span>📣</span><b>حملات التبرع</b><small>صفحة عامة لكل حملة بشريط تقدّم ورابط وباركود.</small></button>
+<button class="tl-tool" onclick="plCompare()" type="button"><span>📊</span><b>مقارنة السنوات</b><small>المقبوضات والمدفوعات ونسب المساهمة لكل فرع بين السنتين.</small></button>
+<button class="tl-tool" onclick="plRecurring()" type="button"><span>🔁</span><b>المصروفات المتكررة</b><small>الكهرباء والمياه والإعالة… يكشف الأشهر غير المسددة والارتفاع غير المعتاد.</small></button>
+<button class="tl-tool" onclick="plGA()" type="button"><span>📘</span><b>التقرير السنوي للجمعية العمومية</b><small>تقرير شامل للأسرة: المالية والمساهمات والفعاليات واللجان والحملات والقرارات.</small></button>
 </div>
 </div>
 <!-- New financial year -->
@@ -1437,6 +1443,13 @@
 <span id="wbSub">هنا تجد المؤشرات المالية للأسرة، وكشف الإيرادات والمصروفات، وسجل المساهمين والداعمين — بشفافية ومتابعة مستمرة.</span>
 <em class="wb-tag" style="font-style:normal;">إعداد وتطوير اللجنة المالية</em></div>
 <button aria-label="إغلاق" class="wb-x" onclick="hideWelcome()" type="button">✕</button>
+</div>
+<div id="plusView" style="display: none;">
+<div class="section-card">
+<div class="section-title"><span>🗓️ الخطط والتقويم والمتطوعون</span></div>
+<div class="au-tabs" id="plTabs"><button type="button" data-t="plan" onclick="plTab('plan')">📋 الخطط السنوية للجان</button><button type="button" data-t="cal" onclick="plTab('cal')">🗓️ تقويم الأسرة</button><button type="button" data-t="vol" onclick="plTab('vol')">🙋 المتطوعون</button></div>
+<div id="pl_plan"></div><div id="pl_cal" style="display:none"></div><div id="pl_vol" style="display:none"></div>
+</div>
 </div>
 <div id="auditView" style="display: none;">
 <div class="section-card">
@@ -5949,7 +5962,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "18 ديسمبر — 2";
+  const APP_VERSION = "18 ديسمبر — 3";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -7160,9 +7173,9 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const rows = ((nonContrib && nonContrib.people) || []).filter(p => (p.years || {})[y] === true && ncObliged(p) && (!branch || p.branch === branch));
     const msg = document.getElementById("ncCopyMsg");
     if (!rows.length) { if (msg) { msg.style.color = "#B42318"; msg.textContent = "لا توجد أسماء لنسخها"; } return; }
-    const names = rows.map((p, i) => `${i + 1}. ${shortName(p.name)}`).join("\n");
+    const names = rows.map((p, i) => `${i + 1}. ${shortName(p.name)}${window.payRefTag ? payRefTag(p) : ""}`).join("\n");
     const tpl = (document.getElementById("ncTemplate") || {}).value || NC_DEFAULT_TEMPLATE.replace(/\\n/g, "\n");
-    const text = namesOnly ? names : tpl.replace(/\{الفرع\}/g, branch || "كل الفروع").replace(/\{السنة\}/g, y).replace(/\{العدد\}/g, rows.length).replace(/\{الأسماء\}/g, names);
+    const text = namesOnly ? names : tpl.replace(/\{الفرع\}/g, branch || "كل الفروع").replace(/\{السنة\}/g, y).replace(/\{العدد\}/g, rows.length).replace(/\{الأسماء\}/g, names) + (window.payFooter ? payFooter() : "");
     const ok = await copyText(text);
     if (msg) { msg.style.color = ok ? "var(--rev-green)" : "#B42318"; msg.textContent = ok ? `✅ تم النسخ (${rows.length} اسم) — الصقها في واتساب` : "تعذر النسخ"; setTimeout(() => { msg.textContent = ""; }, 5000); }
   }
@@ -9770,4 +9783,5 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 <script src="audit.js"></script>
 <script src="evx.js"></script>
 <script src="tools.js"></script>
+<script src="plus.js"></script>
 </body></html>

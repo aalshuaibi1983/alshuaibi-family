@@ -329,8 +329,8 @@
     const tpl = ($("ncTemplate") || {}).value || NC_DEFAULT_TEMPLATE.replace(/\\n/g, "\n");
     const ppl = ((nonContrib && nonContrib.people) || []).filter(p => (p.years || {})[y] === true && ncObliged(p));
     const brs = [...new Set(ppl.map(p => p.branch))].sort(arCmp);
-    return { y, list: brs.map(b => { const rows = ppl.filter(p => p.branch === b); const names = rows.map((p, i) => `${i + 1}. ${shortName(p.name)}`).join("\n");
-      return { b, n: rows.length, text: tpl.replace(/\{الفرع\}/g, b).replace(/\{السنة\}/g, y).replace(/\{العدد\}/g, rows.length).replace(/\{الأسماء\}/g, names) }; }) };
+    return { y, list: brs.map(b => { const rows = ppl.filter(p => p.branch === b); const names = rows.map((p, i) => `${i + 1}. ${shortName(p.name)}${window.payRefTag ? payRefTag(p) : ""}`).join("\n");
+      return { b, n: rows.length, text: tpl.replace(/\{الفرع\}/g, b).replace(/\{السنة\}/g, y).replace(/\{العدد\}/g, rows.length).replace(/\{الأسماء\}/g, names) + (window.payFooter ? payFooter() : "") }; }) };
   }
   window.ncAllBranches = () => {
     const M = ncMsgs(); T.nc = M;
