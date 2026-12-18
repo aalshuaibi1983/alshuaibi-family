@@ -20,23 +20,26 @@
     try {
       const me = await call({ action: "auMe" }); A.manage = !!me.manage; A.view = !!me.view; show = A.view;
       if (!show) { const l = await call({ action: "auSvList" }); A.mine = l.list || []; show = A.mine.length > 0; }
+      if (!show && window.decLoad) { try { const dl = await decLoad(true); A.decs = dl.length; show = dl.length > 0; } catch (e) {} }
     } catch (e) { show = false; }
     btn.style.display = show ? "" : "none";
-    btn.textContent = A.view ? "📊 لجنة المتابعة و التدقيق" : "📋 استبيانات فعالياتي";
+    btn.textContent = A.view ? "📊 لجنة المتابعة و التدقيق" : (A.mine.length ? "📋 استبيانات فعالياتي" : "📌 قرارات المجلس");
     // رئيس لجنة المتابعة: الصفحة الرئيسية عند الدخول
     if (A.manage && typeof reqMe !== "undefined" && reqMe && !reqMe.admin) switchView("audit");
   };
 
   window.auShow = function () {
-    $("auTabs").style.display = A.view ? "" : "none";
-    if (!A.view) A.tab = "sv";
+    $("auTabs").style.display = A.view || (A.mine.length && A.decs) ? "" : "none";
+    if (!A.view && !["sv", "dec"].includes(A.tab)) A.tab = A.mine.length ? "sv" : "dec";
+    document.querySelectorAll("#auTabs button").forEach(b => { b.style.display = A.view || ["sv", "dec"].includes(b.dataset.t) ? "" : "none"; });
     document.querySelectorAll("#auTabs button").forEach(b => b.classList.toggle("active", b.dataset.t === A.tab));
-    ["dash", "eval", "sv", "rep"].forEach(t => $("au_" + t).style.display = A.tab === t ? "" : "none");
+    ["dash", "eval", "sv", "rep", "dec"].forEach(t => { const el = $("au_" + t); if (el) el.style.display = A.tab === t ? "" : "none"; });
     $("auWho").textContent = A.manage ? "إدارة كاملة" : A.view ? "اطلاع" : "نتائج استبيانات فعاليات لجنتك";
     if (A.tab === "dash") auDash();
     if (A.tab === "eval") auEvals();
     if (A.tab === "sv") auSvs();
     if (A.tab === "rep") auRepForm();
+    if (A.tab === "dec" && window.decRender) decRender();
   };
   window.auTab = t => { A.tab = t; auShow(); };
 
@@ -322,7 +325,8 @@
       } catch (e) {}
     }
     const per = from || to ? `من ${from || "البداية"} إلى ${to || "اليوم"}` : `السنة المالية ${y}هـ`;
-    const body = `<h3 style="color:#2F5233">أولاً: أداء اللجان المالي</h3>${tbl}<h3 style="color:#2F5233">ثانياً: الفعاليات والمسجلون</h3>${evT}<h3 style="color:#2F5233">ثالثاً: تقييمات لجنة المتابعة</h3>${evalH}<h3 style="color:#2F5233">رابعاً: نتائج الاستبيانات</h3>${svH || "<p>لا توجد استبيانات في الفترة.</p>"}${$("arR").checked && $("arTxt").value.trim() ? `<h3 style="color:#2F5233">خامساً: التوصيات</h3><p style="white-space:pre-line">${hEsc($("arTxt").value.trim())}</p>` : ""}`;
+    const decH = window.decReportHtml ? await decReportHtml() : "";
+    const body = `<h3 style="color:#2F5233">أولاً: أداء اللجان المالي</h3>${tbl}<h3 style="color:#2F5233">ثانياً: الفعاليات والمسجلون</h3>${evT}<h3 style="color:#2F5233">ثالثاً: تقييمات لجنة المتابعة</h3>${evalH}<h3 style="color:#2F5233">رابعاً: نتائج الاستبيانات</h3>${svH || "<p>لا توجد استبيانات في الفترة.</p>"}${decH}${$("arR").checked && $("arTxt").value.trim() ? `<h3 style="color:#2F5233">التوصيات</h3><p style="white-space:pre-line">${hEsc($("arTxt").value.trim())}</p>` : ""}`;
     evrOpenPrint(officialDoc("تقرير لجنة المتابعة و التدقيق", per, `<strong>عدد اللجان:</strong> ${cs.length} — <strong>إجمالي المصروف:</strong> ${money(T.u)} من ${money(T.b)}`, body));
   };
   window.auModalClose = () => $("auModal").classList.remove("show");

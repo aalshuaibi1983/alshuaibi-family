@@ -486,6 +486,23 @@
   .evr-yn button { border:0; background:#fff; padding:6px 14px; font-weight:800; font-family:inherit; cursor:pointer; min-height:36px; }
   .evr-yn button.on { background:#2F5233; color:#fff; }
   .evr-ed-kid { display:grid; grid-template-columns:1fr 80px 44px; gap:6px; margin:5px 0; } .evr-ed-kid .rec-input { width:100%; font-size:16px; }
+  .dec-card { border:1px solid #E3E8E3; border-inline-start:4px solid #2F5233; border-radius:12px; padding:10px 12px; margin:8px 0; background:#fff; } .dec-card.late { border-inline-start-color:#D92D20; background:#FFFBFA; } .dec-card.st-done { border-inline-start-color:#1E7B45; opacity:.85; } .dec-card.st-cancel { opacity:.6; }
+  .dec-h { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:0.8rem; font-weight:800; } .dec-late { color:#B42318; } .dec-t { font-weight:800; margin:6px 0; line-height:1.7; } .dec-m { font-size:0.8rem; color:var(--muted); font-weight:700; } .dec-n { font-size:0.82rem; background:#F7FAF7; border-radius:8px; padding:6px 8px; margin-top:6px; } .dec-a { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .tl-tools { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; }
+  .tl-tool { display:flex; flex-direction:column; align-items:flex-start; gap:4px; text-align:right; background:#F7FAF7; border:1.5px solid #D6E2D7; border-radius:14px; padding:12px 14px; cursor:pointer; font-family:inherit; color:var(--primary-dark); }
+  .tl-tool:hover { border-color:#2F5233; background:#EEF5EE; } .tl-tool span { font-size:1.6rem; } .tl-tool b { font-size:0.98rem; } .tl-tool small { color:var(--muted); font-weight:600; font-size:0.78rem; line-height:1.5; }
+  .evr-nm.tl-wide { max-width:760px; }
+  .tl-sum { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:6px 0 10px; }
+  .tl-s { border-radius:10px; padding:5px 10px; font-weight:800; font-size:0.86rem; background:#F2F4F2; } .tl-s.err { background:#FDECEC; color:#B42318; } .tl-s.warn { background:#FFF4E0; color:#8A5300; } .tl-s.info { background:#EAF1FB; color:#1D4E89; } .tl-s.ok { background:#E6F4EA; color:#1E6B3A; }
+  .tl-item { border:1px solid #E3E8E3; border-radius:12px; padding:8px 12px; margin:6px 0; background:#fff; } .tl-item.err { border-inline-start:4px solid #D92D20; } .tl-item.warn { border-inline-start:4px solid #F79009; } .tl-item.info { border-inline-start:4px solid #2E90FA; }
+  .tl-item summary { cursor:pointer; font-size:0.9rem; line-height:1.6; } .tl-item ol { margin:8px 0 4px; padding-inline-start:22px; font-size:0.82rem; line-height:1.8; max-height:280px; overflow:auto; }
+  .tl-cnt { display:inline-block; background:#2F5233; color:#fff; border-radius:999px; padding:0 8px; font-size:0.75rem; font-weight:800; margin-inline-start:4px; }
+  .tl-hint { font-size:0.8rem; color:#1E6B3A; background:#EEF6EF; border-radius:8px; padding:6px 10px; margin:6px 0 0; } .tl-muted { color:#666; font-size:0.82rem; margin:4px 0; }
+  .tl-ok { background:#E6F4EA; color:#1E6B3A; border-radius:12px; padding:10px 12px; font-weight:800; margin:8px 0; } .tl-bad { background:#FDECEC; color:#B42318; border-radius:12px; padding:10px 12px; font-weight:800; margin:8px 0; font-size:0.88rem; }
+  .tl-tw { overflow-x:auto; } .tl-t { width:100%; border-collapse:collapse; font-size:0.84rem; } .tl-t th, .tl-t td { border:1px solid #E3E8E3; padding:6px 8px; text-align:right; } .tl-t th { background:#F2F6F2; } .tl-t .n { text-align:left; direction:ltr; white-space:nowrap; } .tl-t .c { text-align:center; white-space:nowrap; } .tl-t .bad { color:#B42318; font-weight:800; } .tl-t tr.tot td { font-weight:800; background:#F7FAF7; } .tl-t .neg { color:#B42318; } .tl-t .pos { color:#1E6B3A; }
+  .tl-nc { display:flex; justify-content:space-between; align-items:center; gap:8px; border:1px solid #E3E8E3; border-radius:12px; padding:8px 12px; margin:6px 0; } .tl-nc-a { display:flex; gap:6px; }
+  @media (max-width:640px) { .tl-t { font-size:0.74rem; } .tl-t th, .tl-t td { padding:4px 5px; } .tl-t .n { white-space:normal; } }
+  .tl-seen { font-size:0.74rem; color:var(--muted); font-weight:700; margin-top:2px; } .tl-seen .old { color:#B42318; }
   .evr-nm-bg { position:fixed; inset:0; background:rgba(10,25,12,.55); z-index:3000; display:flex; align-items:center; justify-content:center; padding:16px; }
   .evr-nm { background:#fff; border-radius:18px; width:100%; max-width:480px; padding:18px 18px 16px; box-shadow:0 20px 50px rgba(0,0,0,.3); text-align:right; max-height:92vh; overflow:auto; }
   .evr-nm h3 { margin:0 0 8px; color:var(--primary-dark, #1B361E); font-size:1.1rem; }
@@ -1137,6 +1154,7 @@
 <button data-tab="contrib" onclick="adminTab('contrib')" type="button"><span>📋</span>غير المساهمين<b class="adm-badge" id="admBadgeContrib"></b></button>
 <button data-tab="users" onclick="adminTab('users'); usrLoad()" type="button"><span>👤</span>الحسابات</button>
 <button data-tab="log" onclick="adminTab('log')" type="button"><span>🛡️</span>السجل والنسخ</button>
+<button data-tab="tools" onclick="adminTab('tools')" type="button"><span>🧰</span>أدوات المراجعة</button>
 </div>
 <div class="admin-hint" id="adminHint">اختر قسماً من الأعلى لعرض أدواته. اضغط القسم المفتوح مرة أخرى لإغلاقه.</div>
 <div class="admin-grid">
@@ -1337,6 +1355,7 @@
 <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
 <button class="btn-action btn-gold" onclick="copyReminder()" type="button">📋 نسخ رسالة التذكير للفرع المختار</button>
 <button class="btn-action btn-outline" onclick="copyReminder(true)" type="button">📋 نسخ الأسماء فقط</button>
+<button class="btn-action btn-green" onclick="ncAllBranches()" type="button">📨 رسائل كل الفروع دفعة واحدة</button>
 <span id="ncCopyMsg" style="font-size:0.84rem; font-weight:700; color:var(--rev-green); align-self:center;"></span>
 </div>
 </details>
@@ -1373,6 +1392,15 @@
 <thead><tr><th style="width:170px;">التاريخ والوقت</th><th style="width:80px;">السنة</th><th style="width:130px;">القسم</th><th>التفاصيل</th></tr></thead>
 <tbody id="logBody"><tr><td colspan="4" style="text-align:center; color:var(--muted);">لا توجد تعديلات مسجّلة بعد</td></tr></tbody>
 </table>
+</div>
+</div>
+<!-- Review tools -->
+<div class="admin-box" style="grid-column: 1 / -1;">
+<h4>🧰 أدوات المراجعة والتدقيق</h4>
+<div class="tl-tools">
+<button class="tl-tool" onclick="tlHealth()" type="button"><span>🩺</span><b>فحص سلامة البيانات</b><small>يكشف الأخطاء قبل إصدار التقارير: حركات بلا تاريخ، تكرار، فروقات المطابقة، أسماء مكررة…</small></button>
+<button class="tl-tool" onclick="tlBank()" type="button"><span>🏦</span><b>مطابقة كشف البنك من ملف</b><small>ارفع كشف الحساب (Excel) فتظهر الحركات غير المطابقة فقط.</small></button>
+<button class="tl-tool" onclick="tlZakat()" type="button"><span>🕌</span><b>تقرير صندوق الزكاة</b><small>الزكاة الواردة والمصروفة والمتبقي، منفصلة عن بقية الحسابات.</small></button>
 </div>
 </div>
 <!-- New financial year -->
@@ -1413,8 +1441,8 @@
 <div id="auditView" style="display: none;">
 <div class="section-card">
 <div class="section-title au-title"><span>📊 لجنة المتابعة و التدقيق</span><span class="req-who" id="auWho"></span></div>
-<div class="au-tabs" id="auTabs"><button type="button" data-t="dash" onclick="auTab('dash')">📈 لوحة اللجان</button><button type="button" data-t="eval" onclick="auTab('eval')">⭐ التقييم الدوري</button><button type="button" data-t="sv" onclick="auTab('sv')">📋 الاستبيانات</button><button type="button" data-t="rep" onclick="auTab('rep')">📄 التقرير الدوري</button></div>
-<div id="au_dash"></div><div id="au_eval" style="display:none"></div><div id="au_sv" style="display:none"></div><div id="au_rep" style="display:none"></div>
+<div class="au-tabs" id="auTabs"><button type="button" data-t="dash" onclick="auTab('dash')">📈 لوحة اللجان</button><button type="button" data-t="dec" onclick="auTab('dec')">📌 قرارات المجلس</button><button type="button" data-t="eval" onclick="auTab('eval')">⭐ التقييم الدوري</button><button type="button" data-t="sv" onclick="auTab('sv')">📋 الاستبيانات</button><button type="button" data-t="rep" onclick="auTab('rep')">📄 التقرير الدوري</button></div>
+<div id="au_dash"></div><div id="au_eval" style="display:none"></div><div id="au_sv" style="display:none"></div><div id="au_rep" style="display:none"></div><div id="au_dec" style="display:none"></div>
 </div>
 </div>
 <div class="modal-bg" id="auModal" onclick="if(event.target===this) auModalClose()"><div class="modal-box au-modal" style="max-width:640px;"><div style="display:flex; justify-content:flex-end;"><button class="btn-action btn-outline" onclick="auModalClose()" type="button">✕</button></div><div id="auModalBody"></div></div></div>
@@ -5921,7 +5949,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "14 ديسمبر — 2";
+  const APP_VERSION = "18 ديسمبر — 2";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -8405,7 +8433,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   const ADMIN_TAB_MAP = [["إضافة داعم", "entry"], ["تحديث البيانات من ملف", "entry"], ["المزامنة التلقائية", "entry"], ["إدارة المساهمين", "entry"],
     ["التقرير المالي والقوائم", "reports"], ["التقارير الشهرية", "reports"], ["التقارير الدورية", "reports"],
     ["بنود المصروفات", "finance"], ["المطابقة البنكية", "finance"], ["بدء سنة مالية", "finance"],
-    ["قائمة غير المساهمين", "contrib"], ["حسابات المجلس ورؤساء اللجان", "users"], ["سجل التعديلات", "log"], ["النسخ الاحتياطي", "log"]];
+    ["قائمة غير المساهمين", "contrib"], ["حسابات المجلس ورؤساء اللجان", "users"], ["سجل التعديلات", "log"], ["النسخ الاحتياطي", "log"], ["أدوات المراجعة", "tools"]];
   function initAdminTabs() {
     document.querySelectorAll("#adminPanel .admin-box").forEach(b => {
       const h = (b.querySelector("h4") || {}).textContent || "";
@@ -9662,6 +9690,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px;">
 <button class="btn-action btn-gold" onclick="printReceipt()" type="button">🖨️ طباعة / حفظ PDF</button>
 <button class="btn-action btn-outline" onclick="copyReceiptText()" type="button">📋 نسخ نص السند للواتساب</button>
+<button class="btn-action btn-green" onclick="rcptWa()" type="button">💬 إرسال بالواتساب</button>
+<button class="btn-action btn-outline" onclick="rcptImg()" type="button">🖼️ حفظ السند صورة</button>
 <span id="rcptMsg" style="font-weight:800; color:var(--rev-green); font-size:0.85rem;"></span>
 </div>
 </div>
@@ -9736,6 +9766,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 </div>
 </div>
 <script src="qr.js"></script>
+<script src="dec.js"></script>
 <script src="audit.js"></script>
 <script src="evx.js"></script>
+<script src="tools.js"></script>
 </body></html>
