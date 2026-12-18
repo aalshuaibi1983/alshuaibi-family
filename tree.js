@@ -124,7 +124,8 @@
   function renderTree() {
     const box = $("treeBody");
     if (!T.data.people.length) { box.innerHTML = `<div class="tl-muted" style="padding:14px;">لا توجد أسماء بعد.${T.edit ? " أضفها من «أدوات المشجرة»." : ""}</div>`; return; }
-    box.innerHTML = `<div class="tr-bar"><input class="rec-input" id="trQ" placeholder="🔍 ابحث بالاسم الثلاثي أو الرباعي…" oninput="trSearch(this.value)" autocomplete="off">
+    if (T.view !== "list") return renderDraw();
+    box.innerHTML = `${viewSwitch()}<div class="tr-bar"><input class="rec-input" id="trQ" placeholder="🔍 ابحث بالاسم الثلاثي أو الرباعي…" oninput="trSearch(this.value)" autocomplete="off">
       <select class="rec-input" onchange="TREE.filter=this.value;renderTreeList()"><option value="all">الكل</option><option value="dead" ${T.filter === "dead" ? "selected" : ""}>المتوفون فقط</option><option value="f" ${T.filter === "f" ? "selected" : ""}>الإناث فقط</option><option value="rev" ${T.filter === "rev" ? "selected" : ""}>غير المراجَع</option></select>
       <button type="button" class="btn-action btn-outline att-btn" onclick="trExpand(1)">⊕ فتح الكل</button><button type="button" class="btn-action btn-outline att-btn" onclick="trExpand(0)">⊖ طي</button></div>
       <div id="trRes"></div><div class="tr-legend"><span class="m">♂ ذكر</span><span class="f">♀ أنثى</span><span class="d">✦ متوفى/متوفاة</span><span>الرقم = عدد الذرية</span></div><ul class="tr-tree" id="trList"></ul>`;
@@ -148,6 +149,7 @@
     box.innerHTML = q.trim() ? (R.length ? `<div class="tr-res">${R.map(p => `<button type="button" class="tr-hit ${isF(p) ? "f" : ""}" onclick="trGo('${p.id}')">${E(treeNasab(p.id, 4))}${p.d ? " ✦" : ""}</button>`).join("")}</div>` : '<div class="tl-muted">لا نتائج — جرّب الاسم الأول ثم اسم الأب.</div>') : "";
   };
   window.trGo = id => {
+    if (T.view !== "list") { if (!$("trdSvg")) renderTree(); trdGo(id); return; }
     chain(id).slice(1).forEach(a => { T.open[a.id] = 1; }); renderTreeList();
     const el = document.querySelector(`#trList li[data-id="${id}"] > .tr-row`); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("hl"); setTimeout(() => el.classList.remove("hl"), 2500); }
     trPerson(id);
@@ -232,8 +234,9 @@
   window.trEditSave = async id => {
     const p = T.by[id], n = $("teN").value.trim(); if (!n) return;
     if (T.moveTo && chain(T.moveTo).some(a => a.id === id)) { alert("لا يمكن نقله تحت أحد ذريته."); return; }
-    const old = treeNasab(id, 2), wasD = !!p.d;
-    Object.assign(p, { n, g: $("teG").value, d: $("teD").value === "1" ? 1 : 0, o: Number($("teO").value) || 0, nt: $("teT").value.trim() }); if (T.moveTo) p.p = T.moveTo;
+    const old = treeNasab(id, 2), wasD = !!p.d; let nt = $("teT").value.trim();
+    if (n !== p.n && /قراءة الاسم تحتاج تأكيد|الاسم غير واضح/.test(nt)) nt = ""; // صُحّح الاسم فتسقط علامة «يحتاج تأكيد»
+    Object.assign(p, { n, g: $("teG").value, d: $("teD").value === "1" ? 1 : 0, o: Number($("teO").value) || 0, nt }); if (T.moveTo) p.p = T.moveTo;
     index(); if (await save("تعديل " + old)) { render(); if (!wasD && p.d) shareMsg(p, "dead"); else trPerson(id); }
   };
   window.trDel = async id => { const p = T.by[id]; if (!confirm(`حذف «${treeNasab(id, 3)}» من المشجرة؟`)) return; T.data.people = T.data.people.filter(x => x.id !== id); index(); if (await save("حذف " + p.n)) { trClose(); render(); } };
@@ -552,5 +555,178 @@
   if (typeof origDetect === "function") window.reqDetectMe = async function () { const r = await origDetect.apply(this, arguments); detect(); return r; };
   setTimeout(detect, 0);
   const origLock = window.lockApp; if (typeof origLock === "function") window.lockApp = function () { const r = origLock.apply(this, arguments); setTimeout(detect, 50); return r; };
+
+  // ===================== الشجرة المرسومة =====================
+  // رسم من الأعلى إلى الأسفل، يُفتح غصناً غصناً، مع تكبير وسحب بالإصبع، والبحث يقفز إلى الشخص ويلوّن طريقه حتى الجد الأعلى
+  (function injectDrawCss() {
+    if (document.getElementById("trDrawCss")) return;
+    const st = document.createElement("style"); st.id = "trDrawCss";
+    st.textContent = `
+.trd-wrap{position:relative;border:1px solid #E3DCC8;border-radius:14px;background:linear-gradient(#F3F8F1,#FBF7EC);overflow:hidden;height:min(72vh,680px);touch-action:none;user-select:none;-webkit-user-select:none}
+.trd-wrap.fs{position:fixed;inset:0;z-index:2500;height:auto;border-radius:0}
+.trd-wrap svg{display:block;width:100%;height:100%;cursor:grab}
+.trd-wrap svg.drag{cursor:grabbing}
+.trd-ctl{position:absolute;top:8px;left:8px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.trd-ctl button{width:40px;height:40px;border-radius:12px;border:1px solid #D8CFB6;background:#fff;font-size:18px;font-weight:700;color:#1E3821;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.trd-top{position:absolute;top:8px;right:8px;left:60px;display:flex;gap:6px;z-index:2;flex-wrap:wrap}
+.trd-top input{flex:1;min-width:140px;height:40px;border-radius:12px;border:1px solid #D8CFB6;padding:0 12px;font:inherit;background:#fff}
+.trd-res{position:absolute;top:54px;right:8px;left:60px;z-index:3;max-height:45%;overflow:auto;background:#fff;border:1px solid #E3DCC8;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.trd-res:empty{display:none}
+.trd-res button{display:block;width:100%;text-align:right;padding:10px 12px;border:0;border-bottom:1px solid #F0EADB;background:#fff;font:inherit;color:#1E3821}
+.trd-res button.f{color:#8A2E5C}
+.trd-bot{position:absolute;bottom:8px;right:8px;left:8px;display:flex;gap:6px;justify-content:space-between;align-items:center;z-index:2;flex-wrap:wrap;pointer-events:none}
+.trd-bot>*{pointer-events:auto}
+.trd-chip{background:rgba(255,255,255,.94);border:1px solid #E3DCC8;border-radius:999px;padding:6px 12px;font-size:12.5px;color:#3B4A3C}
+.trd-chip b{color:#1E3821}
+.trd-btn{height:38px;border-radius:999px;border:1px solid #D8CFB6;background:#fff;padding:0 14px;font:inherit;font-weight:700;color:#1E3821}
+.trd-btn.on{background:#1E3821;color:#fff;border-color:#1E3821}
+.trd-leg{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#5B665C;margin:8px 2px}
+.trd-leg i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-left:4px;vertical-align:middle}
+.trd-view{display:inline-flex;border:1px solid #D8CFB6;border-radius:999px;overflow:hidden;margin-bottom:8px}
+.trd-view button{border:0;background:#fff;padding:8px 16px;font:inherit;font-weight:700;color:#1E3821}
+.trd-view button.on{background:#1E3821;color:#fff}
+@media print{.trd-ctl,.trd-top,.trd-bot{display:none}}`;
+    document.head.appendChild(st);
+  })();
+
+  const DW = 104, DH = 50, DGX = 10, DGY = 44; // أبعاد البطاقة والمسافات
+  T.view = T.view || "draw"; T.dopen = T.dopen || null; T.dv = T.dv || null; T.hl = T.hl || {}; T.sel = T.sel || null; T.eMode = false;
+  const unsure = p => /تأكيد|غير واضح|غير متأكد/.test((p.nt || "") + p.n);
+
+  function dDefaultOpen() {
+    // يُفتح الطريق من الجد الأعلى حتى رؤوس الأفرع السبعة، وتبقى الأفرع مطويّة
+    T.dopen = {};
+    const heads = Object.values((T.data && T.data.branches) || {}).filter(id => T.by[id]);
+    if (heads.length) heads.forEach(h => chain(h).slice(1).forEach(a => { T.dopen[a.id] = 1; }));
+    else T.roots.forEach(r => { T.dopen[r.id] = 1; });
+  }
+  function dLayout() {
+    let x = 0; const nodes = [], links = [], pos = {};
+    const lay = (p, d) => {
+      const K = T.dopen[p.id] ? kids(p.id) : []; const n = { p, d, k: [] };
+      if (!K.length) { n.x = x; x += DW + DGX; }
+      else { K.forEach(c => n.k.push(lay(c, d + 1))); n.x = (n.k[0].x + n.k[n.k.length - 1].x) / 2; }
+      nodes.push(n); n.k.forEach(c => links.push([n, c])); return n;
+    };
+    T.roots.forEach(r => { lay(r, 0); x += DW; });
+    const W = Math.max(x, DW);
+    nodes.forEach(n => { n.X = W - n.x - DW; n.Y = n.d * (DH + DGY); pos[n.p.id] = n; }); // من اليمين إلى اليسار
+    let maxD = 0; nodes.forEach(n => { if (n.d > maxD) maxD = n.d; });
+    return { nodes, links, pos, W, H: (maxD + 1) * (DH + DGY) };
+  }
+  function dSvg(L) {
+    const hl = T.hl, sel = T.sel;
+    const lk = L.links.map(([a, b]) => { const on = hl[a.p.id] && hl[b.p.id]; const x1 = a.X + DW / 2, y1 = a.Y + DH, x2 = b.X + DW / 2, y2 = b.Y, ym = y1 + DGY / 2;
+      return `<path d="M${x1},${y1} V${ym} H${x2} V${y2}" fill="none" stroke="${on ? "#C9A646" : "#9C7B4B"}" stroke-width="${on ? 4 : 1.6}"/>`; }).join("");
+    const nd = L.nodes.map(n => { const p = n.p, f = isF(p), K = kids(p.id), op = T.dopen[p.id], on = hl[p.id], isSel = p.id === sel;
+      const fill = n.d === 0 || T.gen[p.id] <= 2 ? "#E9D9A6" : f ? "#FCEFF5" : "#EAF3EA", stroke = isSel ? "#C9A646" : on ? "#C9A646" : f ? "#C98AAA" : "#7FA683";
+      const nm = p.n.length > 12 ? p.n.slice(0, 11) + "…" : p.n, fs = nm.length > 9 ? 12 : 14;
+      const sub = p.d ? (f ? "رحمها الله" : "رحمه الله") : (K.length && !op ? `ذرية: ${T.desc[p.id]}` : "");
+      return `<g class="trd-n" data-id="${p.id}" transform="translate(${n.X},${n.Y})">
+        <rect width="${DW}" height="${DH}" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="${isSel || on ? 3 : 1.4}" ${p.d ? 'stroke-dasharray="5 3"' : ""}/>
+        <text x="${DW / 2}" y="${sub ? 21 : 30}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${f ? "#8A2E5C" : "#1E3821"}">${E(nm)}</text>
+        ${sub ? `<text x="${DW / 2}" y="36" text-anchor="middle" font-size="10.5" fill="${p.d ? "#8A6A00" : "#5B665C"}">${E(sub)}</text>` : ""}
+        ${p.d ? `<text x="9" y="15" font-size="11" fill="#8A6A00">✦</text>` : ""}
+        ${unsure(p) && T.edit ? `<circle cx="${DW - 8}" cy="8" r="7" fill="#F79009"/><text x="${DW - 8}" y="12" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">؟</text>` : ""}
+        ${K.length ? `<g class="trd-t" data-t="${p.id}" transform="translate(${DW / 2},${DH})"><circle r="10" fill="${op ? "#fff" : "#1E3821"}" stroke="#1E3821" stroke-width="1.5"/><text y="5" text-anchor="middle" font-size="14" font-weight="700" fill="${op ? "#1E3821" : "#fff"}">${op ? "−" : "+"}</text></g>` : ""}
+      </g>`; }).join("");
+    return `<g id="trdG">${lk}${nd}</g>`;
+  }
+
+  function renderDraw() {
+    const box = $("treeBody");
+    if (!T.dopen) dDefaultOpen();
+    box.innerHTML = `${viewSwitch()}
+      <div class="trd-wrap" id="trdWrap">
+        <svg id="trdSvg" xmlns="http://www.w3.org/2000/svg" font-family="Tahoma, Arial" direction="rtl"></svg>
+        <div class="trd-top"><input id="trdQ" placeholder="🔍 ابحث: محمد عبدالله…" oninput="trdSearch(this.value)" autocomplete="off"></div>
+        <div class="trd-res" id="trdRes"></div>
+        <div class="trd-ctl"><button type="button" title="تكبير" onclick="trdZoom(1.25)">+</button><button type="button" title="تصغير" onclick="trdZoom(0.8)">−</button><button type="button" title="ملاءمة الشاشة" onclick="trdFit()">⤢</button><button type="button" title="ملء الشاشة" onclick="trdFs()">⛶</button></div>
+        <div class="trd-bot"><span class="trd-chip" id="trdInfo"></span>
+          <span style="display:flex;gap:6px;flex-wrap:wrap;">${T.edit ? `<button type="button" class="trd-btn${T.eMode ? " on" : ""}" id="trdEBtn" onclick="trdEMode()">✏️ وضع التعديل</button>` : ""}<button type="button" class="trd-btn" onclick="trdReset()">↺ الأفرع</button><button type="button" class="trd-btn" onclick="trdPrintSel()">🖨️ طباعة الفرع</button></span></div>
+      </div>
+      <div class="trd-leg"><span><i style="background:#EAF3EA;border:1px solid #7FA683"></i>ذكر</span><span><i style="background:#FCEFF5;border:1px solid #C98AAA"></i>أنثى</span><span><i style="background:#fff;border:1px dashed #8A6A00"></i>✦ متوفى/متوفاة</span>${T.edit ? '<span><i style="background:#F79009"></i>؟ يحتاج تأكيد</span>' : ""}<span>(+ / −) فتح وطي الذرية · الرقم = عدد الذرية · اضغط الاسم لبطاقته</span></div>`;
+    dPaint(true);
+    dBind();
+  }
+  function viewSwitch() {
+    return `<div class="trd-view"><button type="button" class="${T.view === "draw" ? "on" : ""}" onclick="trdView('draw')">🌳 الشجرة المرسومة</button><button type="button" class="${T.view === "list" ? "on" : ""}" onclick="trdView('list')">📋 القائمة</button></div>`;
+  }
+  window.trdView = v => { T.view = v; renderTree(); };
+
+  function dPaint(first) {
+    const svg = $("trdSvg"); if (!svg) return;
+    T.dL = dLayout(); svg.innerHTML = dSvg(T.dL);
+    if (first && !T.dv) { const c = T.dL.pos[T.sel] || T.dL.pos[(T.roots[0] || {}).id]; dFitOrCenter(c); } else dApply();
+    const shown = T.dL.nodes.length; $("trdInfo").innerHTML = `المعروض <b>${shown}</b> من <b>${T.data.people.length}</b>${T.sel && T.by[T.sel] ? ` · المحدد: <b>${E(treeNasab(T.sel, 3))}</b>` : ""}`;
+  }
+  function dApply() { const g = $("trdG"); if (g && T.dv) g.setAttribute("transform", `translate(${T.dv.tx},${T.dv.ty}) scale(${T.dv.s})`); }
+  function dBox() { const w = $("trdWrap"); return w ? { w: w.clientWidth, h: w.clientHeight } : { w: 360, h: 500 }; }
+  function dFitOrCenter(n) {
+    const B = dBox(), L = T.dL; const s = Math.min(1.2, Math.max(0.15, Math.min((B.w - 20) / L.W, (B.h - 120) / L.H)));
+    if (s >= 0.55 || !n) T.dv = { s, tx: (B.w - L.W * s) / 2, ty: 64 };
+    else { T.dv = { s: 0.85, tx: 0, ty: 0 }; dCenter(n.p.id); T.dv.ty = 64 - n.Y * T.dv.s; dApply(); return; } // الجد الأعلى في أعلى الشاشة
+    dApply();
+  }
+  function dCenter(id, s) {
+    const n = T.dL.pos[id]; if (!n) return; const B = dBox(); T.dv = T.dv || { s: 1 }; if (s) T.dv.s = s;
+    T.dv.tx = B.w / 2 - (n.X + DW / 2) * T.dv.s; T.dv.ty = B.h / 2 - (n.Y + DH / 2) * T.dv.s; dApply();
+  }
+  window.trdZoom = (k, cx, cy) => { const B = dBox(); cx = cx == null ? B.w / 2 : cx; cy = cy == null ? B.h / 2 : cy; const s0 = T.dv.s, s1 = Math.min(3, Math.max(0.08, s0 * k));
+    T.dv.tx = cx - (cx - T.dv.tx) * (s1 / s0); T.dv.ty = cy - (cy - T.dv.ty) * (s1 / s0); T.dv.s = s1; dApply(); };
+  window.trdFit = () => { T.dv = null; const B = dBox(), L = T.dL; const s = Math.max(0.05, Math.min(1.2, (B.w - 20) / L.W, (B.h - 120) / L.H)); T.dv = { s, tx: (B.w - L.W * s) / 2, ty: 64 }; dApply(); };
+  window.trdFs = () => { const w = $("trdWrap"); if (!w) return; w.classList.toggle("fs"); document.body.style.overflow = w.classList.contains("fs") ? "hidden" : ""; setTimeout(() => T.sel ? dCenter(T.sel) : trdFit(), 60); };
+  window.trdReset = () => { T.hl = {}; T.sel = null; dDefaultOpen(); T.dv = null; dPaint(true); };
+  window.trdEMode = () => { T.eMode = !T.eMode; const b = $("trdEBtn"); if (b) b.classList.toggle("on", T.eMode); const i = $("trdInfo"); if (i && T.eMode) i.innerHTML = "✏️ اضغط أي اسم لتعديله مباشرة"; };
+  window.trdPrintSel = () => { if (!T.sel || !T.by[T.sel]) { alert("اضغط اسم شخص في الشجرة أولاً، ثم «طباعة الفرع» لطباعة ذريته."); return; } trChart(T.sel, 4); };
+
+  function dToggle(id) {
+    const n0 = T.dL.pos[id]; const before = n0 ? { x: n0.X, y: n0.Y } : null;
+    T.dopen[id] = !T.dopen[id];
+    if (!T.dopen[id]) descList(id).forEach(c => { delete T.dopen[c.id]; });
+    T.dL = dLayout(); $("trdSvg").innerHTML = dSvg(T.dL);
+    const n1 = T.dL.pos[id]; if (before && n1) { T.dv.tx += (before.x - n1.X) * T.dv.s; T.dv.ty += (before.y - n1.Y) * T.dv.s; } // يبقى الشخص في مكانه على الشاشة
+    dApply(); $("trdInfo").innerHTML = `المعروض <b>${T.dL.nodes.length}</b> من <b>${T.data.people.length}</b>`;
+  }
+  function dTap(id) {
+    T.sel = id; T.hl = {}; chain(id).forEach(a => { T.hl[a.id] = 1; });
+    $("trdSvg").innerHTML = dSvg(T.dL); dApply();
+    $("trdInfo").innerHTML = `المحدد: <b>${E(treeNasab(id, 4))}</b>`;
+    if (T.eMode && T.edit) trEdit(id); else trPerson(id);
+  }
+
+  function dBind() {
+    const svg = $("trdSvg"); if (!svg) return;
+    const P = new Map(); let start = null, moved = false, pinch = null;
+    const pt = e => { const r = svg.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    svg.addEventListener("pointerdown", e => { svg.setPointerCapture(e.pointerId); P.set(e.pointerId, pt(e)); moved = false;
+      if (P.size === 1) start = { ...pt(e), tx: T.dv.tx, ty: T.dv.ty, tgt: e.target };
+      if (P.size === 2) { const [a, b] = [...P.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: T.dv.s, tx: T.dv.tx, ty: T.dv.ty, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; } });
+    svg.addEventListener("pointermove", e => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, pt(e));
+      if (P.size === 2 && pinch) { const [a, b] = [...P.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); const s1 = Math.min(3, Math.max(0.08, pinch.s * d / pinch.d));
+        T.dv.s = s1; T.dv.tx = pinch.cx - (pinch.cx - pinch.tx) * (s1 / pinch.s); T.dv.ty = pinch.cy - (pinch.cy - pinch.ty) * (s1 / pinch.s); moved = true; dApply(); return; }
+      if (P.size === 1 && start) { const q = pt(e); const dx = q.x - start.x, dy = q.y - start.y; if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+        if (moved) { svg.classList.add("drag"); T.dv.tx = start.tx + dx; T.dv.ty = start.ty + dy; dApply(); } } });
+    const end = e => { const was = P.size; P.delete(e.pointerId); svg.classList.remove("drag"); if (P.size < 2) pinch = null;
+      if (was === 1 && start && !moved) { const el = document.elementFromPoint(e.clientX, e.clientY) || start.tgt; const t = el && el.closest && el.closest(".trd-t"); const n = el && el.closest && el.closest(".trd-n");
+        if (t) dToggle(t.dataset.t); else if (n) dTap(n.dataset.id); }
+      if (!P.size) start = null; };
+    svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", e => { P.delete(e.pointerId); pinch = null; start = null; svg.classList.remove("drag"); });
+    svg.addEventListener("wheel", e => { e.preventDefault(); const q = pt(e); trdZoom(e.deltaY < 0 ? 1.12 : 0.89, q.x, q.y); }, { passive: false });
+    document.addEventListener("keydown", function esc(e) { const w = $("trdWrap"); if (!w) { document.removeEventListener("keydown", esc); return; } if (e.key === "Escape" && w.classList.contains("fs")) trdFs(); });
+  }
+
+  window.trdSearch = q => {
+    const box = $("trdRes"); if (!box) return; const R = q.trim() ? find(q, 25) : [];
+    box.innerHTML = q.trim() ? (R.length ? R.map(p => `<button type="button" class="${isF(p) ? "f" : ""}" onclick="trdGo('${p.id}')">${E(treeNasab(p.id, 4))}${p.d ? " ✦" : ""}</button>`).join("") : '<div class="tl-muted" style="padding:10px;">لا نتائج — جرّب الاسم الأول ثم اسم الأب.</div>') : "";
+  };
+  window.trdGo = id => {
+    const q = $("trdQ"), r = $("trdRes"); if (q) q.value = ""; if (r) r.innerHTML = "";
+    chain(id).slice(1).forEach(a => { T.dopen[a.id] = 1; });
+    T.sel = id; T.hl = {}; chain(id).forEach(a => { T.hl[a.id] = 1; });
+    T.dL = dLayout(); $("trdSvg").innerHTML = dSvg(T.dL); dCenter(id, Math.max(T.dv ? T.dv.s : 1, 0.9));
+    $("trdInfo").innerHTML = `المحدد: <b>${E(treeNasab(id, 4))}</b>`;
+  };
+
   window.treeKinship = kinship; window.treeIndex = () => index();
 })();
