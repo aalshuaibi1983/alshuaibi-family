@@ -171,7 +171,7 @@
       ${p.tel && p.telOk ? `<p style="margin:6px 0;">📞 <a href="tel:${E(p.tel)}" dir="ltr">${E(p.tel)}</a> · <a href="https://wa.me/${E(waNum(p.tel))}" target="_blank" rel="noopener">واتساب</a></p>` : ""}
       ${(p.ar || []).length ? `<div class="evn-sub">📜 الوثائق والصور (${p.ar.length})</div><div class="tr-chips">${p.ar.map((a, i) => `<button type="button" class="tr-chip" onclick="trArOpen('${id}',${i})">${/pdf/.test(a.mime || "") ? "📄" : "🖼️"} ${E(a.t)}</button>`).join("")}</div>` : ""}
       <div class="evr-nm-a" style="margin-top:12px;"><button type="button" class="btn-action btn-outline" onclick="trSetMe('${id}')">📍 هذا أنا</button><button type="button" class="btn-action btn-gold" onclick="trKinFrom('${id}')">🔗 صلة القرابة بشخص آخر</button><button type="button" class="btn-action btn-outline" onclick="trClose();trTab('tree');setTimeout(()=>trGo('${id}'),50)">🌳 موقعه في الشجرة</button>
-      ${T.edit ? `<button type="button" class="btn-action btn-outline" onclick="trEdit('${id}')">✏️ تعديل</button><button type="button" class="btn-action btn-outline" onclick="trAddKid('${id}')">➕ إضافة ابن/بنت</button>${p.r ? `<button type="button" class="btn-action btn-outline" onclick="trUnmark('${id}')">↩️ إلغاء المراجعة</button>` : p.v ? "" : `<button type="button" class="btn-action btn-green" onclick="trMark('${id}')">✔️ تأكيد الاسم والنسب</button>`}${D.length ? `<button type="button" class="btn-action btn-outline" onclick="if(confirm('تأكيد مراجعة ${D.length + 1} اسماً (هو وذريته)؟'))trMark('${id}',1)">✔️ تأكيد ذريته كلها</button>` : ""}` : ""}${K.length ? `<button type="button" class="btn-action btn-outline" onclick="trChart('${id}')">🖼️ رسم الذرية</button>` : ""}<button type="button" class="btn-action btn-outline" onclick="trClose()">إغلاق</button></div>`, true);
+      ${T.edit ? `<button type="button" class="btn-action btn-outline" onclick="trDeadOne('${id}')">🤲 ${p.d ? "إلغاء الوفاة" : (isF(p) ? "متوفاة" : "متوفى")}</button><button type="button" class="btn-action btn-outline" onclick="trEdit('${id}')">✏️ تعديل</button><button type="button" class="btn-action btn-outline" onclick="trAddKid('${id}')">➕ إضافة ابن/بنت</button>${p.r ? `<button type="button" class="btn-action btn-outline" onclick="trUnmark('${id}')">↩️ إلغاء المراجعة</button>` : p.v ? "" : `<button type="button" class="btn-action btn-green" onclick="trMark('${id}')">✔️ تأكيد الاسم والنسب</button>`}${D.length ? `<button type="button" class="btn-action btn-outline" onclick="if(confirm('تأكيد مراجعة ${D.length + 1} اسماً (هو وذريته)؟'))trMark('${id}',1)">✔️ تأكيد ذريته كلها</button>` : ""}` : ""}${K.length ? `<button type="button" class="btn-action btn-outline" onclick="trChart('${id}')">🖼️ رسم الذرية</button>` : ""}<button type="button" class="btn-action btn-outline" onclick="trClose()">إغلاق</button></div>`, true);
   };
 
   // --- صلة القرابة ---
@@ -733,7 +733,7 @@
     const nd = L.nodes.map(n => { const p = n.p, f = isF(p), K = kids(p.id), op = T.dopen[p.id], on = hl[p.id], isSel = p.id === sel;
       const old = n.d === 0 || T.gen[p.id] <= 2;
       const bi = BC ? BC.of(p.id) : -1;
-      const grad = isSel || on ? "lgH" : bi >= 0 ? "lgB" + bi : BC ? "lgN" : old ? "lgO" : f ? "lgF" : "lgM", vein = old ? "#9C7B2E" : f ? "#B5668C" : "#4F8A37", edge = isSel || on ? "#B8891F" : old ? "#8C6E2A" : f ? "#A85C82" : "#3F7A2B";
+      const grad = T.dmode ? (p.d ? "lgDd" : f ? "lgF" : "lgM") : isSel || on ? "lgH" : bi >= 0 ? "lgB" + bi : BC ? "lgN" : old ? "lgO" : f ? "lgF" : "lgM", vein = old ? "#9C7B2E" : f ? "#B5668C" : "#4F8A37", edge = isSel || on ? "#B8891F" : old ? "#8C6E2A" : f ? "#A85C82" : "#3F7A2B";
       const nm = p.n.length > 12 ? p.n.slice(0, 11) + "…" : p.n, fs = nm.length > 9 ? 12 : nm.length > 6 ? 13 : 14.5;
       const sub = p.d ? (f ? "رحمها الله" : "رحمه الله") : (K.length && !op ? `ذرية: ${T.desc[p.id]}` : "");
       const ps = leafPose(n, L), { sx, sy } = LS(), txt = "#14301A";
@@ -750,7 +750,7 @@
         ${unsure(p) && T.edit ? `<circle cx="${DW - 16}" cy="8" r="7" fill="#F79009"/><text x="${DW - 16}" y="12" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">؟</text>` : ""}
         ${K.length ? `<g class="trd-t" data-t="${p.id}" transform="translate(${DW / 2},-4)"><circle r="10" fill="${op ? "#fff" : "#2E5A2F"}" stroke="#2E5A2F" stroke-width="1.5"/><text y="5" text-anchor="middle" font-size="14" font-weight="700" fill="${op ? "#2E5A2F" : "#fff"}">${op ? "−" : "+"}</text></g>` : ""}
       </g>`; }).join("");
-    return `${LEAFDEFS}${BC ? BC.defs : ""}<g id="trdG">${base}${lk}${nd}</g>`;
+    return `${LEAFDEFS}${BC ? BC.defs : ""}${T.dmode ? '<defs><linearGradient id="lgDd" x1="0" y1="1" x2="0.3" y2="0"><stop offset="0" stop-color="#8E8E86"/><stop offset="1" stop-color="#DADAD2"/></linearGradient></defs>' : ""}<g id="trdG">${base}${lk}${nd}</g>`;
   }
 
   function renderDraw() {
@@ -764,7 +764,7 @@
         <canvas class="trd-mini" id="trdMini" width="150" height="104" title="الخريطة المصغّرة — اضغط للانتقال"></canvas>
         <div class="trd-ctl"><button type="button" title="تكبير" onclick="trdZoom(1.25)">+</button><button type="button" title="تصغير" onclick="trdZoom(0.8)">−</button><button type="button" title="ملاءمة الشاشة" onclick="trdFit()">⤢</button><button type="button" title="ملء الشاشة" onclick="trdFs()">⛶</button></div>
         <div class="trd-bot"><span class="trd-chip" id="trdInfo"></span>
-          <span style="display:flex;gap:6px;flex-wrap:wrap;">${T.edit ? `<button type="button" class="trd-btn${T.eMode ? " on" : ""}" id="trdEBtn" onclick="trdEMode()">✏️ وضع التعديل</button>` : ""}<button type="button" class="trd-btn" onclick="trdMe()">📍 أين أنا؟</button><button type="button" class="trd-btn${T.kmode ? " on" : ""}" id="trdKBtn" onclick="trdKin()">🔗 القرابة على الشجرة</button><button type="button" class="trd-btn${T.bcol ? " on" : ""}" onclick="trdBcol()">🎨 ألوان الفروع</button><button type="button" class="trd-btn" onclick="trdReset()">↺ الأفرع</button><button type="button" class="trd-btn" onclick="trdPrintSel()">🖨️ طباعة الفرع</button><button type="button" class="trd-btn" onclick="trdExport()">🖼️ حفظ صورة / PDF</button></span></div>
+          <span style="display:flex;gap:6px;flex-wrap:wrap;">${T.edit ? `<button type="button" class="trd-btn${T.eMode ? " on" : ""}" id="trdEBtn" onclick="trdEMode()">✏️ وضع التعديل</button><button type="button" class="trd-btn${T.dmode ? " on" : ""}" id="trdDBtn" onclick="trdDead()">🤲 تحديد المتوفين</button>` : ""}<button type="button" class="trd-btn" onclick="trdMe()">📍 أين أنا؟</button><button type="button" class="trd-btn${T.kmode ? " on" : ""}" id="trdKBtn" onclick="trdKin()">🔗 القرابة على الشجرة</button><button type="button" class="trd-btn${T.bcol ? " on" : ""}" onclick="trdBcol()">🎨 ألوان الفروع</button><button type="button" class="trd-btn" onclick="trdReset()">↺ الأفرع</button><button type="button" class="trd-btn" onclick="trdPrintSel()">🖨️ طباعة الفرع</button><button type="button" class="trd-btn" onclick="trdExport()">🖼️ حفظ صورة / PDF</button></span></div>
       </div>
       <div class="trd-leg"><span><i style="background:#BFDDA9;border:1px solid #5F9447;border-radius:50% 50% 50% 0"></i>ذكر</span><span><i style="background:#F6D7E4;border:1px solid #C47F9F;border-radius:50% 50% 50% 0"></i>أنثى</span><span><i style="background:#fff;border:1px dashed #8A6A00"></i>✦ متوفى/متوفاة</span>${T.edit ? '<span><i style="background:#F79009"></i>؟ يحتاج تأكيد</span>' : ""}<span>الشجرة تنبت من الجذع (الجد الأعلى) إلى الأعلى · (+ / −) فتح وطي الذرية · الرقم = عدد الذرية · اضغط الاسم لبطاقته</span></div>`;
     if (T.bcol) { const BC = branchColors(); box.insertAdjacentHTML("beforeend", `<div class="trd-bleg">${BC.heads.map(h => `<button type="button" style="border-color:${h.c[0]};color:${h.c[0]}" onclick="trdGo('${h.id}')"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${h.c[0]};margin-left:4px"></i>${E(h.nm)}</button>`).join("")}</div>`); }
@@ -809,6 +809,34 @@
   window.trdFit = () => { T.dv = null; const B = dBox(), L = T.dL; const s = Math.max(0.05, Math.min(1.2, (B.w - 20) / L.W, (B.h - 120) / L.H)); T.dv = { s, tx: (B.w - L.W * s) / 2, ty: B.h - 56 - L.H * s }; dApply(); };
   window.trdFs = () => { const w = $("trdWrap"); if (!w) return; w.classList.toggle("fs"); document.body.style.overflow = w.classList.contains("fs") ? "hidden" : ""; setTimeout(() => T.sel ? dCenter(T.sel) : trdFit(), 60); };
   window.trdReset = () => { T.hl = {}; T.sel = null; dDefaultOpen(); T.dv = null; dPaint(true); };
+  // تحديد المتوفين بسرعة: اضغط على الأوراق واحدة تلو الأخرى ثم احفظ مرة واحدة
+  T.dChg = {};
+  const dInfo = () => { const n = Object.keys(T.dChg).length, i = $("trdInfo"); if (!i) return;
+    i.innerHTML = `🤲 اضغط على الورقة لتبديل حالتها (الرمادي = متوفى) · <label style="white-space:nowrap"><input type="checkbox" id="trdDAnc" ${T.dAnc !== false ? "checked" : ""} onchange="TREE.dAnc=this.checked"> مع آبائه وأجداده</label> ${n ? `· <b>${n}</b> تغيير <button type="button" class="trd-btn on" style="height:28px;padding:0 10px" onclick="trdDeadSave()">💾 حفظ</button> <button type="button" class="trd-btn" style="height:28px;padding:0 10px" onclick="trdDeadUndo()">تراجع</button>` : ""}`; };
+  const dRedraw = () => { $("trdSvg").innerHTML = dSvg(T.dL); dApply(); dInfo(); };
+  function deadTap(id) {
+    const p = T.by[id]; if (!p) return; const to = p.d ? 0 : 1;
+    const L = to && T.dAnc !== false ? chain(id) : [p];
+    L.forEach(x => { if (!!x.d === !!to) return; if (!(x.id in T.dChg)) T.dChg[x.id] = x.d ? 1 : 0; x.d = to; if (T.dChg[x.id] === to) delete T.dChg[x.id]; });
+    T.sel = id; dRedraw();
+  }
+  window.trdDead = async () => {
+    if (T.dmode && Object.keys(T.dChg).length) { if (confirm("حفظ التغييرات قبل الخروج؟")) { if (!(await trdDeadSave())) return; } else trdDeadUndo(); }
+    T.dmode = !T.dmode; if (T.dmode) { T.kmode = false; T.eMode = false; } const b = $("trdDBtn"); if (b) b.classList.toggle("on", T.dmode);
+    if (T.dmode) dRedraw(); else { $("trdSvg").innerHTML = dSvg(T.dL); dApply(); $("trdInfo").innerHTML = `المعروض <b>${T.dL.nodes.length}</b> من <b>${T.data.people.length}</b>`; }
+  };
+  window.trdDeadUndo = () => { Object.entries(T.dChg).forEach(([id, v]) => { if (T.by[id]) T.by[id].d = v; }); T.dChg = {}; dRedraw(); };
+  window.trdDeadSave = async () => {
+    const ids = Object.keys(T.dChg); if (!ids.length) return true;
+    const dead = ids.filter(i => T.by[i] && T.by[i].d).length, alive = ids.length - dead;
+    const ok = await save(`تحديد المتوفين: ${dead ? dead + " وفاة" : ""}${dead && alive ? " و" : ""}${alive ? alive + " إلغاء وفاة" : ""}`, true);
+    if (ok) { T.dChg = {}; const dv = T.dv; render(); if (dv && T.dv) { T.dv = dv; dApply(); } if (T.dmode) setTimeout(dInfo, 50); } return ok;
+  };
+  window.trDeadOne = async id => {
+    const p = T.by[id]; if (!p) return; const to = p.d ? 0 : 1;
+    if (!confirm(to ? `تسجيل وفاة «${treeNasab(id, 3)}»؟` : `إلغاء تسجيل الوفاة عن «${treeNasab(id, 3)}»؟`)) return;
+    p.d = to; if (await save((to ? "تسجيل وفاة " : "إلغاء وفاة ") + p.n)) { render(); if (to) shareMsg(p, "dead"); else trPerson(id); } else p.d = to ? 0 : 1;
+  };
   window.trdEMode = () => { T.eMode = !T.eMode; const b = $("trdEBtn"); if (b) b.classList.toggle("on", T.eMode); const i = $("trdInfo"); if (i && T.eMode) i.innerHTML = "✏️ اضغط أي اسم لتعديله مباشرة"; };
   window.trdPrintSel = () => { if (!T.sel || !T.by[T.sel]) { alert("اضغط اسم شخص في الشجرة أولاً، ثم «طباعة الفرع» لطباعة ذريته."); return; } trChart(T.sel, 4); };
 
@@ -821,6 +849,7 @@
     dApply(); $("trdInfo").innerHTML = `المعروض <b>${T.dL.nodes.length}</b> من <b>${T.data.people.length}</b>`;
   }
   function dTap(id) {
+    if (T.dmode) { deadTap(id); return; }
     if (T.kmode) { kinTap(id); return; }
     T.sel = id; T.hl = {}; chain(id).forEach(a => { T.hl[a.id] = 1; });
     $("trdSvg").innerHTML = dSvg(T.dL); dApply();
