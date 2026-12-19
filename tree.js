@@ -616,40 +616,68 @@
     nodes.forEach(n => { n.X = W - n.x - DW; n.Y = (maxD - n.d) * (DH + DGY) - (n.k.length ? 0 : (Math.round(n.x / (DW + DGX)) % 2) * 22); pos[n.p.id] = n; }); // الأوراق الطرفية متعرجة قليلاً مثل الشجرة // من اليمين إلى اليسار
     return { nodes, links, pos, W, H: (maxD + 1) * (DH + DGY) + TR, maxD, TR };
   }
-  const LEAF = `M0,-25 C17,-22 30,-8 30,3 C30,15 17,24 0,25 C-17,24 -30,15 -30,3 C-30,-8 -17,-22 0,-25 Z`;
+  // ورقة شجر حقيقية: قاعدة مستديرة ورأس مدبّب وحافة مسنّنة وعِرق أوسط وعروق جانبية وعنق (مثل أوراق المشجرة المطبوعة)
+  const LEAF = (() => {
+    const pt = [], N = 56;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, x = -34 + 70 * t;
+      let w = 22 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.7)), 0.85) * (1 - 0.3 * t);
+      if (i % 2 && t > 0.1 && t < 0.93) w += 1.6;
+      pt.push([x, w]);
+    }
+    const T_ = pt.map(([x, w]) => `${x.toFixed(1)},${(-w).toFixed(1)}`), B_ = pt.slice().reverse().map(([x, w]) => `${x.toFixed(1)},${w.toFixed(1)}`);
+    return `M-34,0 L${T_.join(" L")} L${B_.join(" L")} Z`;
+  })();
+  const VEINS = `M-40,0 L33,0 M-14,0 Q-8,-9 0,-15 M-14,0 Q-8,9 0,15 M2,0 Q8,-8 15,-12 M2,0 Q8,8 15,12 M16,0 Q21,-5 25,-7 M16,0 Q21,5 25,7`;
+  const LS = () => ({ sx: DW / 60, sy: (DH + 14) / 46 });
+  // اتجاه الورقة: تميل للأعلى نحو جهة غصنها؛ وموضع قاعدتها (حيث يتصل الغصن)
+  function leafPose(n, L) {
+    const par = n.d ? L.pos[n.p.p] : null; const j = ((n.p.id.charCodeAt(n.p.id.length - 1) % 5) - 2) * 4;
+    const dx = par ? n.X - par.X : 0; const mir = par ? dx > 0 : false; // اليمين = ورقة تتجه يميناً
+    let ang = -20 + j + (par ? -Math.min(16, Math.abs(dx) / 16) : -25);
+    const { sx, sy } = LS(), r = ang * Math.PI / 180, bx0 = -40 * sx, by0 = 0;
+    let bx = bx0 * Math.cos(r) - by0 * Math.sin(r), by = bx0 * Math.sin(r) + by0 * Math.cos(r);
+    if (!mir) bx = -bx; // صورة مرآة للأوراق المتجهة يساراً
+    return { ang, mir: !mir, bx: DW / 2 + bx, by: DH / 2 + by };
+  }
+  const LEAFDEFS = `<defs>
+    <linearGradient id="lgM" x1="0" y1="1" x2="0.3" y2="0"><stop offset="0" stop-color="#7DB45E"/><stop offset=".55" stop-color="#A9D48A"/><stop offset="1" stop-color="#CFE8B6"/></linearGradient>
+    <linearGradient id="lgF" x1="0" y1="1" x2="0.3" y2="0"><stop offset="0" stop-color="#D98CB0"/><stop offset=".55" stop-color="#EDB9CF"/><stop offset="1" stop-color="#F8DDE8"/></linearGradient>
+    <linearGradient id="lgO" x1="0" y1="1" x2="0.3" y2="0"><stop offset="0" stop-color="#C9A24E"/><stop offset=".55" stop-color="#E2C77E"/><stop offset="1" stop-color="#F3E3B2"/></linearGradient>
+    <linearGradient id="lgH" x1="0" y1="1" x2="0.3" y2="0"><stop offset="0" stop-color="#D9A93A"/><stop offset="1" stop-color="#F7E08F"/></linearGradient>
+    <filter id="lfSh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-color="#2E4A22" flood-opacity=".28"/></filter>
+  </defs>`;
   function dSvg(L) {
     const hl = T.hl, sel = T.sel, wd = id => Math.min(26, 2.2 + Math.sqrt(T.desc[id] || 0) * 1.15);
-    const gy = L.H - L.TR + DH; // خط الأرض
+    const gy = L.H - L.TR + DH;
     const roots = L.nodes.filter(n => n.d === 0);
-    // الأرض والجذع
     let base = `<ellipse cx="${L.W / 2}" cy="${gy + L.TR - 40}" rx="${Math.max(L.W * 0.55, 260)}" ry="46" fill="#CFE0B4" opacity=".75"/>`;
     roots.forEach(r => { const cx = r.X + DW / 2, w = wd(r.p.id) * 1.6 + 16, top = r.Y + DH - 4, bot = gy + L.TR - 52;
       base += `<path d="M${cx - w},${bot} C${cx - w * 0.55},${bot - 50} ${cx - w * 0.5},${top + 40} ${cx - w * 0.38},${top} L${cx + w * 0.38},${top} C${cx + w * 0.5},${top + 40} ${cx + w * 0.55},${bot - 50} ${cx + w},${bot} Q${cx},${bot + 14} ${cx - w},${bot} Z" fill="#8A6A45" stroke="#6B4F31" stroke-width="2"/>
         <path d="M${cx - w * 0.15},${bot - 10} C${cx - w * 0.1},${bot - 60} ${cx + w * 0.05},${top + 60} ${cx},${top + 10}" fill="none" stroke="#6B4F31" stroke-width="2" opacity=".55"/>`; });
-    // الأغصان: منحنية وتنحف كلما صعدت
-    const lk = L.links.map(([a, b]) => { const on = hl[a.p.id] && hl[b.p.id]; const x1 = a.X + DW / 2, y1 = a.Y + 6, x2 = b.X + DW / 2, y2 = b.Y + DH - 6, ym = (y1 + y2) / 2;
+    const lk = L.links.map(([a, b]) => { const on = hl[a.p.id] && hl[b.p.id]; const pb = leafPose(b, L); const x1 = a.X + DW / 2, y1 = a.Y + DH / 2, x2 = b.X + pb.bx, y2 = b.Y + pb.by, ym = (y1 + y2) / 2;
       const w = wd(b.p.id); const d = `M${x1},${y1} C${x1},${ym} ${x2},${ym + 8} ${x2},${y2}`;
       return `<path d="${d}" fill="none" stroke="${on ? "#C9A646" : "#7A5C3B"}" stroke-width="${w + (on ? 3 : 0)}" stroke-linecap="round"/>
         <path d="${d}" fill="none" stroke="${on ? "#F2DC8B" : "#A88560"}" stroke-width="${Math.max(1, w * 0.35)}" stroke-linecap="round" opacity=".7"/>`; }).join("");
-    // الأوراق
     const nd = L.nodes.map(n => { const p = n.p, f = isF(p), K = kids(p.id), op = T.dopen[p.id], on = hl[p.id], isSel = p.id === sel;
       const old = n.d === 0 || T.gen[p.id] <= 2;
-      const fill = old ? "#E3CF8E" : f ? "#F6D7E4" : "#BFDDA9", vein = old ? "#B89A4E" : f ? "#D89AB6" : "#86B56B", stroke = isSel || on ? "#C9A646" : f ? "#C47F9F" : "#5F9447";
+      const grad = isSel || on ? "lgH" : old ? "lgO" : f ? "lgF" : "lgM", vein = old ? "#9C7B2E" : f ? "#B5668C" : "#4F8A37", edge = isSel || on ? "#B8891F" : old ? "#8C6E2A" : f ? "#A85C82" : "#3F7A2B";
       const nm = p.n.length > 12 ? p.n.slice(0, 11) + "…" : p.n, fs = nm.length > 9 ? 12 : nm.length > 6 ? 13 : 14.5;
       const sub = p.d ? (f ? "رحمها الله" : "رحمه الله") : (K.length && !op ? `ذرية: ${T.desc[p.id]}` : "");
-      const rot = ((p.id.charCodeAt(p.id.length - 1) % 7) - 3) * 3;
+      const ps = leafPose(n, L), { sx, sy } = LS(), txt = "#14301A";
       return `<g class="trd-n" data-id="${p.id}" transform="translate(${n.X},${n.Y})">
-        <g transform="translate(${DW / 2},${DH / 2}) rotate(${rot}) scale(${DW / 62},${DH / 52})">
-          <path d="${LEAF}" fill="${fill}" stroke="${stroke}" stroke-width="${(isSel || on ? 3 : 1.3) * 62 / DW}" ${p.d ? 'stroke-dasharray="4 3"' : ""}/>
-          <path d="M0,-22 L0,22 M0,-8 L-14,-16 M0,-8 L14,-16 M0,6 L-17,-2 M0,6 L17,-2" stroke="${vein}" stroke-width="${0.9 * 62 / DW}" fill="none" opacity=".55"/>
+        <g transform="translate(${DW / 2},${DH / 2}) ${ps.mir ? "scale(-1,1)" : ""} rotate(${ps.ang.toFixed(1)}) scale(${sx.toFixed(3)},${sy.toFixed(3)})" filter="url(#lfSh)">
+          <path d="M-33,0 L-42,1.5" stroke="#6E5233" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <path d="${LEAF}" fill="url(#${grad})" stroke="${edge}" stroke-width="${isSel || on ? 2.4 : 1}" stroke-linejoin="round" ${p.d ? 'stroke-dasharray="4 3"' : ""}/>
+          <path d="${VEINS}" stroke="${vein}" stroke-width="1" fill="none" opacity=".6" stroke-linecap="round"/>
         </g>
-        <text x="${DW / 2}" y="${sub ? 24 : 30}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${f ? "#7A1F4C" : "#1B3A1C"}" paint-order="stroke" stroke="${fill}" stroke-width="3">${E(nm)}</text>
-        ${sub ? `<text x="${DW / 2}" y="38" text-anchor="middle" font-size="10" fill="${p.d ? "#7A5A00" : "#3F4F40"}" paint-order="stroke" stroke="${fill}" stroke-width="2.5">${E(sub)}</text>` : ""}
-        ${p.d ? `<text x="${DW / 2 - 24}" y="16" font-size="11" fill="#8A6A00">✦</text>` : ""}
-        ${unsure(p) && T.edit ? `<circle cx="${DW - 14}" cy="8" r="7" fill="#F79009"/><text x="${DW - 14}" y="12" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">؟</text>` : ""}
-        ${K.length ? `<g class="trd-t" data-t="${p.id}" transform="translate(${DW / 2},2)"><circle r="10" fill="${op ? "#fff" : "#2E5A2F"}" stroke="#2E5A2F" stroke-width="1.5"/><text y="5" text-anchor="middle" font-size="14" font-weight="700" fill="${op ? "#2E5A2F" : "#fff"}">${op ? "−" : "+"}</text></g>` : ""}
+        <text x="${DW / 2}" y="${sub ? 27 : 33}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${f && !old ? "#5E1238" : txt}" paint-order="stroke" stroke="rgba(255,255,255,.82)" stroke-width="3.2" stroke-linejoin="round">${E(nm)}</text>
+        ${sub ? `<text x="${DW / 2}" y="41" text-anchor="middle" font-size="10" fill="${p.d ? "#6E4F00" : "#2F3F30"}" paint-order="stroke" stroke="rgba(255,255,255,.8)" stroke-width="2.6">${E(sub)}</text>` : ""}
+        ${p.d ? `<text x="${DW / 2 - 26}" y="17" font-size="11" fill="#8A6A00">✦</text>` : ""}
+        ${unsure(p) && T.edit ? `<circle cx="${DW - 16}" cy="8" r="7" fill="#F79009"/><text x="${DW - 16}" y="12" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">؟</text>` : ""}
+        ${K.length ? `<g class="trd-t" data-t="${p.id}" transform="translate(${DW / 2},-4)"><circle r="10" fill="${op ? "#fff" : "#2E5A2F"}" stroke="#2E5A2F" stroke-width="1.5"/><text y="5" text-anchor="middle" font-size="14" font-weight="700" fill="${op ? "#2E5A2F" : "#fff"}">${op ? "−" : "+"}</text></g>` : ""}
       </g>`; }).join("");
-    return `<g id="trdG">${base}${lk}${nd}</g>`;
+    return `${LEAFDEFS}<g id="trdG">${base}${lk}${nd}</g>`;
   }
 
   function renderDraw() {
