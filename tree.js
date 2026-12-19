@@ -623,6 +623,9 @@
 .trd-wrap.fs{position:fixed;inset:0;z-index:2500;height:auto;border-radius:0}
 .trd-wrap svg{display:block;width:100%;height:100%;cursor:grab}
 .trd-wrap svg.drag{cursor:grabbing}
+.trd-wrap.drag svg{cursor:grabbing}.trd-wrap.drag [filter]{filter:none}.trd-wrap.drag .trd-mini{opacity:.5}
+#trdG{will-change:transform}
+
 .trd-ctl{position:absolute;top:8px;left:8px;display:flex;flex-direction:column;gap:6px;z-index:2}
 .trd-ctl button{width:40px;height:40px;border-radius:12px;border:1px solid #D8CFB6;background:#fff;font-size:18px;font-weight:700;color:#1E3821;box-shadow:0 2px 6px rgba(0,0,0,.08)}
 .trd-top{position:absolute;top:8px;right:8px;left:60px;display:flex;gap:6px;z-index:2;flex-wrap:wrap}
@@ -645,6 +648,16 @@
 .trd-view{display:inline-flex;border:1px solid #D8CFB6;border-radius:999px;overflow:hidden;margin-bottom:8px}
 .trd-view button{border:0;background:#fff;padding:8px 16px;font:inherit;font-weight:700;color:#1E3821}
 .trd-view button.on{background:#1E3821;color:#fff}
+@media(max-width:700px){
+  .trd-wrap{height:calc(100svh - 150px);min-height:420px;border-radius:12px}
+  .trd-bot{flex-direction:column;align-items:stretch;gap:5px;bottom:6px;right:6px;left:6px}
+  .trd-bot>span:last-child{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+  .trd-bot>span:last-child::-webkit-scrollbar{display:none}
+  .trd-btn{height:36px;padding:0 12px;white-space:nowrap;flex:0 0 auto;font-size:13px}
+  .trd-chip{align-self:flex-start;font-size:12px;max-width:100%}
+  .trd-mini{width:104px;height:72px;bottom:96px;left:6px}
+  .trd-ctl button{width:42px;height:42px}
+}
 @media print{.trd-ctl,.trd-top,.trd-bot{display:none}}`;
     document.head.appendChild(st);
   })();
@@ -792,12 +805,15 @@
     if (first && !T.dv) { const c = T.dL.pos[T.sel] || T.dL.pos[(T.roots[0] || {}).id]; dFitOrCenter(c); } else dApply();
     const shown = T.dL.nodes.length; $("trdInfo").innerHTML = `المعروض <b>${shown}</b> من <b>${T.data.people.length}</b>${T.sel && T.by[T.sel] ? ` · المحدد: <b>${E(treeNasab(T.sel, 3))}</b>` : ""}`;
   }
-  function dApply() { const g = $("trdG"); if (g && T.dv) g.setAttribute("transform", `translate(${T.dv.tx},${T.dv.ty}) scale(${T.dv.s})`); if (!T.miniQ) { T.miniQ = 1; requestAnimationFrame(() => { T.miniQ = 0; dMini(); }); } }
+  // لا تخرج الشجرة من الشاشة: يبقى جزء منها ظاهراً دائماً
+  function dClamp() { const L = T.dL, v = T.dv; if (!L || !v) return; const B = dBox(), W = L.W * v.s, H = L.H * v.s, m = Math.min(120, B.w * 0.3);
+    v.tx = Math.min(B.w - m, Math.max(m - W, v.tx)); v.ty = Math.min(B.h - m, Math.max(m - H, v.ty)); }
+  function dApply() { dClamp(); const g = $("trdG"); if (g && T.dv) g.setAttribute("transform", `translate(${T.dv.tx},${T.dv.ty}) scale(${T.dv.s})`); if (!T.miniQ) { T.miniQ = 1; requestAnimationFrame(() => { T.miniQ = 0; dMini(); }); } }
   function dBox() { const w = $("trdWrap"); return w ? { w: w.clientWidth, h: w.clientHeight } : { w: 360, h: 500 }; }
   function dFitOrCenter(n) {
     const B = dBox(), L = T.dL; const s = Math.min(1.2, Math.max(0.15, Math.min((B.w - 20) / L.W, (B.h - 120) / L.H)));
     if (s >= 0.55 || !n) T.dv = { s, tx: (B.w - L.W * s) / 2, ty: B.h - 56 - L.H * s };
-    else { T.dv = { s: 0.85, tx: 0, ty: 0 }; dCenter(n.p.id); T.dv.ty = B.h - 56 - L.H * T.dv.s; dApply(); return; } // الجذع في أسفل الشاشة
+    else { T.dv = { s: B.w < 700 ? 0.5 : 0.75, tx: 0, ty: 0 }; dCenter(n.p.id); T.dv.ty = B.h - (B.w < 700 ? 110 : 56) - L.H * T.dv.s; dApply(); return; } // الجذع في أسفل الشاشة
     dApply();
   }
   function dCenter(id, s) {
@@ -904,23 +920,48 @@
   };
 
   function dBind() {
-    const svg = $("trdSvg"); if (!svg) return;
-    const P = new Map(); let start = null, moved = false, pinch = null;
+    const svg = $("trdSvg"), wrap = $("trdWrap"); if (!svg) return;
+    const P = new Map(); let start = null, moved = false, pinch = null, raf = 0, lastTap = 0;
     const pt = e => { const r = svg.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-    svg.addEventListener("pointerdown", e => { svg.setPointerCapture(e.pointerId); P.set(e.pointerId, pt(e)); moved = false;
-      if (P.size === 1) start = { ...pt(e), tx: T.dv.tx, ty: T.dv.ty, tgt: e.target };
-      if (P.size === 2) { const [a, b] = [...P.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: T.dv.s, tx: T.dv.tx, ty: T.dv.ty, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; } });
-    svg.addEventListener("pointermove", e => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, pt(e));
-      if (P.size === 2 && pinch) { const [a, b] = [...P.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); const s1 = Math.min(3, Math.max(0.08, pinch.s * d / pinch.d));
-        T.dv.s = s1; T.dv.tx = pinch.cx - (pinch.cx - pinch.tx) * (s1 / pinch.s); T.dv.ty = pinch.cy - (pinch.cy - pinch.ty) * (s1 / pinch.s); moved = true; dApply(); return; }
-      if (P.size === 1 && start) { const q = pt(e); const dx = q.x - start.x, dy = q.y - start.y; if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
-        if (moved) { svg.classList.add("drag"); T.dv.tx = start.tx + dx; T.dv.ty = start.ty + dy; dApply(); } } });
-    const end = e => { const was = P.size; P.delete(e.pointerId); svg.classList.remove("drag"); if (P.size < 2) pinch = null;
-      if (was === 1 && start && !moved) { const el = document.elementFromPoint(e.clientX, e.clientY) || start.tgt; const t = el && el.closest && el.closest(".trd-t"); const n = el && el.closest && el.closest(".trd-n");
-        if (t) dToggle(t.dataset.t); else if (n) dTap(n.dataset.id); }
-      if (!P.size) start = null; };
-    svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", e => { P.delete(e.pointerId); pinch = null; start = null; svg.classList.remove("drag"); });
-    svg.addEventListener("wheel", e => { e.preventDefault(); const q = pt(e); trdZoom(e.deltaY < 0 ? 1.12 : 0.89, q.x, q.y); }, { passive: false });
+    const paint = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; dApply(); }); };
+    const begin1 = q => { start = { x: q.x, y: q.y, tx: T.dv.tx, ty: T.dv.ty }; };
+    const begin2 = () => { const [a, b] = [...P.values()]; pinch = { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), s: T.dv.s, tx: T.dv.tx, ty: T.dv.ty, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; };
+    svg.addEventListener("pointerdown", e => {
+      try { svg.setPointerCapture(e.pointerId); } catch (x) {}
+      P.set(e.pointerId, pt(e));
+      if (P.size === 1) { moved = false; begin1(pt(e)); start.tgt = e.target; }
+      if (P.size === 2) { moved = true; begin2(); wrap.classList.add("drag"); }
+    });
+    svg.addEventListener("pointermove", e => {
+      if (!P.has(e.pointerId)) return; P.set(e.pointerId, pt(e));
+      if (P.size >= 2 && pinch) {
+        const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+        const s1 = Math.min(3, Math.max(0.06, pinch.s * d / pinch.d));
+        T.dv.s = s1; T.dv.tx = cx - (pinch.cx - pinch.tx) * (s1 / pinch.s); T.dv.ty = cy - (pinch.cy - pinch.ty) * (s1 / pinch.s); paint(); return;
+      }
+      if (P.size === 1 && start) {
+        const q = pt(e), dx = q.x - start.x, dy = q.y - start.y;
+        if (!moved && Math.abs(dx) + Math.abs(dy) > 8) { moved = true; wrap.classList.add("drag"); }
+        if (moved) { T.dv.tx = start.tx + dx; T.dv.ty = start.ty + dy; paint(); }
+      }
+    });
+    const end = e => {
+      const was = P.size; P.delete(e.pointerId);
+      if (was === 2 && P.size === 1) { pinch = null; begin1([...P.values()][0]); return; } // إصبع رُفع بعد التكبير: نكمل السحب بلا قفزة
+      if (P.size === 0) {
+        wrap.classList.remove("drag"); pinch = null;
+        if (was === 1 && start && !moved && e.type === "pointerup") {
+          const now = Date.now(), q = pt(e);
+          const el = document.elementFromPoint(e.clientX, e.clientY) || start.tgt; const t = el && el.closest && el.closest(".trd-t"); const n = el && el.closest && el.closest(".trd-n");
+          if (t) dToggle(t.dataset.t); else if (n) dTap(n.dataset.id);
+          else if (now - lastTap < 320) { trdZoom(1.8, q.x, q.y); lastTap = 0; } else lastTap = now; // نقرتان على الفراغ = تكبير
+        }
+        start = null; dApply();
+      }
+    };
+    svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end); svg.addEventListener("lostpointercapture", e => { if (P.has(e.pointerId)) end(e); });
+    let wt = 0; svg.addEventListener("wheel", e => { e.preventDefault(); const q = pt(e); wrap.classList.add("drag"); clearTimeout(wt); wt = setTimeout(() => wrap.classList.remove("drag"), 180);
+      const k = Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.0022); trdZoom(k, q.x, q.y); }, { passive: false });
     document.addEventListener("keydown", function esc(e) { const w = $("trdWrap"); if (!w) { document.removeEventListener("keydown", esc); return; } if (e.key === "Escape" && w.classList.contains("fs")) trdFs(); });
   }
 
