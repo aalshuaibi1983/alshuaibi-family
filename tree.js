@@ -708,13 +708,13 @@
     <filter id="lfSh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-color="#2E4A22" flood-opacity=".28"/></filter>
   </defs>`;
   // تلوين الأوراق حسب الفروع السبعة
-  const BCOL = [["#4E9A3C", "#CDEBB8"], ["#2F7FB5", "#C7E2F5"], ["#C2671F", "#F7D8B8"], ["#8B55B8", "#E3D0F2"], ["#B8932A", "#F3E6B5"], ["#1E8C86", "#C3EEEA"], ["#B53B5A", "#F4C9D5"], ["#6B7A2B", "#E2E9BE"]];
+  const BCOL = [["#1F6FB2", "#BFDDF5"], ["#D2691E", "#FAD9BC"], ["#7B3FB0", "#E2CCF5"], ["#C99A06", "#FBEBA8"], ["#0E8C80", "#BDEDE6"], ["#C0392B", "#F6C6C0"], ["#2C3E8F", "#C9D1F2"], ["#6B8E23", "#E1EDB9"]];
   function branchColors() {
     const heads = Object.entries((T.data && T.data.branches) || {}).filter(([, id]) => T.by[id]);
     const hi = {}; heads.forEach(([, id], i) => { hi[id] = i % BCOL.length; });
     const memo = {};
     const of = id => { if (memo[id] !== undefined) return memo[id]; let x = T.by[id], r = -1, g = 0; while (x && g++ < 60) { if (hi[x.id] !== undefined) { r = hi[x.id]; break; } x = T.by[x.p]; } memo[id] = r; return r; };
-    const defs = `<defs>${BCOL.map((c, i) => `<linearGradient id="lgB${i}" x1="0" y1="1" x2="0.3" y2="0"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient>`).join("")}</defs>`;
+    const defs = `<defs><linearGradient id="lgN" x1="0" y1="1" x2="0.3" y2="0"><stop offset="0" stop-color="#B9B9B2"/><stop offset="1" stop-color="#F1F1EC"/></linearGradient>${BCOL.map((c, i) => `<linearGradient id="lgB${i}" x1="0" y1="1" x2="0.3" y2="0"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient>`).join("")}</defs>`;
     return { of, defs, heads: heads.map(([nm, id], i) => ({ nm, id, c: BCOL[i % BCOL.length] })) };
   }
   function dSvg(L) {
@@ -733,7 +733,7 @@
     const nd = L.nodes.map(n => { const p = n.p, f = isF(p), K = kids(p.id), op = T.dopen[p.id], on = hl[p.id], isSel = p.id === sel;
       const old = n.d === 0 || T.gen[p.id] <= 2;
       const bi = BC ? BC.of(p.id) : -1;
-      const grad = isSel || on ? "lgH" : old ? "lgO" : bi >= 0 ? "lgB" + bi : f ? "lgF" : "lgM", vein = old ? "#9C7B2E" : f ? "#B5668C" : "#4F8A37", edge = isSel || on ? "#B8891F" : old ? "#8C6E2A" : f ? "#A85C82" : "#3F7A2B";
+      const grad = isSel || on ? "lgH" : bi >= 0 ? "lgB" + bi : BC ? "lgN" : old ? "lgO" : f ? "lgF" : "lgM", vein = old ? "#9C7B2E" : f ? "#B5668C" : "#4F8A37", edge = isSel || on ? "#B8891F" : old ? "#8C6E2A" : f ? "#A85C82" : "#3F7A2B";
       const nm = p.n.length > 12 ? p.n.slice(0, 11) + "…" : p.n, fs = nm.length > 9 ? 12 : nm.length > 6 ? 13 : 14.5;
       const sub = p.d ? (f ? "رحمها الله" : "رحمه الله") : (K.length && !op ? `ذرية: ${T.desc[p.id]}` : "");
       const ps = leafPose(n, L), { sx, sy } = LS(), txt = "#14301A";
