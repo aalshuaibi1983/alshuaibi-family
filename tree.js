@@ -487,10 +487,11 @@
   const JST = { new: "🆕 جديد", approved: "✅ معتمد", rejected: "✕ مرفوض" };
   async function renderJoin() {
     const box = $("treeBody"); box.innerHTML = '<div class="tl-muted" style="padding:12px">⏳</div>';
-    try { T.joins = (await reqCall({ action: "joinList" })).list || []; } catch (e) { box.innerHTML = `<div class="tl-bad">${E(reqErr(e))}</div>`; return; }
+    try { const jr = await reqCall({ action: "joinList" }); T.joins = jr.list || []; T.joinOpen = !!jr.open; } catch (e) { box.innerHTML = `<div class="tl-bad">${E(reqErr(e))}</div>`; return; }
     const f = T.jf || "new", L = T.joins.filter(o => f === "all" || o.status === f || (f === "new" && o.resetReq));
     const url = "https://portal.alshuaibi.family/join/";
-    box.innerHTML = `<p class="tl-muted">يسجّل أفراد الأسرة أنفسهم من الصفحة العامة، ويصلك تنبيه بكل طلب. راجع البيانات وعدّلها إن لزم، ثم اعتمد واربط بالمشجرة أو ارفض. بعد الاعتماد يدخل العضو بجواله أو بريده وكلمة المرور التي اختارها.</p>
+    box.innerHTML = `<label class="tl-item ${T.joinOpen ? "info" : "warn"}" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" ${T.joinOpen ? "checked" : ""} onchange="trJOpen(this.checked)"> <b>صفحة التسجيل العامة: ${T.joinOpen ? "🟢 مفتوحة — يستطيع الأعضاء التسجيل" : "🔒 مغلقة — لا تظهر ولا تقبل طلبات"}</b></label>
+      <p class="tl-muted">يسجّل أفراد الأسرة أنفسهم من الصفحة العامة، ويصلك تنبيه بكل طلب. راجع البيانات وعدّلها إن لزم، ثم اعتمد واربط بالمشجرة أو ارفض. بعد الاعتماد يدخل العضو بجواله أو بريده وكلمة المرور التي اختارها.</p>
       <div class="evr-nm-a"><button type="button" class="btn-action btn-gold" onclick='copyText(${JSON.stringify("📝 تسجيل أفراد أسرة الشعيبي في بوابة الأسرة:\n" + url)}).then(o=>o&&alert("نُسخ الرابط"))'>📋 نسخ رابط التسجيل</button>
         ${["new", "approved", "rejected", "all"].map(k => `<button type="button" class="btn-action ${f === k ? "btn-green" : "btn-outline"}" onclick="TREE.jf='${k}';trTab('join')">${k === "all" ? "الكل" : JST[k]} (${k === "all" ? T.joins.length : T.joins.filter(o => o.status === k || (k === "new" && o.resetReq)).length})</button>`).join("")}</div>
       ${L.map(joinCard).join("") || '<div class="tl-muted" style="padding:20px;text-align:center">لا توجد طلبات.</div>'}`;
@@ -537,6 +538,7 @@
     try { const r = await reqCall({ action: "joinPw", id }); T.joins = r.list; renderJoin(); const msg = `السلام عليكم ${o.first}\nكلمة المرور المؤقتة لبوابة أسرة الشعيبي: ${r.temp}\nادخل من https://portal.alshuaibi.family/ ثم غيّرها من «نسيت كلمة المرور» إن أردت.`;
       sheet(`<h3>🔐 كلمة المرور المؤقتة</h3><p style="font-size:1.6rem;font-weight:800;letter-spacing:3px;text-align:center" dir="ltr">${E(r.temp)}</p><p class="tl-muted">أرسلها للعضو بشكل خاص — لن تظهر مرة أخرى.</p><div class="evr-nm-a">${o.phone ? `<a class="btn-action btn-gold" target="_blank" rel="noopener" href="https://wa.me/${E(o.phone)}?text=${encodeURIComponent(msg)}">💬 إرسال واتساب</a>` : ""}<button type="button" class="btn-action btn-outline" onclick="trClose()">إغلاق</button></div>`);
     } catch (e) { alert(reqErr(e)); } };
+  window.trJOpen = async on => { if (on && !confirm("فتح صفحة التسجيل العامة لأفراد الأسرة؟")) { renderJoin(); return; } try { await reqCall({ action: "joinOpenSet", open: !!on }); renderJoin(); } catch (e) { alert(reqErr(e)); } };
   window.trJDis = async (id, off) => { try { const r = await reqCall({ action: "joinDisable", id, off: !!off }); T.joins = r.list; renderJoin(); } catch (e) { alert(reqErr(e)); } };
 
   window.trDel = async id => { const p = T.by[id]; if (!confirm(`حذف «${treeNasab(id, 3)}» من المشجرة؟`)) return; T.data.people = T.data.people.filter(x => x.id !== id); index(); if (await save("حذف " + p.n)) { trClose(); render(); } };

@@ -247,9 +247,10 @@
         <label class="remember-me" style="display:block;margin:6px 0"><input type="checkbox" id="uxMLr" checked> البقاء مسجلاً على هذا الجهاز</label>
         <button type="button" class="btn-unlock" onclick="uxMLGo()">دخول</button>
         <div id="uxMLe" class="lock-error"></div>
-        <div style="display:flex;justify-content:space-between;font-size:.86rem;margin-top:6px"><a href="join/#forgot">نسيت كلمة المرور؟</a><a href="join/">📝 تسجيل عضو جديد</a></div>
+        <div style="display:flex;justify-content:space-between;font-size:.86rem;margin-top:6px"><a href="join/#forgot">نسيت كلمة المرور؟</a><a href="join/" class="uxJoinLink" style="display:none">📝 تسجيل عضو جديد</a></div>
       </div>
-      <div style="margin-top:8px;font-size:.86rem"><a href="join/">ليس لديك حساب؟ سجّل الآن</a></div></div>`);
+      <div class="uxJoinLink" style="margin-top:8px;font-size:.86rem;display:none"><a href="join/">ليس لديك حساب؟ سجّل الآن</a></div></div>`);
+    fetch(PORTAL_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "joinInfo" }) }).then(x => x.json()).then(r => { if (r && r.open) document.querySelectorAll(".uxJoinLink").forEach(e => { e.style.display = ""; }); }).catch(() => {});
   }
   window.uxMLOpen = () => { const f = $("uxMLF"); f.style.display = f.style.display === "none" ? "" : "none"; if (f.style.display === "") $("uxMLu").focus(); };
   const ML_ERR = { bad: "الجوال/البريد أو كلمة المرور غير صحيحة.", pending: "طلبك قيد المراجعة — ستتمكن من الدخول بعد الاعتماد.", rejected: "الحساب غير معتمد — تواصل مع اللجنة المالية.", locked: "محاولات كثيرة — انتظر 15 دقيقة." };
