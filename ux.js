@@ -85,9 +85,13 @@
       <div class="hm-k"><div><span>💰 الإيرادات ${typeof activeYear !== "undefined" ? activeYear + "هـ" : ""}</span><b class="rev-val">${fmt(rev)}</b></div><div><span>💸 المصروفات</span><b style="color:var(--exp-red)">${fmt(exp)}</b></div><div><span>🏦 الرصيد</span><b style="color:var(--primary)">${fmt(bal)}</b></div></div>
       <div class="hm-box"><h3>🗓️ المواعيد القادمة</h3><div id="hmCal" class="tl-muted">⏳</div></div>
       ${$("myStatusInput") ? `<div class="hm-box"><h3>🔎 حالة مساهمتي</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><input class="rec-input" id="hmMy" style="flex:1;min-width:180px" placeholder="اكتب اسمك الثلاثي" value="${E(me && me.name || "")}"><button type="button" class="btn-action btn-gold" onclick="uxMy()">عرض</button></div></div>` : ""}
+      <div class="hm-box"><h3>📣 مناسبات الأسرة</h3><div id="hmOcc" class="tl-muted">⏳</div><div class="hm-go" style="margin-top:8px"><button type="button" onclick="uxOcc()"><i>➕</i>أضف مناسبة</button></div></div>
+      <div class="hm-box"><h3>👤 خدماتي</h3><div class="hm-go"><button type="button" onclick="uxAcct()"><i>👤</i>حسابي</button><button type="button" onclick="uxHist()"><i>📜</i>سجل مساهماتي</button><button type="button" onclick="uxPay()"><i>🧾</i>رفع إيصال تحويل</button><button type="button" onclick="uxAid()"><i>🤝</i>طلب مساعدة (سري)</button></div></div>
+      <div class="hm-box" id="hmMgr" style="display:none"><h3>🛠️ للإدارة واللجان</h3><div class="hm-go" id="hmMgrG"></div></div>
       <div class="hm-box"><h3>🌳 من المشجرة</h3><div class="hm-go"><button type="button" onclick="uxFam()"><i>👨‍👩‍👧</i>حدّث بيانات أسرتي</button><button type="button" onclick="uxDir()"><i>📞</i>دليل التواصل</button><button type="button" onclick="uxArc()"><i>📜</i>أرشيف الأسرة</button>${typeof isAdmin !== "undefined" && isAdmin ? '<button type="button" onclick="uxReport()"><i>📘</i>تقرير الجمعية العمومية</button><button type="button" onclick="uxJoinGo()"><i>📝</i>طلبات التسجيل <b id="hmJoinN" class="adm-badge" style="display:none"></b></button>' : ""}</div></div>
       <div class="hm-box"><h3>⚡ وصول سريع</h3><div class="hm-go">${tabs.map(b => { const t = b.textContent.trim(), m = t.match(/^(\S+)\s+(.*)$/); return `<button type="button" onclick="document.getElementById('${b.id}').click()"><i>${E(m ? m[1] : "•")}</i>${E((m ? m[2] : t).replace(/\s*\d+$/, ""))}</button>`; }).join("")}</div></div>`;
     if (typeof isAdmin !== "undefined" && isAdmin) reqCall({ action: "joinList", count: 1 }).then(r => { const b = $("hmJoinN"); if (b && r.pending) { b.textContent = r.pending; b.style.display = ""; } }).catch(() => {});
+    renderOcc(); renderMgr();
     const cal = $("hmCal"); if (!cal) return;
     try {
       const today = new Date().toISOString().slice(0, 10);
@@ -185,6 +189,14 @@
   let T_report = "";
   window.uxReportOpen = () => { const w = window.open("", "_blank"); if (!w) return alert("اسمح بالنوافذ المنبثقة"); w.document.write(T_report.replace("</body>", "<script>setTimeout(()=>print(),400)<\/script></body>")); w.document.close(); };
 
+  async function renderMgr() {
+    const g = $("hmMgrG"), box = $("hmMgr"); if (!g) return; const adm = typeof isAdmin !== "undefined" && isAdmin; let html = "";
+    if (adm) html += `<button type="button" onclick="uxPayAdmin()"><i>🧾</i>إيصالات التحويل</button><button type="button" onclick="uxOccAdmin()"><i>📣</i>إدارة المناسبات <b id="hmOccN" class="adm-badge" style="display:none"></b></button><button type="button" onclick="uxBlood()"><i>🩸</i>المتبرعون بالدم</button>`;
+    let aid = adm; if (!adm) { try { aid = !!(await reqCall({ action: "aidCan" })).can; } catch (e) {} }
+    if (aid) html += `<button type="button" onclick="uxAidAdmin()"><i>🤝</i>طلبات المساعدة (سري)</button>`;
+    g.innerHTML = html; box.style.display = html ? "" : "none";
+    if (adm) reqCall({ action: "occList" }).then(r => { const b = $("hmOccN"); if (b && r.pending) { b.textContent = r.pending; b.style.display = ""; } }).catch(() => {});
+  }
   window.uxJoinGo = () => { switchView("tree"); setTimeout(() => { try { trTab("join"); } catch (e) {} }, 900); };
   window.uxMy = () => { const v = ($("hmMy") || {}).value || ""; switchView("contributors"); const i = $("myStatusInput"); if (i) { i.value = v; try { searchMyStatus(); } catch (e) {} setTimeout(() => i.scrollIntoView({ behavior: "smooth", block: "center" }), 150); } };
 
@@ -234,6 +246,128 @@
     } catch (e) {}
     box.innerHTML = `<h3>📈 تطوّر الرصيد التراكمي خلال السنة</h3>${svg1}${svg2 ? `<h3 style="margin-top:14px">🎯 نسبة المشاركة في المساهمات</h3>${svg2}` : ""}`;
   }
+
+  // ===================== حسابي، الإيصالات، المناسبات، المساعدة، سجل المساهمات، المتبرعون =====================
+  const resizeImg = (file, S, q) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, S / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", q || 0.75)); }; im.onerror = rej; im.src = r.result; }; r.onerror = rej; r.readAsDataURL(file); });
+  const squareImg = (file, S) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const m = Math.min(im.width, im.height), c = document.createElement("canvas"); c.width = c.height = S; c.getContext("2d").drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, S, S); res(c.toDataURL("image/jpeg", 0.75)); }; im.onerror = rej; im.src = r.result; }; r.readAsDataURL(file); });
+  const b64 = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(f); });
+  const dt = s => { try { return new Date(s).toLocaleDateString("ar-SA-u-ca-gregory"); } catch (e) { return ""; } };
+  const ST = { new: "🆕 جديد", accepted: "✅ مقبول", rejected: "✕ مرفوض", approved: "✅ معتمد", review: "🔎 قيد الدراسة", done: "✔️ مُنجز" };
+  const fld = (id, lab, attrs) => `<label style="display:block;margin:6px 0">${lab}<input class="rec-input" id="${id}" style="width:100%" ${attrs || ""}></label>`;
+  const myName = () => (window.uxMe && window.uxMe.name) || (typeof reqMe !== "undefined" && reqMe && reqMe.name) || "";
+
+  // ---- سجل المساهمات عبر السنوات ----
+  const tok = s => String(s || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").split(/\s+/).filter(w => w && !/^(بن|بنت|ابن|ال|آل|ال?شعيبي|الشعيبي|شعيبي)$/.test(w));
+  function histFor(name) {
+    const q = tok(name); if (q.length < 2) return null;
+    const hit = n => { const t = tok(n); return q.every((w, i) => t[i] === w); };
+    let ys = []; try { ys = [String(activeYear)].concat(Object.keys(yearStash || {})); } catch (e) { ys = [String(activeYear)]; }
+    ys = [...new Set(ys)].sort((a, b) => b - a);
+    return ys.map(y => { let src = null; try { src = portalYearSource(y); } catch (e) {} const cd = src && src.contribData; if (!cd) return { y, st: "?" };
+      let r = null; (cd.menBranches || []).forEach(b => (b.subFamilies || []).forEach(sf => (sf.members || []).forEach(m => { if (!r && hit(m)) r = { y, st: "yes", br: b.name }; })));
+      if (!r) (cd.womenList || []).forEach(w => { if (!r && hit(w.name)) r = { y, st: "yes", br: w.branch }; });
+      return r || { y, st: "no" }; });
+  }
+  window.uxHist = () => {
+    const b = uxSheet("📜 سجل مساهماتي عبر السنوات", `${fld("uhN", "الاسم (ثلاثي على الأقل)", `value="${E(myName().replace(/ (بن|بنت) /g, " "))}"`)}<button type="button" class="btn-action btn-gold" onclick="uxHistGo()">عرض</button><div id="uhR" style="margin-top:10px"></div>`);
+    if (myName()) uxHistGo();
+  };
+  window.uxHistGo = () => { const R = histFor($("uhN").value), box = $("uhR"); if (!R) { box.textContent = "اكتب الاسم ثلاثياً."; return; }
+    box.innerHTML = `<table class="tl-t" style="width:100%"><tbody>${R.map(r => `<tr><td><b>${r.y}هـ</b></td><td>${r.st === "yes" ? `✅ مساهم${r.br ? " — " + E(r.br) : ""}` : r.st === "no" ? "— لا توجد مساهمة مسجّلة" : "غير متاح"}</td></tr>`).join("")}</tbody></table><p class="tl-muted" style="font-size:.85rem">يعتمد على سجل المساهمين لكل سنة. إذا كان لديك ملاحظة فتواصل مع اللجنة المالية.</p>`; };
+
+  // ---- حسابي ----
+  window.uxAcct = async () => {
+    const b = uxSheet("👤 حسابي", "⏳");
+    let me; try { me = (await reqCall({ action: "acctGet" })).me; } catch (e) { b.innerHTML = e.message === "noacct" ? '<p>«حسابي» متاح للأعضاء المسجّلين الذين يدخلون بالجوال وكلمة المرور.</p><button type="button" class="btn-action btn-outline" onclick="uxHist()">📜 سجل مساهماتي</button>' : "تعذّر التحميل: " + E(e.message); return; }
+    b.innerHTML = `<div style="display:flex;gap:10px;align-items:center">${me.ph ? `<img src="${me.ph}" style="width:64px;height:64px;border-radius:50%;object-fit:cover">` : '<span style="font-size:40px">👤</span>'}<div><b>${E(me.name)}</b><br><small class="tl-muted">فرع ${E(me.branch || "—")}</small></div></div>
+      ${fld("uaPh", "الجوال", `dir="ltr" value="${E(me.phone || "")}"`)}${fld("uaEm", "البريد", `dir="ltr" value="${E(me.email || "")}"`)}
+      <label style="display:block;margin:6px 0">فصيلة الدم<select class="rec-input" id="uaBl" dir="ltr" style="width:100%"><option value="">—</option>${["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map(x => `<option ${x === me.blood ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+      <label style="display:block;margin:6px 0">تغيير الصورة<input type="file" accept="image/*" id="uaImg"></label>
+      <div id="uaMsg" style="font-weight:700"></div><button type="button" class="btn-action btn-gold" onclick="uxAcctSave()">💾 حفظ</button>
+      <div style="font-weight:800;margin-top:14px">🔐 تغيير كلمة المرور</div>${fld("uaOld", "كلمة المرور الحالية", 'type="password" dir="ltr"')}${fld("uaNew", "الجديدة (6 على الأقل)", 'type="password" dir="ltr"')}<button type="button" class="btn-action btn-outline" onclick="uxAcctPw()">تغيير</button><div id="uaPwM" style="font-weight:700"></div>
+      <div style="font-weight:800;margin-top:14px">🧾 إيصالاتي</div><div id="uaPay" class="tl-muted">⏳</div>
+      <div style="font-weight:800;margin-top:14px">🤝 طلباتي السرية</div><div id="uaAid" class="tl-muted">⏳</div>
+      <div style="margin-top:12px"><button type="button" class="btn-action btn-outline" onclick="uxHist()">📜 سجل مساهماتي عبر السنوات</button></div>`;
+    reqCall({ action: "payMine" }).then(r => { $("uaPay").innerHTML = (r.list || []).map(x => `<div>• ${dt(x.at)} — ${fmt(x.amount)} ر.س (${E(x.kind)}) — ${ST[x.status] || x.status}${x.note ? " — " + E(x.note) : ""}</div>`).join("") || "لا توجد."; }).catch(() => {});
+    reqCall({ action: "aidMine" }).then(r => { $("uaAid").innerHTML = (r.list || []).map(x => `<div>• ${dt(x.at)} — ${E(x.type)} — ${ST[x.status] || x.status}${x.reply ? "<br>&nbsp;&nbsp;رد اللجنة: " + E(x.reply) : ""}</div>`).join("") || "لا توجد."; }).catch(() => {});
+  };
+  window.uxAcctSave = async () => { const m = $("uaMsg"), f = { phone: $("uaPh").value, email: $("uaEm").value, blood: $("uaBl").value }; const fi = $("uaImg").files[0];
+    try { if (fi) f.ph = await squareImg(fi, 200); m.textContent = "⏳"; await reqCall({ action: "acctSave", fields: f }); m.innerHTML = '<span style="color:var(--rev-green)">✅ حُفظ</span>'; } catch (e) { m.textContent = ({ phone: "الجوال غير صحيح", email: "البريد غير صحيح", exists: "الجوال أو البريد مستخدم لحساب آخر" })[e.message] || "تعذّر الحفظ"; } };
+  window.uxAcctPw = async () => { const m = $("uaPwM"); try { await reqCall({ action: "acctPw", old: $("uaOld").value, password: $("uaNew").value }); m.innerHTML = '<span style="color:var(--rev-green)">✅ تغيّرت كلمة المرور</span>'; $("uaOld").value = $("uaNew").value = ""; } catch (e) { m.textContent = e.message === "old" ? "كلمة المرور الحالية غير صحيحة" : e.message === "password" ? "الجديدة 6 أحرف على الأقل" : "تعذّر التغيير"; } };
+
+  // ---- رفع إيصال تحويل ----
+  window.uxPay = () => { const reg = !!(window.uxMe && window.uxMe.tid);
+    uxSheet("🧾 رفع إيصال تحويل", `<p class="tl-muted" style="margin:0 0 6px">ارفع صورة إيصال تحويل مساهمتك ليطابقها أمين الصندوق ويسجّلها.</p>
+      ${reg ? `<p>باسم: <b>${E(window.uxMe.name)}</b></p>` : fld("upFrom", "اسمك الكامل", `value="${E(myName())}"`)}
+      <label style="display:block;margin:6px 0">نوع المبلغ<select class="rec-input" id="upKind" style="width:100%"><option>مساهمة</option><option>دعم</option><option>زكاة</option><option>صدقة</option><option>اشتراك فعالية</option><option>أخرى</option></select></label>
+      ${fld("upAmt", "المبلغ (ر.س)", 'type="number" inputmode="decimal" dir="ltr"')}${fld("upDate", "تاريخ التحويل", 'type="date"')}${reg ? "" : fld("upPh", "جوالك (اختياري)", 'dir="ltr" inputmode="tel"')}${fld("upNote", "ملاحظة (اختياري)", "")}
+      <label style="display:block;margin:6px 0">صورة الإيصال أو PDF<input type="file" id="upFile" accept="image/*,application/pdf"></label>
+      <div id="upMsg" style="font-weight:700;margin:6px 0"></div><button type="button" class="btn-action btn-gold" onclick="uxPaySend()">📤 إرسال</button>`); };
+  window.uxPaySend = async () => { const m = $("upMsg"), f0 = $("upFile").files[0]; if (!f0) { m.textContent = "أرفق صورة الإيصال."; return; } m.textContent = "⏳ جارٍ الرفع...";
+    try { let mime = f0.type, data; if (/^image\//.test(mime)) { const u = await resizeImg(f0, 1600, 0.8); mime = "image/jpeg"; data = u.split(",")[1]; } else data = await b64(f0);
+      await reqCall({ action: "paySubmit", from: ($("upFrom") || {}).value || "", kind: $("upKind").value, amount: $("upAmt").value, date: $("upDate").value, phone: ($("upPh") || {}).value || "", note: $("upNote").value, year: String(activeYear), mime, data });
+      m.innerHTML = '<span style="color:var(--rev-green)">✅ وصل الإيصال، وسيُطابَق ويُسجَّل قريباً.</span>'; } catch (e) { m.textContent = ({ amount: "اكتب المبلغ.", name: "اكتب اسمك.", size: "الملف كبير.", type: "صورة أو PDF فقط." })[e.message] || "تعذّر الرفع: " + e.message; } };
+  window.uxPayAdmin = async () => { const b = uxSheet("🧾 إيصالات التحويل", "⏳");
+    try { const L = (await reqCall({ action: "payList" })).list || []; window.__pays = L;
+      b.innerHTML = L.length ? L.map((x, i) => `<div class="tl-item ${x.status === "new" ? "warn" : "info"}" style="margin-bottom:8px"><b>${E(x.from)}</b> — <b>${fmt(x.amount)} ر.س</b> (${E(x.kind)})<br><small class="tl-muted">${dt(x.at)}${x.date ? " · تاريخ التحويل " + E(x.date) : ""}${x.phone ? " · " + E(x.phone) : ""} · ${ST[x.status] || x.status}</small>${x.note ? "<br>📝 " + E(x.note) : ""}${x.adminNote ? "<br>💬 " + E(x.adminNote) : ""}
+        <div class="evr-nm-a" style="margin-top:6px"><button type="button" class="btn-action btn-outline att-btn" onclick="uxPayView(${i})">👁️ الإيصال</button>${x.status === "new" ? `<button type="button" class="btn-action btn-green att-btn" onclick="uxPaySet(${i},'accepted')">✅ قبول</button><button type="button" class="btn-action btn-outline att-btn" onclick="uxPaySet(${i},'rejected')">✕ رفض</button>` : ""}<button type="button" class="btn-action btn-outline att-btn" onclick="uxPayAdd(${i})">➕ تسجيله كمساهم</button>${x.phone ? `<a class="btn-action btn-outline att-btn" target="_blank" rel="noopener" href="https://wa.me/${E(x.phone)}">💬</a>` : ""}</div></div>`).join("") : '<div class="tl-muted">لا توجد إيصالات.</div>';
+    } catch (e) { b.textContent = "تعذّر التحميل: " + e.message; } };
+  window.uxPayView = async i => { const x = window.__pays[i]; try { const o = await reqCall({ action: "payFile", id: x.id }); const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(o.data), c => c.charCodeAt(0))], { type: o.mime })); window.open(url, "_blank"); } catch (e) { alert("تعذّر فتح الملف"); } };
+  window.uxPaySet = async (i, st) => { const note = st === "rejected" ? prompt("سبب الرفض (يظهر للعضو):", "") : ""; if (note === null) return; try { await reqCall({ action: "paySet", id: window.__pays[i].id, status: st, note }); uxPayAdmin(); } catch (e) { alert(e.message); } };
+  window.uxPayAdd = i => { const x = window.__pays[i]; document.getElementById("uxSheet").remove(); switchView("contributors"); setTimeout(() => { const n = $("manualContribName"); if (n) { n.value = String(x.from).replace(/ (بن|بنت) /g, " "); n.scrollIntoView({ behavior: "smooth", block: "center" }); n.focus(); } else alert("افتح وضع المدير لإضافة المساهم."); }, 400); };
+
+  // ---- مناسبات الأسرة ----
+  const OCC_IC = { "زواج": "💍", "تخرج": "🎓", "مولود": "👶", "نجاح": "🏅", "ترقية": "⭐", "أخرى": "📣" };
+  async function renderOcc() { const box = $("hmOcc"); if (!box) return;
+    try { const L = (await reqCall({ action: "occList" })).list || []; const A = L.filter(o => o.status === "approved").slice(0, 8);
+      box.innerHTML = A.length ? A.map(o => `<div class="hm-ev" style="align-items:flex-start">${o.img ? `<img src="${o.img}" alt="" style="width:64px;height:64px;border-radius:10px;object-fit:cover">` : `<span style="font-size:30px">${OCC_IC[o.kind] || "📣"}</span>`}<div><b>${E(o.title)}</b>${o.text ? `<br><span style="font-size:.9rem">${E(o.text)}</span>` : ""}<br><small class="tl-muted">${E(o.kind)}${o.date ? " · " + E(o.date) : ""}</small></div></div>`).join("") : '<span class="tl-muted">لا توجد مناسبات بعد — شاركنا مناسبتك!</span>';
+    } catch (e) { box.textContent = "—"; } }
+  window.uxOcc = () => uxSheet("📣 أضف مناسبة", `<p class="tl-muted" style="margin:0 0 6px">تظهر المناسبة لأفراد الأسرة في الصفحة الرئيسية بعد اعتمادها.</p>
+    <label style="display:block;margin:6px 0">نوع المناسبة<select class="rec-input" id="uoK" style="width:100%">${Object.keys(OCC_IC).map(k => `<option>${k}</option>`).join("")}</select></label>
+    ${fld("uoT", "العنوان (مثال: زواج فلان بن فلان)", "")}<label style="display:block;margin:6px 0">التفاصيل (اختياري)<textarea class="rec-input" id="uoX" rows="3" style="width:100%"></textarea></label>${fld("uoD", "التاريخ (اختياري)", 'placeholder="مثال: الخميس 15 رجب"')}
+    ${window.uxMe && window.uxMe.tid ? "" : fld("uoF", "اسمك", `value="${E(myName())}"`)}<label style="display:block;margin:6px 0">صورة (اختياري)<input type="file" id="uoI" accept="image/*"></label>
+    <div id="uoM" style="font-weight:700;margin:6px 0"></div><button type="button" class="btn-action btn-gold" onclick="uxOccSend()">📤 إرسال</button>`);
+  window.uxOccSend = async () => { const m = $("uoM"), fi = $("uoI").files[0]; m.textContent = "⏳";
+    try { const img = fi ? await resizeImg(fi, 700, 0.72) : ""; await reqCall({ action: "occSubmit", kind: $("uoK").value, title: $("uoT").value, text: $("uoX").value, date: $("uoD").value, from: ($("uoF") || {}).value || "", img });
+      m.innerHTML = `<span style="color:var(--rev-green)">✅ ${typeof isAdmin !== "undefined" && isAdmin ? "نُشرت المناسبة" : "وصلت المناسبة وستظهر بعد الاعتماد"}</span>`; renderOcc(); } catch (e) { m.textContent = e.message === "fields" ? "اكتب العنوان واسمك." : "تعذّر الإرسال"; } };
+  window.uxOccAdmin = async () => { const b = uxSheet("📣 إدارة المناسبات", "⏳");
+    try { const L = (await reqCall({ action: "occList" })).list || []; window.__occ = L;
+      b.innerHTML = L.length ? L.map((o, i) => `<div class="tl-item ${o.status === "new" ? "warn" : "info"}" style="margin-bottom:8px">${o.img ? `<img src="${o.img}" style="width:70px;height:70px;object-fit:cover;border-radius:8px;float:left">` : ""}<b>${OCC_IC[o.kind] || ""} ${E(o.title)}</b><br>${E(o.text || "")}<br><small class="tl-muted">من ${E(o.from)} · ${dt(o.at)} · ${ST[o.status] || o.status}</small>
+        <div class="evr-nm-a" style="margin-top:6px;clear:both">${o.status !== "approved" ? `<button type="button" class="btn-action btn-green att-btn" onclick="uxOccSet(${i},'approved')">✅ اعتماد ونشر</button>` : `<button type="button" class="btn-action btn-outline att-btn" onclick="uxOccSet(${i},'new')">⏸️ إخفاء</button>`}${o.status === "new" ? `<button type="button" class="btn-action btn-outline att-btn" onclick="uxOccSet(${i},'rejected')">✕ رفض</button>` : ""}<button type="button" class="btn-action btn-outline att-btn" onclick="uxOccEdit(${i})">✏️ تعديل</button><button type="button" class="btn-action btn-outline att-btn" style="color:#B42318" onclick="uxOccDel(${i})">🗑️</button></div></div>`).join("") : '<div class="tl-muted">لا توجد مناسبات.</div>';
+    } catch (e) { b.textContent = "تعذّر التحميل"; } };
+  window.uxOccSet = async (i, st) => { try { await reqCall({ action: "occSet", id: window.__occ[i].id, status: st }); uxOccAdmin(); } catch (e) { alert(e.message); } };
+  window.uxOccDel = async i => { if (!confirm("حذف المناسبة نهائياً؟")) return; try { await reqCall({ action: "occSet", id: window.__occ[i].id, del: 1 }); uxOccAdmin(); } catch (e) { alert(e.message); } };
+  window.uxOccEdit = async i => { const o = window.__occ[i], t = prompt("العنوان:", o.title); if (t === null) return; const x = prompt("التفاصيل:", o.text || ""); if (x === null) return; try { await reqCall({ action: "occSet", id: o.id, fields: { title: t, text: x } }); uxOccAdmin(); } catch (e) { alert(e.message); } };
+
+  // ---- طلبات المساعدة السرية (لجنة شؤون الأسرة) ----
+  window.uxAid = () => { const reg = !!(window.uxMe && window.uxMe.tid);
+    uxSheet("🤝 طلب مساعدة (سري)", `<p class="tl-muted" style="margin:0 0 6px">🔒 لا يطّلع على طلبك إلا لجنة شؤون الأسرة ورئيس اللجنة المالية، ويُعامل بسرية تامة.</p>
+      ${reg ? `<p>باسم: <b>${E(window.uxMe.name)}</b></p>` : fld("uaF", "اسمك الكامل", `value="${E(myName())}"`)}
+      <label style="display:block;margin:6px 0">نوع الطلب<select class="rec-input" id="uaT" style="width:100%"><option>مساعدة مالية</option><option>منحة دراسية</option><option>علاج</option><option>سكن</option><option>زواج</option><option>أخرى</option></select></label>
+      <label style="display:block;margin:6px 0">التفاصيل<textarea class="rec-input" id="uaD" rows="4" style="width:100%" placeholder="اشرح حالتك باختصار"></textarea></label>
+      ${fld("uaA", "المبلغ التقريبي المطلوب (اختياري)", 'type="number" inputmode="numeric" dir="ltr"')}${fld("uaP", "جوال للتواصل", `dir="ltr" inputmode="tel"`)}
+      <div id="uaM" style="font-weight:700;margin:6px 0"></div><button type="button" class="btn-action btn-gold" onclick="uxAidSend()">📤 إرسال بسرية</button>`); };
+  window.uxAidSend = async () => { const m = $("uaM"); m.textContent = "⏳";
+    try { await reqCall({ action: "aidSubmit", from: ($("uaF") || {}).value || "", type: $("uaT").value, details: $("uaD").value, amount: $("uaA").value, phone: $("uaP").value }); $("uxSheetB").innerHTML = '<p style="font-weight:700;color:var(--rev-green)">✅ وصل طلبك إلى لجنة شؤون الأسرة، وستتواصل معك بسرية.</p>'; }
+    catch (e) { m.textContent = e.message === "fields" ? "اكتب الاسم والتفاصيل (10 أحرف على الأقل) والجوال." : "تعذّر الإرسال"; } };
+  window.uxAidAdmin = async () => { const b = uxSheet("🤝 طلبات المساعدة — سري", "⏳");
+    try { const L = (await reqCall({ action: "aidList" })).list || []; window.__aid = L;
+      b.innerHTML = `<p class="tl-muted">🔒 سري — لجنة شؤون الأسرة ورئيس اللجنة المالية فقط.</p>` + (L.length ? L.map((x, i) => `<div class="tl-item ${x.status === "new" ? "warn" : "info"}" style="margin-bottom:8px"><b>${E(x.type)}</b> — ${E(x.from)} ${x.amount ? `— ${fmt(x.amount)} ر.س` : ""}<br>${E(x.details)}<br><small class="tl-muted">${dt(x.at)} · ${E(x.phone)} · ${ST[x.status] || x.status}</small>${x.reply ? `<br>💬 الرد للمتقدم: ${E(x.reply)}` : ""}${(x.log || []).length ? `<br><small class="tl-muted">${x.log.slice(-3).map(l => dt(l.at) + " " + E(l.by) + ": " + E(l.what)).join(" | ")}</small>` : ""}
+        <div class="evr-nm-a" style="margin-top:6px"><select class="rec-input" id="aidS${i}" style="width:auto">${["new", "review", "approved", "rejected", "done"].map(s => `<option value="${s}" ${s === x.status ? "selected" : ""}>${ST[s]}</option>`).join("")}</select><button type="button" class="btn-action btn-gold att-btn" onclick="uxAidSet(${i})">حفظ الحالة</button><a class="btn-action btn-outline att-btn" target="_blank" rel="noopener" href="https://wa.me/${E(x.phone)}">💬 واتساب</a></div></div>`).join("") : '<div class="tl-muted">لا توجد طلبات.</div>');
+    } catch (e) { b.textContent = e.message === "forbidden" ? "هذه الصفحة للجنة شؤون الأسرة فقط." : "تعذّر التحميل"; } };
+  window.uxAidSet = async i => { const x = window.__aid[i], st = $("aidS" + i).value, note = prompt("ملاحظة داخلية (اختياري):", "") ; if (note === null) return; const reply = prompt("رد يظهر للمتقدم في «حسابي» (اختياري):", x.reply || ""); if (reply === null) return;
+    try { await reqCall({ action: "aidSet", id: x.id, status: st, note, reply }); uxAidAdmin(); } catch (e) { alert(e.message); } };
+
+  // ---- المتبرعون بالدم (للمدير) ----
+  const DONORS = { "O-": ["O-"], "O+": ["O+", "O-"], "A-": ["A-", "O-"], "A+": ["A+", "A-", "O+", "O-"], "B-": ["B-", "O-"], "B+": ["B+", "B-", "O+", "O-"], "AB-": ["AB-", "A-", "B-", "O-"], "AB+": ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] };
+  window.uxBlood = async () => { const b = uxSheet("🩸 البحث عن متبرعين بالدم", "⏳");
+    try { window.__jn = ((await reqCall({ action: "joinList" })).list || []).filter(o => o.status === "approved" && !o.disabled);
+      b.innerHTML = `<p class="tl-muted" style="margin:0 0 6px">من الأعضاء المسجّلين المعتمدين الذين أدخلوا فصيلة دمهم (${window.__jn.filter(o => o.blood).length} عضواً).</p>
+        <div class="evr-nm-a"><select class="rec-input" id="ubT" dir="ltr" style="width:auto">${Object.keys(DONORS).map(k => `<option>${k}</option>`).join("")}</select><label><input type="checkbox" id="ubC" checked> كل الفصائل المتوافقة للتبرع</label><button type="button" class="btn-action btn-gold" onclick="uxBloodGo()">بحث</button></div><div id="ubR" style="margin-top:8px"></div>`;
+    } catch (e) { b.textContent = "تعذّر التحميل"; } };
+  window.uxBloodGo = () => { const t = $("ubT").value, ok = $("ubC").checked ? DONORS[t] : [t], L = window.__jn.filter(o => ok.includes(o.blood));
+    const msg = o => `السلام عليكم ${o.first}\nنحتاج متبرعاً بالدم من فصيلة ${t} لأحد أفراد الأسرة. هل يمكنك المساعدة؟\n— مجلس أسرة الشعيبي`;
+    $("ubR").innerHTML = L.length ? L.map(o => `<div style="display:flex;gap:8px;align-items:center;border:1px solid var(--border);border-radius:10px;padding:6px 8px;margin-bottom:6px"><b dir="ltr" style="min-width:40px">${E(o.blood)}</b><span style="flex:1">${E(o.name)}</span><a class="btn-action btn-outline att-btn" href="tel:+${E(o.phone)}">📞</a><a class="btn-action btn-outline att-btn" target="_blank" rel="noopener" href="https://wa.me/${E(o.phone)}?text=${encodeURIComponent(msg(o))}">💬</a></div>`).join("") : '<div class="tl-muted">لا يوجد متطابقون.</div>'; };
 
   // ---------- دخول الأعضاء المسجّلين (الجوال/البريد + كلمة المرور) ----------
   const TOK = "shuaibi_member_tok";
