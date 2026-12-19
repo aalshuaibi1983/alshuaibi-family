@@ -77,7 +77,7 @@
   const fmt = n => { try { return fmtNum(n); } catch (e) { return Number(n || 0).toLocaleString("en"); } };
   async function renderHome() {
     const box = $("homeView"); if (!box) return;
-    const me = (typeof reqMe !== "undefined" && reqMe) || null, k = (typeof finData !== "undefined" && finData && finData.kpis) || {};
+    const me = (typeof reqMe !== "undefined" && reqMe && reqMe.name ? reqMe : null) || (window.uxMe ? { name: window.uxMe.name.replace(/ بن /g, " ") } : null), k = (typeof finData !== "undefined" && finData && finData.kpis) || {};
     const rev = Number(k.totalRevenue || 0), exp = Number(k.totalExpense || 0), bal = Number(k.netBalance || rev - exp);
     const h = new Date().getHours(), hi = h < 12 ? "صباح الخير" : "مساء الخير";
     const tabs = [...document.querySelectorAll(".nav-tabs .nav-tab")].filter(b => b.id !== "tabHomeBtn" && b.style.display !== "none");
@@ -85,7 +85,7 @@
       <div class="hm-k"><div><span>💰 الإيرادات ${typeof activeYear !== "undefined" ? activeYear + "هـ" : ""}</span><b class="rev-val">${fmt(rev)}</b></div><div><span>💸 المصروفات</span><b style="color:var(--exp-red)">${fmt(exp)}</b></div><div><span>🏦 الرصيد</span><b style="color:var(--primary)">${fmt(bal)}</b></div></div>
       <div class="hm-box"><h3>🗓️ المواعيد القادمة</h3><div id="hmCal" class="tl-muted">⏳</div></div>
       ${$("myStatusInput") ? `<div class="hm-box"><h3>🔎 حالة مساهمتي</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><input class="rec-input" id="hmMy" style="flex:1;min-width:180px" placeholder="اكتب اسمك الثلاثي" value="${E(me && me.name || "")}"><button type="button" class="btn-action btn-gold" onclick="uxMy()">عرض</button></div></div>` : ""}
-      <div class="hm-box"><h3>🌳 من المشجرة</h3><div class="hm-go"><button type="button" onclick="uxDir()"><i>📞</i>دليل التواصل</button><button type="button" onclick="uxArc()"><i>📜</i>أرشيف الأسرة</button></div></div>
+      <div class="hm-box"><h3>🌳 من المشجرة</h3><div class="hm-go"><button type="button" onclick="uxFam()"><i>👨‍👩‍👧</i>حدّث بيانات أسرتي</button><button type="button" onclick="uxDir()"><i>📞</i>دليل التواصل</button><button type="button" onclick="uxArc()"><i>📜</i>أرشيف الأسرة</button>${typeof isAdmin !== "undefined" && isAdmin ? '<button type="button" onclick="uxReport()"><i>📘</i>تقرير الجمعية العمومية</button>' : ""}</div></div>
       <div class="hm-box"><h3>⚡ وصول سريع</h3><div class="hm-go">${tabs.map(b => { const t = b.textContent.trim(), m = t.match(/^(\S+)\s+(.*)$/); return `<button type="button" onclick="document.getElementById('${b.id}').click()"><i>${E(m ? m[1] : "•")}</i>${E((m ? m[2] : t).replace(/\s*\d+$/, ""))}</button>`; }).join("")}</div></div>`;
     const cal = $("hmCal"); if (!cal) return;
     try {
@@ -98,7 +98,7 @@
   // دليل التواصل وأرشيف الأسرة — لكل من دخل البوابة (الأرقام بموافقة أصحابها فقط)
   function uxSheet(title, body) {
     let m = $("uxSheet"); if (m) m.remove(); m = document.createElement("div"); m.id = "uxSheet"; m.className = "ux-more"; m.onclick = e => { if (e.target === m) m.remove(); };
-    m.innerHTML = `<div style="display:block;max-height:82vh;overflow:auto;max-width:720px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:1.05rem;color:var(--primary-dark)">${title}</b><button type="button" class="btn-action btn-outline" onclick="document.getElementById('uxSheet').remove()">✕</button></div><div id="uxSheetB">${body}</div></div>`;
+    m.innerHTML = `<div style="display:block;max-height:82vh;overflow:auto;max-width:720px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:1.05rem;color:var(--primary-dark)">${title}</b><button type="button" class="btn-action btn-outline" style="flex:0 0 auto;align-self:center" onclick="document.getElementById('uxSheet').remove()">✕</button></div><div id="uxSheetB">${body}</div></div>`;
     document.body.appendChild(m); return $("uxSheetB");
   }
   const call = b => reqCall(b);
@@ -130,6 +130,60 @@
       $("uxArcV").innerHTML = /pdf/.test(out.mime || x.mime) ? `<iframe src="${url}" style="width:100%;height:65vh;border:0"></iframe>` : `<img src="${url}" alt="" style="max-width:100%;border-radius:10px">`;
     } catch (e) { $("uxArcV").innerHTML = `<b style="color:#B42318">تعذّر فتح الملف: ${E(e.message)}</b>`; }
   };
+  // ---------- الرمز الشخصي: معرفة العضو تلقائياً ----------
+  async function uxWho() {
+    try { const r = await reqCall({ action: "treeWho" }); window.uxMe = r.me || null; if (r.me && r.me.tid) LS.set("tr_me", r.me.tid); if ($("homeView") && $("homeView").style.display === "block") renderHome(); } catch (e) { window.uxMe = null; }
+  }
+  // ---------- «حدّث بيانات أسرتي» ----------
+  window.uxFam = () => {
+    const me = window.uxMe, row = i => `<div class="uxk" style="display:grid;grid-template-columns:1fr 90px 100px;gap:6px;margin-bottom:6px"><input class="rec-input" style="min-width:0;width:100%" placeholder="الاسم" data-k="n"><select class="rec-input" style="min-width:0;width:100%" data-k="g"><option value="m">ذكر</option><option value="f">أنثى</option></select><input class="rec-input" style="min-width:0;width:100%" type="number" inputmode="numeric" placeholder="الميلاد هـ" data-k="by"></div>`;
+    const b = uxSheet("👨‍👩‍👧 حدّث بيانات أسرتي", `<p class="tl-muted" style="margin:0 0 8px">يصل طلبك إلى لجنة التوثيق لمراجعته وإضافته للمشجرة.</p>
+      ${me ? `<p style="margin:0 0 8px">باسم: <b>${E(me.name)}</b></p>` : `<label style="display:block;margin-bottom:8px">اسمك الكامل (رباعي)<input class="rec-input" id="ufFrom" style="width:100%" placeholder="مثال: محمد عبدالله أحمد الشعيبي"></label>`}
+      <label style="display:block;margin-bottom:8px">سنة ميلادك (هجري، اختياري)<input class="rec-input" id="ufMyBy" type="number" inputmode="numeric" style="width:100%" placeholder="مثال: 1405"></label>
+      <div style="font-weight:700;margin:6px 0">الأبناء والبنات (المواليد الجدد أو غير المسجّلين)</div><div id="ufKids">${row(0)}${row(1)}</div>
+      <button type="button" class="btn-action btn-outline" onclick="document.getElementById('ufKids').insertAdjacentHTML('beforeend', this.dataset.r)" data-r="${row(9).replace(/"/g, "&quot;")}">➕ اسم آخر</button>
+      <label style="display:block;margin:10px 0 4px">رقم جوالك (اختياري)<input class="rec-input" id="ufTel" dir="ltr" inputmode="tel" style="width:100%" placeholder="05xxxxxxxx"></label>
+      <label style="display:flex;gap:6px;align-items:center;font-size:.9rem"><input type="checkbox" id="ufOk"> أوافق على ظهور رقمي في دليل التواصل لأفراد الأسرة</label>
+      <label style="display:block;margin:8px 0">ملاحظات (اختياري)<textarea class="rec-input" id="ufTxt" rows="2" style="width:100%"></textarea></label>
+      <div id="ufMsg" style="font-weight:700;margin:6px 0"></div><button type="button" class="btn-action btn-gold" onclick="uxFamSend()">📨 إرسال</button>`);
+  };
+  window.uxFamSend = async () => {
+    const kids = [...document.querySelectorAll("#ufKids .uxk")].map(r => ({ n: r.querySelector('[data-k="n"]').value.trim(), g: r.querySelector('[data-k="g"]').value, by: Number(r.querySelector('[data-k="by"]').value) || 0 })).filter(k => k.n);
+    const body = { action: "treeFam", from: ($("ufFrom") || {}).value || "", myBy: Number($("ufMyBy").value) || 0, kids, phone: $("ufTel").value, telOk: $("ufOk").checked, text: $("ufTxt").value };
+    const m = $("ufMsg"); if (!window.uxMe && String(body.from).trim().split(/\s+/).length < 3) { m.textContent = "اكتب اسمك الكامل (ثلاثي على الأقل)."; return; }
+    m.textContent = "⏳ جارٍ الإرسال...";
+    try { await reqCall(body); m.innerHTML = '<span style="color:var(--rev-green)">✅ وصل طلبك إلى لجنة التوثيق، شكراً لك.</span>'; } catch (e) { m.textContent = e.message === "fields" ? "أضف اسماً أو رقماً أو ملاحظة على الأقل." : "تعذّر الإرسال: " + e.message; }
+  };
+  // ---------- تقرير الجمعية العمومية السنوي (للمدير) ----------
+  const hyOf = d => { try { return Number(new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", { year: "numeric", timeZone: "Asia/Riyadh" }).format(new Date(d)).replace(/\D/g, "")); } catch (e) { return 0; } };
+  window.uxReport = async () => {
+    const b = uxSheet("📘 تقرير الجمعية العمومية", "⏳ جارٍ تجهيز التقرير..."), Y = Number(typeof activeYear !== "undefined" ? activeYear : 1448);
+    const k = (finData && finData.kpis) || {}, acc = (finData && finData.accounts) || [], months = (finData && finData.months) || [], cs = contribData || {};
+    let decs = [], births = [], deaths = [], treeTot = 0;
+    try { decs = window.decLoad ? (await decLoad()) || [] : []; } catch (e) {}
+    try { const t = (await reqCall({ action: "treeGet" })).tree || {}; const P = t.people || [], by = {}; P.forEach(p => { by[p.id] = p; }); treeTot = P.length;
+      const nas = id => { const L = []; let x = by[id], g = 0; while (x && g++ < 5) { L.push(x.n); x = by[x.p]; } return L.length < 2 ? (L[0] || "") : L[0] + (by[id].g === "f" ? " بنت " : " بن ") + L.slice(1).join(" بن "); };
+      births = P.filter(p => p.a0 && hyOf(p.a0) === Y && !p.d).map(p => (p.g === "f" ? "♀ " : "♂ ") + nas(p.id)); deaths = P.filter(p => p.dAt && hyOf(p.dAt) === Y).map(p => nas(p.id)); } catch (e) {}
+    const evs = ((typeof eventsData !== "undefined" && eventsData && eventsData.list) || []);
+    const f2 = n => fmt(n), row = (a, v) => `<tr><td>${a}</td><td class="n">${v}</td></tr>`;
+    const html = `<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>تقرير الجمعية العمومية ${Y}هـ</title><style>body{font-family:Tahoma,Arial;margin:14mm;color:#1A241B}h1{color:#1E3821;text-align:center;margin:0}h2{color:#2F5233;border-bottom:2px solid #C9A227;padding-bottom:4px;margin-top:22px}table{width:100%;border-collapse:collapse;font-size:12pt}td,th{border:1px solid #CBD8CC;padding:6px 8px}th{background:#2F5233;color:#F7E9B8}.n{text-align:center}.sub{text-align:center;color:#5C6B5E}.k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.k div{border:1.5px solid #C9A227;border-radius:8px;padding:8px;text-align:center}.k b{display:block;font-size:15pt}ul{margin:4px 0;padding-right:20px}@page{size:A4;margin:12mm}</style></head><body>
+      <h1>التقرير السنوي للجمعية العمومية</h1><p class="sub">مجلس أسرة الشعيبي بالأحساء — لعام ${Y}هـ — أُعدّ في ${new Date().toLocaleDateString("ar-SA-u-ca-islamic-umalqura")}</p>
+      <h2>أولاً: الملخص المالي</h2><div class="k"><div>إجمالي الإيرادات<b>${f2(k.totalRevenue)}</b></div><div>إجمالي المصروفات<b>${f2(k.totalExpense)}</b></div><div>الرصيد<b>${f2(k.netBalance)}</b></div></div>
+      <table style="margin-top:8px"><tr><th>الحساب</th><th>الإيراد</th><th>المصروف</th><th>الرصيد</th></tr>${acc.map(a => `<tr><td>${E(a.name)}</td><td class="n">${f2(a.revenue)}</td><td class="n">${f2(a.expense)}</td><td class="n">${f2(a.balance)}</td></tr>`).join("")}</table>
+      <table style="margin-top:8px"><tr><th>الشهر</th><th>الإيراد</th><th>المصروف</th></tr>${months.filter(m => Number(m.totalRev || 0) || Number(m.totalExp || 0)).map(m => `<tr><td>${E(m.month)}</td><td class="n">${f2(m.totalRev)}</td><td class="n">${f2(m.totalExp)}</td></tr>`).join("")}</table>
+      <h2>ثانياً: المساهمات</h2><table>${row("الرجال الملزمون", (cs.menSummary || {}).obligated || 0)}${row("المساهمون من الرجال", (cs.menSummary || {}).contributors || 0)}${row("نسبة الالتزام", (cs.menSummary || {}).obligated ? Math.round(((cs.menSummary || {}).contributors || 0) / cs.menSummary.obligated * 100) + "%" : "—")}${row("عدد المساهمات من النساء", (cs.womenList || []).length)}</table>
+      <table style="margin-top:8px"><tr><th>الفرع</th><th>الملزمون</th><th>المساهمون</th><th>النسبة</th></tr>${(cs.branchesSummary || []).map(x => `<tr><td>${E(x.name)}</td><td class="n">${x.obligated || 0}</td><td class="n">${x.contributors || 0}</td><td class="n">${x.obligated ? Math.round((x.contributors || 0) / x.obligated * 100) + "%" : "—"}</td></tr>`).join("")}</table>
+      <h2>ثالثاً: الفعاليات (${evs.length})</h2>${evs.length ? `<ul>${evs.map(e => `<li>${E(e.title)}${e.date ? " — " + E(e.date) : ""}</li>`).join("")}</ul>` : "<p>—</p>"}
+      <h2>رابعاً: القرارات (${decs.length})</h2>${decs.length ? `<table><tr><th>القرار</th><th>الحالة</th></tr>${decs.map(d => `<tr><td>${E(d.title || d.text || "")}</td><td class="n">${E({ open: "قيد التنفيذ", done: "منفّذ", cancel: "ملغى" }[d.status] || d.status || "")}</td></tr>`).join("")}</table>` : "<p>—</p>"}
+      <h2>خامساً: المشجرة</h2><table>${row("عدد المسجّلين في المشجرة", treeTot)}${row("أسماء أُضيفت هذا العام", births.length)}${row("وفيات سُجّلت هذا العام", deaths.length)}</table>
+      ${births.length ? `<p><b>الأسماء المضافة:</b></p><ul>${births.map(x => `<li>${E(x)}</li>`).join("")}</ul>` : ""}${deaths.length ? `<p><b>انتقل إلى رحمة الله:</b></p><ul>${deaths.map(x => `<li>${E(x)} — رحمه الله</li>`).join("")}</ul>` : ""}
+      <p class="sub" style="margin-top:30px">والله ولي التوفيق</p></body></html>`;
+    T_report = html;
+    b.innerHTML = `<p>التقرير جاهز لعام <b>${Y}هـ</b> (السنة المعروضة في البوابة). يمكنك طباعته أو حفظه PDF.</p><button type="button" class="btn-action btn-gold" onclick="uxReportOpen()">🖨️ فتح التقرير للطباعة / PDF</button>`;
+  };
+  let T_report = "";
+  window.uxReportOpen = () => { const w = window.open("", "_blank"); if (!w) return alert("اسمح بالنوافذ المنبثقة"); w.document.write(T_report.replace("</body>", "<script>setTimeout(()=>print(),400)<\/script></body>")); w.document.close(); };
+
   window.uxMy = () => { const v = ($("hmMy") || {}).value || ""; switchView("contributors"); const i = $("myStatusInput"); if (i) { i.value = v; try { searchMyStatus(); } catch (e) {} setTimeout(() => i.scrollIntoView({ behavior: "smooth", block: "center" }), 150); } };
 
   // ---------- شريط التنقل السفلي (الجوال) ----------
@@ -192,10 +246,10 @@
       let was = getComputedStyle(ls).display !== "none";
       new MutationObserver(() => {
         const now = getComputedStyle(ls).display !== "none"; paintNav();
-        if (was && !now) { window.__uxUnlocked = 1; setTimeout(() => { const fb = $("tabFinanceBtn"); if (fb && fb.classList.contains("active") && !window.__uxNav) switchView("home"); }, 900); }
+        if (was && !now) { setTimeout(uxWho, 1200); window.__uxUnlocked = 1; setTimeout(() => { const fb = $("tabFinanceBtn"); if (fb && fb.classList.contains("active") && !window.__uxNav) switchView("home"); }, 900); }
         was = now;
       }).observe(ls, { attributes: true, attributeFilter: ["style", "class"] });
-      if (!was) { window.__uxUnlocked = 1; setTimeout(() => { const fb = $("tabFinanceBtn"); if (fb && fb.classList.contains("active") && !window.__uxNav) switchView("home"); }, 900); }
+      if (!was) { setTimeout(uxWho, 1200); window.__uxUnlocked = 1; setTimeout(() => { const fb = $("tabFinanceBtn"); if (fb && fb.classList.contains("active") && !window.__uxNav) switchView("home"); }, 900); }
     }
     paintNav();
   }
