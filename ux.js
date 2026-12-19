@@ -201,7 +201,7 @@
   window.uxMy = () => { const v = ($("hmMy") || {}).value || ""; switchView("contributors"); const i = $("myStatusInput"); if (i) { i.value = v; try { searchMyStatus(); } catch (e) {} setTimeout(() => i.scrollIntoView({ behavior: "smooth", block: "center" }), 150); } };
 
   // ---------- شريط التنقل السفلي (الجوال) ----------
-  const PRI = ["tabHomeBtn", "tabFinanceBtn", "tabContribBtn", "tabReqBtn", "tabEvUserBtn", "tabTreeBtn", "tabLedgerBtn"];
+  const PRI = ["tabHomeBtn", "tabAdminBtn", "tabFinanceBtn", "tabContribBtn", "tabReqBtn", "tabEvUserBtn", "tabTreeBtn", "tabLedgerBtn"];
   function navItems() { return [...document.querySelectorAll(".nav-tabs .nav-tab")].filter(b => b.style.display !== "none").map(b => { const t = b.textContent.replace(/\s+/g, " ").trim(), m = t.match(/^(\S+)\s+(.*)$/); return { id: b.id, ic: m ? m[1] : "•", t: (m ? m[2] : t), on: b.classList.contains("active"), badge: (b.querySelector(".adm-badge") || {}).textContent || "" }; }); }
   function paintNav() {
     let bar = $("uxBNav"); const locked = $("lockScreen") && getComputedStyle($("lockScreen")).display !== "none";
@@ -211,7 +211,7 @@
     if (!bar) { bar = document.createElement("nav"); bar.id = "uxBNav"; bar.className = "ux-bnav"; document.body.appendChild(bar); }
     document.body.classList.add("ux-hasbnav");
     const rest = all.filter(x => !pri.includes(x)), moreOn = rest.some(x => x.on);
-    const short = s => s.replace(/^(المؤشرات المالية)$/, "المالية").replace(/^كشف الإيرادات والمصروفات$/, "الكشف").replace(/^صفحة الداعمين$/, "الداعمون").replace(/^طلبات الصرف.*$/, "الطلبات").replace(/^فعاليات لجنتي$/, "فعالياتي").replace(/^الخطط والتقويم$/, "التقويم").replace(/^لجنة المتابعة.*$/, "المتابعة").split(" ").slice(0, 2).join(" ");
+    const short = s => s.replace(/^(المؤشرات المالية)$/, "المالية").replace(/^كشف الإيرادات والمصروفات$/, "الكشف").replace(/^صفحة الداعمين$/, "الداعمون").replace(/^طلبات الصرف.*$/, "الطلبات").replace(/^فعاليات لجنتي$/, "فعالياتي").replace(/^الخطط والتقويم$/, "التقويم").replace(/^لجنة المتابعة.*$/, "المتابعة").replace(/^لوحة التحكم$/, "التحكم").split(" ").slice(0, 2).join(" ");
     bar.innerHTML = pri.map(x => `<button type="button" class="${x.on ? "on" : ""}" onclick="document.getElementById('${x.id}').click()"><i>${E(x.ic)}</i><span>${E(short(x.t))}${x.badge && x.badge !== "0" ? " •" : ""}</span></button>`).join("") + (rest.length ? `<button type="button" class="${moreOn ? "on" : ""}" onclick="uxMore()"><i>☰</i><span>المزيد</span></button>` : "");
   }
   window.uxMore = () => {
@@ -410,9 +410,86 @@
   }
   if (typeof window.lockApp === "function") { const oL = window.lockApp; window.lockApp = function (m) { if (m === true) { try { localStorage.removeItem(TOK); } catch (e) {} } return oL.apply(this, arguments); }; }
 
+  // ===================== تنسيق عام أوضح + لوحة التحكم صفحة مستقلة =====================
+  (function polish() {
+    const lk = document.createElement("link"); lk.rel = "stylesheet"; lk.href = "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"; document.head.appendChild(lk);
+    const st = document.createElement("style");
+    st.textContent = `
+    body{font-family:'IBM Plex Sans Arabic','Segoe UI',Tahoma,Arial,sans-serif;font-feature-settings:"tnum";background:#F3F6F2}
+    button,input,select,textarea{font-family:inherit}
+    .container{max-width:1240px}
+    /* البطاقات والأقسام */
+    .section-card,.chart-box,.kpi-card,.hm-box,.tl-item,.about-card,.req-card{border-radius:16px}
+    .section-card,.chart-box{border:1px solid #E1E8E1;box-shadow:0 1px 2px rgba(16,40,20,.04),0 6px 18px rgba(16,40,20,.05)}
+    .section-title{font-size:1.06rem;border-bottom:1px solid #EDF2ED;position:relative;padding-inline-start:12px}
+    .section-title::before{content:"";position:absolute;inset-inline-start:0;top:4px;bottom:14px;width:4px;border-radius:4px;background:var(--gold)}
+    /* الجداول */
+    .table-wrap{border-radius:12px;border:1px solid #E1E8E1;max-height:70vh}
+    .table-wrap thead th{position:sticky;top:0;z-index:1}
+    thead th{font-weight:600;font-size:.84rem;padding:10px 8px}
+    tbody td{padding:9px 8px}
+    tbody tr:hover td{background:#F3F8F1}
+    /* الأزرار والحقول */
+    .btn-action{border-radius:10px;min-height:38px;font-weight:600;transition:transform .12s,box-shadow .12s}
+    .btn-action:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(0,0,0,.08)}
+    .btn-action:focus-visible,.nav-tab:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(201,162,39,.45);outline-offset:1px}
+    .rec-input,.tx-field input,.tx-field select,.toolbar input,.toolbar select{border-radius:10px}
+    /* الترويسة والتنقل */
+    .nav-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.nav-tabs::-webkit-scrollbar{display:none}
+    .nav-tab{white-space:nowrap;font-weight:600}
+    .update-banner{font-size:.82rem}
+    @media (max-width:760px){
+      .app-header{padding:8px 12px!important}
+      .hdr-clock .hdr-dates,.hdr-clock .hdr-updated,.hdr-credit{display:none}
+      .header-top{gap:6px!important}
+      .header-bottom{gap:6px!important;margin-top:6px!important}
+      .year-switch{margin-top:0!important}
+      .container{padding:0 10px 30px;margin-top:12px}
+      .section-card{padding:14px}
+    }
+    /* لوحة التحكم */
+    #adminPanel{border:1px solid #E1E8E1;border-top:4px solid var(--gold);box-shadow:0 6px 18px rgba(16,40,20,.06)}
+    #adminPanel .admin-tabs{grid-template-columns:repeat(7,minmax(0,1fr))}
+    #adminPanel .admin-tabs button{border-bottom-width:1px;min-height:54px;flex-direction:column;gap:2px;font-weight:600}
+    #adminPanel .admin-tabs button span{font-size:1.25rem}
+    #adminPanel.has-tab .admin-grid{grid-template-columns:1fr}
+    #adminToggleBtn:empty{display:none}
+    #adminPanel .admin-tabs button.on{transition:none;background:var(--primary);color:var(--gold-light);border-color:var(--primary);box-shadow:0 4px 12px rgba(47,82,51,.25)}
+    @media (min-width:761px){.header-actions{flex-wrap:nowrap}.header-actions .nav-tabs{min-width:0;flex:1 1 auto}}
+    #adminPanel .admin-box{background:#FFF;border:1px solid #E1E8E1!important;border-radius:14px;padding:16px 18px;grid-column:auto!important;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+    #adminPanel .admin-box>h4{font-size:1rem;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid #EEF2EE}
+    @media (max-width:760px){
+      #adminPanel{padding:12px}
+      #adminPanel .admin-tabs{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none;padding-bottom:4px}
+      #adminPanel .admin-tabs::-webkit-scrollbar{display:none}
+      #adminPanel .admin-tabs button{flex:0 0 auto;min-width:96px;min-height:58px;font-size:.78rem}
+      #adminPanel .admin-tabs button:last-child{grid-column:auto}
+    }
+    body:not(.adm-view) #adminPanel{display:none!important}
+    body.adm-view .container>*:not(#adminPanel){display:none!important}
+    html[data-theme=dark] body{background:#F3F6F2}
+    `;
+    document.head.appendChild(st);
+  })();
+  function admView(on) {
+    document.body.classList.toggle("adm-view", !!on);
+    const b = $("tabAdminBtn"); if (b) b.classList.toggle("active", !!on);
+    if (on) { document.querySelectorAll(".nav-tabs .nav-tab").forEach(x => { if (x.id !== "tabAdminBtn") x.classList.remove("active"); }); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    try { paintNav(); } catch (e) {}
+  }
+  window.uxAdmin = () => admView(true);
+  function addAdminTab() {
+    const nav = document.querySelector(".nav-tabs"), panel = $("adminPanel"); if (!nav || !panel || $("tabAdminBtn")) return;
+    const home = $("tabHomeBtn");
+    (home || nav.firstChild).insertAdjacentHTML(home ? "afterend" : "beforebegin", '<button class="nav-tab" id="tabAdminBtn" onclick="uxAdmin()" style="display:none">⚙️ لوحة التحكم</button>');
+    const sync = () => { const on = panel.style.display === "block"; const b = $("tabAdminBtn"); if (b) b.style.display = on ? "" : "none"; if (!on && document.body.classList.contains("adm-view")) admView(false); };
+    new MutationObserver(sync).observe(panel, { attributes: true, attributeFilter: ["style"] }); sync();
+    const sv = window.switchView; window.switchView = function () { if (document.body.classList.contains("adm-view")) admView(false); return sv.apply(this, arguments); };
+  }
+
   // ---------- التشغيل ----------
   function init() {
-    font(); addHome(); addCharts(); addMemberLogin(); setTimeout(autoTok, 400);
+    font(); addHome(); addAdminTab(); addCharts(); addMemberLogin(); setTimeout(autoTok, 400);
     const origRA = window.renderAll;
     if (typeof origRA === "function") window.renderAll = function () { const r = origRA.apply(this, arguments); try { renderCharts(); if ($("homeView") && $("homeView").style.display === "block") renderHome(); } catch (e) { console.warn("ux", e); } return r; };
     try { renderCharts(); } catch (e) {}
