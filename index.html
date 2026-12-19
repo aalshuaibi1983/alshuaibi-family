@@ -1157,9 +1157,11 @@
 <button data-tab="users" onclick="adminTab('users'); usrLoad()" type="button"><span>👤</span>الحسابات</button>
 <button data-tab="log" onclick="adminTab('log')" type="button"><span>🛡️</span>السجل والنسخ</button>
 <button data-tab="tools" onclick="adminTab('tools')" type="button"><span>🧰</span>أدوات المراجعة</button>
+<button data-tab="members" onclick="adminTab('members')" type="button"><span>👪</span>الأعضاء والتسجيل</button>
 </div>
 <div class="admin-hint" id="adminHint">اختر قسماً من الأعلى لعرض أدواته. اضغط القسم المفتوح مرة أخرى لإغلاقه.</div>
 <div class="admin-grid">
+<div class="admin-box" style="grid-column: span 2;" id="admMembersBox"><h4>👪 الأعضاء والتسجيل</h4><p style="margin:0 0 8px;color:var(--text-muted);font-size:.85rem;">طلبات تسجيل أفراد الأسرة وإعدادات صفحة التسجيل، وربط أسماء المساهمين بأسمائهم في المشجرة.</p><div class="au-tabs" id="admMemTabs"><button type="button" data-t="join" onclick="trMembers('join')">📝 طلبات التسجيل</button><button type="button" data-t="contrib" onclick="trMembers('contrib')">🔗 ربط المساهمين بالمشجرة</button></div><div id="admMemBody"></div></div>
 <!-- Box 1: Add Supporter -->
 <div class="admin-box" style="grid-column: span 2;">
 <h4>🌟 إضافة داعم أو داعمة إلى لوحة الشرف</h4>
@@ -1449,7 +1451,7 @@
 <div class="section-card">
 <div class="section-title"><span>🌳 مشجرة أسرة آل شعيبي</span></div>
 <div id="treeHead"></div>
-<div class="au-tabs" id="trTabs"><button type="button" data-t="tree" onclick="trTab('tree')">🌳 الشجرة والنسب</button><button type="button" data-t="kin" onclick="trTab('kin')">🔗 صلة القرابة</button><button type="button" data-t="stats" onclick="trTab('stats')">📊 الإحصاءات</button><button type="button" data-t="dir" onclick="trTab('dir')">📞 دليل التواصل</button><button type="button" data-t="arc" onclick="trTab('arc')">📜 الأرشيف</button><button type="button" data-t="review" onclick="trTab('review')" style="display:none">🧾 المراجعة</button><button type="button" data-t="quality" onclick="trTab('quality')" style="display:none">🩺 جودة البيانات</button><button type="button" data-t="contrib" onclick="trTab('contrib')" style="display:none">🔗 المساهمون</button><button type="button" data-t="join" onclick="trTab('join')" style="display:none">📝 التسجيل</button><button type="button" data-t="admin" onclick="trTab('admin')" style="display:none">🛡️ الإدارة</button><button type="button" data-t="sug" onclick="trTab('sug')" style="display:none">✉️ الاقتراحات</button><button type="button" data-t="tools" onclick="trTab('tools')" style="display:none">⚙️ أدوات المشجرة</button></div>
+<div class="au-tabs" id="trTabs"><button type="button" data-t="tree" onclick="trTab('tree')">🌳 الشجرة والنسب</button><button type="button" data-t="kin" onclick="trTab('kin')">🔗 صلة القرابة</button><button type="button" data-t="stats" onclick="trTab('stats')">📊 الإحصاءات</button><button type="button" data-t="dir" onclick="trTab('dir')">📞 دليل التواصل</button><button type="button" data-t="arc" onclick="trTab('arc')">📜 الأرشيف</button><button type="button" data-t="review" onclick="trTab('review')" style="display:none">🧾 المراجعة</button><button type="button" data-t="quality" onclick="trTab('quality')" style="display:none">🩺 جودة البيانات</button><button type="button" data-t="admin" onclick="trTab('admin')" style="display:none">🛡️ الإدارة</button><button type="button" data-t="sug" onclick="trTab('sug')" style="display:none">✉️ الاقتراحات</button><button type="button" data-t="tools" onclick="trTab('tools')" style="display:none">⚙️ أدوات المشجرة</button></div>
 <div id="treeBody"></div>
 </div>
 </div>
@@ -5971,7 +5973,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "19 ديسمبر — 15";
+  const APP_VERSION = "19 ديسمبر — 16";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -8455,7 +8457,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   const ADMIN_TAB_MAP = [["إضافة داعم", "entry"], ["تحديث البيانات من ملف", "entry"], ["المزامنة التلقائية", "entry"], ["إدارة المساهمين", "entry"],
     ["التقرير المالي والقوائم", "reports"], ["التقارير الشهرية", "reports"], ["التقارير الدورية", "reports"],
     ["بنود المصروفات", "finance"], ["المطابقة البنكية", "finance"], ["بدء سنة مالية", "finance"],
-    ["قائمة غير المساهمين", "contrib"], ["حسابات المجلس ورؤساء اللجان", "users"], ["سجل التعديلات", "log"], ["النسخ الاحتياطي", "log"], ["أدوات المراجعة", "tools"]];
+    ["قائمة غير المساهمين", "contrib"], ["حسابات المجلس ورؤساء اللجان", "users"], ["سجل التعديلات", "log"], ["النسخ الاحتياطي", "log"], ["أدوات المراجعة", "tools"], ["الأعضاء والتسجيل", "members"]];
   function initAdminTabs() {
     document.querySelectorAll("#adminPanel .admin-box").forEach(b => {
       const h = (b.querySelector("h4") || {}).textContent || "";
@@ -8477,6 +8479,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     const hint = document.getElementById("adminHint"); if (hint) hint.style.display = tab ? "none" : "";
     try { localStorage.setItem("shuaibi_admin_tab", tab || "none"); } catch (e) {}
     if (tab === "log" && typeof loadBackupList === "function" && !init) { try { renderChangeLog(); } catch (e) {} }
+    if (tab === "members" && typeof trMembers === "function") setTimeout(() => trMembers(), init ? 800 : 0);
     if (tab === "contrib" && !init) { try { ncResetFilters(); renderNonContrib(); } catch (e) {} }
     updateAdminBadges();
   }
@@ -9787,12 +9790,12 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 </div>
 </div>
 </div>
-<script src="qr.js?v=1915"></script>
-<script src="dec.js?v=1915"></script>
-<script src="audit.js?v=1915"></script>
-<script src="evx.js?v=1915"></script>
-<script src="tools.js?v=1915"></script>
-<script src="plus.js?v=1915"></script>
-<script src="tree.js?v=1915"></script>
-<script src="ux.js?v=1915"></script>
+<script src="qr.js?v=1916"></script>
+<script src="dec.js?v=1916"></script>
+<script src="audit.js?v=1916"></script>
+<script src="evx.js?v=1916"></script>
+<script src="tools.js?v=1916"></script>
+<script src="plus.js?v=1916"></script>
+<script src="tree.js?v=1916"></script>
+<script src="ux.js?v=1916"></script>
 </body></html>

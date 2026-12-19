@@ -100,7 +100,7 @@
   window.trClose = () => { const m = $("trModal"); if (m) m.remove(); };
 
   function render() {
-    const box = $("treeBody"); if (!box) return;
+    const box = $(T.host || "treeBody"); if (!box) return;
     const S = stats(T.data.people);
     $("treeHead").innerHTML = statCards(S) + `<div class="tr-meta">${T.data.at ? `آخر تحديث ${new Date(T.data.at).toLocaleDateString("ar-SA-u-ca-gregory")}${T.data.by ? " — " + E(T.data.by) : ""}` : ""} <span id="trSaveMsg"></span></div>`;
     document.querySelectorAll("#trTabs button").forEach(b => { b.classList.toggle("active", b.dataset.t === T.tab); if (b.dataset.t === "sug") { b.style.display = T.edit ? "" : "none"; b.innerHTML = "✉️ الاقتراحات" + (T.sugNew ? ` <b class="adm-badge">${T.sugNew}</b>` : ""); } if (b.dataset.t === "tools" || b.dataset.t === "review" || b.dataset.t === "quality") b.style.display = T.edit ? "" : "none"; if (b.dataset.t === "contrib" || b.dataset.t === "admin" || b.dataset.t === "join") b.style.display = T.admin ? "" : "none"; });
@@ -118,6 +118,14 @@
     if (T.tab === "join") return renderJoin();
   }
   window.trTab = t => { T.tab = t; render(); };
+  // طلبات التسجيل وربط المساهمين انتقلت إلى «لوحة التحكم» (ليست من تبويبات المشجرة)
+  window.trMembers = async t => {
+    T.host = "admMemBody"; T.tab = t || T.memTab || "join"; T.memTab = T.tab;
+    document.querySelectorAll("#admMemTabs button").forEach(b => b.classList.toggle("active", b.dataset.t === T.tab));
+    const box = $("admMemBody"); if (!box) return;
+    if (!T.data || !T.data.people) { box.innerHTML = '<div class="tl-muted" style="padding:12px">⏳ جارٍ التحميل…</div>'; try { await load(); } catch (e) { box.innerHTML = `<div class="tl-bad">${E(reqErr(e))}</div>`; return; } }
+    render();
+  };
 
   // --- الشجرة القابلة للطي ---
   function node(p) {
@@ -128,7 +136,7 @@
       ${k.length && op ? `<ul>${k.map(node).join("")}</ul>` : ""}</li>`;
   }
   function renderTree() {
-    const box = $("treeBody");
+    const box = $(T.host || "treeBody");
     if (!T.data.people.length) { box.innerHTML = `<div class="tl-muted" style="padding:14px;">لا توجد أسماء بعد.${T.edit ? " أضفها من «أدوات المشجرة»." : ""}</div>`; return; }
     if (T.view !== "list") return renderDraw();
     box.innerHTML = `${viewSwitch()}<div class="tr-bar"><input class="rec-input" id="trQ" placeholder="🔍 ابحث بالاسم الثلاثي أو الرباعي…" oninput="trSearch(this.value)" autocomplete="off">
@@ -187,7 +195,7 @@
   }
   window.trPickQ = (side, q) => { const R = q.trim() ? find(q, 12) : []; $("trPk" + side).innerHTML = R.map(p => `<button type="button" class="tr-hit ${isF(p) ? "f" : ""}" onclick="TREE.${side}='${p.id}';trTab('kin')">${E(treeNasab(p.id, 4))}</button>`).join(""); };
   function renderKin() {
-    const box = $("treeBody");
+    const box = $(T.host || "treeBody");
     let res = "";
     if (T.A && T.B) {
       const R = kinship(T.A, T.B), a = T.by[T.A], b = T.by[T.B];
@@ -207,7 +215,7 @@
 
   // --- الإحصاءات ---
   function renderStats() {
-    const box = $("treeBody"), byGen = {};
+    const box = $(T.host || "treeBody"), byGen = {};
     T.data.people.forEach(p => { const g = T.gen[p.id] || 0; (byGen[g] = byGen[g] || []).push(p); });
     const lvl = T.lvl || defLvl(), heads = T.data.people.filter(p => T.gen[p.id] === lvl && !isF(p) && T.desc[p.id] > 0);
     const row = (lab, o) => `<tr><td>${lab}</td><td class="n">${o.all}</td><td class="n">${o.m}</td><td class="n">${o.f}</td><td class="n">${o.alive}</td><td class="n">${o.dm}</td><td class="n">${o.df}</td></tr>`;
@@ -288,14 +296,14 @@
   function renderArchive() {
     const L = []; T.data.people.forEach(p => (p.ar || []).forEach((a, i) => L.push({ p, a, i })));
     L.sort((x, y) => String(y.a.at || "").localeCompare(String(x.a.at || "")));
-    $("treeBody").innerHTML = `<p class="tl-muted">وثائق وصور الأسرة القديمة مرتبطة بأصحابها في المشجرة.${T.edit ? " للإضافة: افتح بطاقة الشخص ← ✏️ تعديل ← «إضافة وثيقة/صورة للأرشيف» (للوثائق العامة استخدم جد الأسرة)." : ""}</p>
+    $(T.host || "treeBody").innerHTML = `<p class="tl-muted">وثائق وصور الأسرة القديمة مرتبطة بأصحابها في المشجرة.${T.edit ? " للإضافة: افتح بطاقة الشخص ← ✏️ تعديل ← «إضافة وثيقة/صورة للأرشيف» (للوثائق العامة استخدم جد الأسرة)." : ""}</p>
       ${L.length ? `<div class="tr-arc">${L.map(x => `<button type="button" onclick="trArOpen('${x.p.id}',${x.i})"><span>${/pdf/.test(x.a.mime || "") ? "📄" : "🖼️"}</span><b>${E(x.a.t)}</b><small>${E(treeNasab(x.p.id, 2))}${x.a.at ? " · " + E(x.a.at) : ""}</small></button>`).join("")}</div>` : `<div class="tl-muted" style="padding:30px;text-align:center">لا توجد وثائق بعد.</div>`}`;
   }
   function renderDir() {
     const q = nk(T.dirQ || ""), L = T.data.people.filter(p => p.tel && p.telOk && !p.d && (!q || nk(treeNasab(p.id, 3)).includes(q)));
     L.sort((a, b) => treeNasab(a.id, 3).localeCompare(treeNasab(b.id, 3), "ar"));
     const pend = T.edit ? T.data.people.filter(p => p.tel && !p.telOk).length : 0;
-    $("treeBody").innerHTML = `<p class="tl-muted">أرقام أفراد الأسرة الذين وافقوا على ظهورها فقط. ${T.edit ? "لإضافة رقم: بطاقة الشخص ← ✏️ تعديل ← رقم الجوال + علامة الموافقة." : ""}${pend ? ` <b>(${pend} رقماً محفوظاً بلا موافقة لا يظهر)</b>` : ""}</p>
+    $(T.host || "treeBody").innerHTML = `<p class="tl-muted">أرقام أفراد الأسرة الذين وافقوا على ظهورها فقط. ${T.edit ? "لإضافة رقم: بطاقة الشخص ← ✏️ تعديل ← رقم الجوال + علامة الموافقة." : ""}${pend ? ` <b>(${pend} رقماً محفوظاً بلا موافقة لا يظهر)</b>` : ""}</p>
       <input class="rec-input" placeholder="🔍 ابحث بالاسم…" value="${E(T.dirQ || "")}" oninput="TREE.dirQ=this.value;clearTimeout(TREE.dirT);TREE.dirT=setTimeout(()=>{trTab('dir');const i=document.querySelector('#treeBody input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)">
       <div class="tr-dir">${L.map(p => `<div><button type="button" class="tr-dn" onclick="trPerson('${p.id}')">${p.ph ? `<img src="${p.ph}" alt="">` : "👨"}<b>${E(treeNasab(p.id, 3))}</b></button><a class="trd-btn" href="tel:${E(p.tel)}">📞</a><a class="trd-btn" href="https://wa.me/${E(waNum(p.tel))}" target="_blank" rel="noopener">💬</a></div>`).join("") || '<div class="tl-muted" style="padding:20px;text-align:center">لا توجد أرقام بعد.</div>'}</div>`;
   }
@@ -331,7 +339,7 @@
     return Object.values(R);
   }
   function renderContrib() {
-    const box = $("treeBody"), st = linkState(), B = obligatedByBranch(!!T.cwU), un = st.rows.filter(r => !r.id);
+    const box = $(T.host || "treeBody"), st = linkState(), B = obligatedByBranch(!!T.cwU), un = st.rows.filter(r => !r.id);
     const tot = B.reduce((a, x) => ({ obl: a.obl + x.obl, con: a.con + x.con, unk: a.unk + x.unk }), { obl: 0, con: 0, unk: 0 });
     box.innerHTML = `<p class="tl-muted">يُربط كل اسم في سجل المساهمين (الرجال) بورقته في المشجرة، فتُحسب نسبة المساهمة لكل فرع من المشجرة مباشرة. «المكلَّف» = ذكر على قيد الحياة عمره 18 سنة فأكثر حسب سنة الميلاد (${HY}هـ الآن).</p>
       <div class="tr-stats"><div class="tr-stat"><span>🔗 مربوطون</span><b>${st.rows.length - un.length} / ${st.rows.length}</b></div><div class="tr-stat ok"><span>👨 المكلَّفون</span><b>${tot.obl}</b></div><div class="tr-stat m"><span>✅ مساهمون منهم</span><b>${tot.con}</b></div><div class="tr-stat d"><span>❔ بلا سنة ميلاد</span><b>${tot.unk}</b></div></div>
@@ -375,14 +383,14 @@
     const noBy = P.filter(p => !isF(p) && !p.d && !p.by).length;
     const K = { dup: "🔁 تكرار محتمل", name: "🔤 أسماء", fem: "♀ أبناء تحت أنثى", by: "📅 سنوات الميلاد", old: "🤲 حالة الوفاة", note: "📝 ملاحظات" };
     const g = {}; issues.forEach(x => (g[x.k] = g[x.k] || []).push(x));
-    $("treeBody").innerHTML = `<p class="tl-muted">فحص تلقائي للمشجرة. اضغط على أي اسم لفتح بطاقته وتصحيحه.</p>
+    $(T.host || "treeBody").innerHTML = `<p class="tl-muted">فحص تلقائي للمشجرة. اضغط على أي اسم لفتح بطاقته وتصحيحه.</p>
       <div class="tr-stats"><div class="tr-stat ${issues.length ? "d" : "ok"}"><span>🩺 ملاحظات</span><b>${issues.length}</b></div><div class="tr-stat"><span>📅 ذكور أحياء بلا سنة ميلاد</span><b>${noBy}</b></div></div>
       ${Object.keys(K).filter(k => g[k]).map(k => `<div class="evn-sub">${K[k]} (${g[k].length})</div><div class="tl-tw" style="max-height:260px"><table class="tl-t"><tbody>${g[k].slice(0, 300).map(x => `<tr><td><a href="#" onclick="trPerson('${x.p.id}');return false;">${E(treeNasab(x.p.id, 4))}</a></td><td>${E(x.t)}</td></tr>`).join("")}</tbody></table></div>`).join("") || '<div class="tl-muted" style="padding:20px;text-align:center">✅ لا توجد ملاحظات.</div>'}`;
   }
 
   // ---------- 3) الإدارة: النسخ الاحتياطي، الرموز الشخصية، الإشعارات ----------
   async function renderAdmin() {
-    const box = $("treeBody"); box.innerHTML = '<div class="tl-muted" style="padding:12px">⏳</div>';
+    const box = $(T.host || "treeBody"); box.innerHTML = '<div class="tl-muted" style="padding:12px">⏳</div>';
     let bk = [], pins = { list: [], sharedOff: false };
     try { bk = (await reqCall({ action: "treeBkList" })).list || []; } catch (e) {}
     try { pins = await reqCall({ action: "treePinList" }); } catch (e) {}
@@ -486,7 +494,7 @@
   // ---------- 6) طلبات تسجيل الأعضاء (للمدير) ----------
   const JST = { new: "🆕 جديد", approved: "✅ معتمد", rejected: "✕ مرفوض" };
   async function renderJoin() {
-    const box = $("treeBody"); box.innerHTML = '<div class="tl-muted" style="padding:12px">⏳</div>';
+    const box = $(T.host || "treeBody"); box.innerHTML = '<div class="tl-muted" style="padding:12px">⏳</div>';
     try { const jr = await reqCall({ action: "joinList" }); T.joins = jr.list || []; T.joinOpen = !!jr.open; T.joinLogin = !!jr.login; } catch (e) { box.innerHTML = `<div class="tl-bad">${E(reqErr(e))}</div>`; return; }
     const f = T.jf || "new", L = T.joins.filter(o => f === "all" || o.status === f || (f === "new" && o.resetReq));
     const url = "https://portal.alshuaibi.family/join/";
@@ -564,7 +572,7 @@
   // --- الاقتراحات ---
   const SK = { add: "➕ إضافة اسم", fix: "✏️ تصحيح", dead: "🤲 وفاة", other: "📝 ملاحظة" };
   async function renderSug() {
-    const box = $("treeBody"); box.innerHTML = '<div class="tl-muted" style="padding:12px;">⏳</div>';
+    const box = $(T.host || "treeBody"); box.innerHTML = '<div class="tl-muted" style="padding:12px;">⏳</div>';
     let L; try { L = (await reqCall({ action: "treeSugList" })).list; T.sugList = L; } catch (e) { box.innerHTML = `<div class="tl-bad">${E(reqErr(e))}</div>`; return; }
     const url = "https://portal.alshuaibi.family/tree-fix/";
     box.innerHTML = `<p class="tl-muted">يرسل أفراد الأسرة الإضافات والتصحيحات (مولود جديد، وفاة، خطأ في اسم) من صفحة عامة، ولا يرون المشجرة نفسها.</p>
@@ -576,7 +584,7 @@
 
   // --- الأدوات: استيراد نصي متدرج / Excel ---
   function renderTools() {
-    $("treeBody").innerHTML = `<div class="evn-sub">📥 استيراد أسماء بالتدرّج</div><p class="tl-muted">كل سطر اسم، والمسافة البادئة (أو الشرطات «-») تحدد الجيل: الابن يُكتب تحت أبيه بإزاحة أكبر. ضع * للمتوفى و(ب) للأنثى عند الحاجة.</p>
+    $(T.host || "treeBody").innerHTML = `<div class="evn-sub">📥 استيراد أسماء بالتدرّج</div><p class="tl-muted">كل سطر اسم، والمسافة البادئة (أو الشرطات «-») تحدد الجيل: الابن يُكتب تحت أبيه بإزاحة أكبر. ضع * للمتوفى و(ب) للأنثى عند الحاجة.</p>
       <textarea class="rec-input" id="tiTxt" rows="10" dir="rtl" placeholder="آل شعيبي\n- عبدالله\n-- عبدالرحمن\n--- محمد *\n--- مريم (ب)"></textarea>
       <div class="evr-nm-a" style="margin-top:8px;"><select class="rec-input" id="tiMode" style="width:auto;"><option value="add">إضافة تحت شخص (ابحث عنه في الشجرة أولاً)</option><option value="replace">استبدال المشجرة كاملة</option></select>
       <input class="rec-input" id="tiUnder" placeholder="اسم الأب الذي تُضاف تحته (للإضافة)" oninput="trUnderQ(this.value)" style="max-width:280px;"><div id="tiRes" class="tr-res"></div>
@@ -638,7 +646,7 @@
     const lv = defLvl(); return T.data.people.filter(p => T.gen[p.id] === lv && !isF(p) && T.desc[p.id] > 0).map(p => ({ name: treeNasab(p.id, 2), id: p.id }));
   }
   function renderReview() {
-    const box = $("treeBody"), H = branchHeads(), A = T.data.assign || {};
+    const box = $(T.host || "treeBody"), H = branchHeads(), A = T.data.assign || {};
     const all = T.data.people, done = all.filter(isRev).length, warn = all.filter(p => !isRev(p) && p.nt && /تأكيد|غير واضح/.test(p.nt)).length;
     const pc = (a, b) => b ? Math.round(a / b * 100) : 0;
     box.innerHTML = `<p class="tl-muted">وزّع المراجعة على أعضاء لجنة التوثيق حسب الفروع، ويؤكد كل مراجع الأسماء بعد مطابقتها. «الموثّق» تأكّد تلقائياً من سجل المساهمين.</p>
@@ -843,13 +851,13 @@
   document.head.appendChild(css);
 
   async function open() {
-    $("treeBody").innerHTML = '<div class="tl-muted" style="padding:14px;">⏳ جارٍ تحميل المشجرة...</div>';
-    try { await load(); render(); } catch (e) { $("treeBody").innerHTML = `<div class="tl-bad">${E(String(e.message) === "forbidden" ? "المشجرة متاحة للمدير ولجنة التوثيق و الإحصاء فقط." : reqErr(e))}</div>`; }
+    $(T.host || "treeBody").innerHTML = '<div class="tl-muted" style="padding:14px;">⏳ جارٍ تحميل المشجرة...</div>';
+    try { await load(); render(); } catch (e) { $(T.host || "treeBody").innerHTML = `<div class="tl-bad">${E(String(e.message) === "forbidden" ? "المشجرة متاحة للمدير ولجنة التوثيق و الإحصاء فقط." : reqErr(e))}</div>`; }
   }
   const origSV = window.switchView;
   window.switchView = function (v) {
     origSV(v); const tv = $("treeView"), b = $("tabTreeBtn"); if (tv) tv.style.display = v === "tree" ? "block" : "none"; if (b) b.classList.toggle("active", v === "tree");
-    if (v === "tree") open();
+    if (v === "tree") { T.host = null; if (T.tab === "contrib" || T.tab === "join") T.tab = "tree"; open(); }
   };
   async function detect() {
     const b = $("tabTreeBtn"); if (!b) return;
@@ -923,6 +931,7 @@
     else T.roots.forEach(r => { T.dopen[r.id] = 1; });
   }
   function dLayout() {
+    if (T.full) return fullLayout();
     // شجرة تنبت من الأسفل: الجذع والجد الأعلى في الأسفل، والأجيال تصعد للأعلى
     let x = 0; const nodes = [], links = [], pos = {};
     const lay = (p, d) => {
@@ -979,7 +988,34 @@
     const defs = `<defs><linearGradient id="lgN" x1="0" y1="1" x2="0.3" y2="0"><stop offset="0" stop-color="#B9B9B2"/><stop offset="1" stop-color="#F1F1EC"/></linearGradient>${BCOL.map((c, i) => `<linearGradient id="lgB${i}" x1="0" y1="1" x2="0.3" y2="0"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient>`).join("")}</defs>`;
     return { of, defs, heads: heads.map(([nm, id], i) => ({ nm, id, c: BCOL[i % BCOL.length] })) };
   }
-  function dSvg(L) {
+  // ---------- الشجرة كاملة بتخطيط المشجرة المطبوعة ----------
+  function fullLayout() {
+    const P = T.data.people, lay = T.data.lay || {}, pos = {}, kidsOf = {};
+    P.forEach(p => { (kidsOf[p.p] = kidsOf[p.p] || []).push(p); if (lay[p.id]) pos[p.id] = { x: lay[p.id][0], y: lay[p.id][1] }; });
+    let pass = 0, left = P.filter(p => !pos[p.id]);
+    while (left.length && pass++ < 12) {
+      left.forEach(p => { const f = pos[p.p]; if (!f) return; const sib = (kidsOf[p.p] || []).filter(x => !lay[x.id]), i = sib.indexOf(p), n = sib.length, a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.45; pos[p.id] = { x: f.x + Math.cos(a) * 120, y: f.y + Math.sin(a) * 120 }; });
+      left = P.filter(p => !pos[p.id]);
+    }
+    if (left.length) { let lx = 0; left.forEach(p => { pos[p.id] = { x: lx, y: -200 }; lx += 140; }); }
+    const xs = Object.values(pos).map(q => q.x), ys = Object.values(pos).map(q => q.y);
+    const x0 = Math.min(...xs) - 140, y0 = Math.min(...ys) - 80, W = Math.max(...xs) - x0 + 140, H = Math.max(...ys) - y0 + 160;
+    const map = {}, nodes = P.map(p => { const q = pos[p.id]; const n = { p, d: 0, k: [], cx: q.x - x0, cy: q.y - y0 }; n.X = n.cx - DW / 2; n.Y = n.cy - DH / 2; map[p.id] = n; return n; });
+    const links = P.filter(p => map[p.p]).map(p => [map[p.p], map[p.id]]);
+    return { nodes, links, pos: map, W, H, maxD: 0, TR: 0, full: true };
+  }
+  function wholeSvg(L) {
+    const hl = T.hl, sel = T.sel, BC = branchColors();
+    const ln = L.links.map(([a, b]) => { const w = Math.min(16, 1.4 + Math.sqrt(T.desc[b.p.id] || 0) * 0.9), on = hl[a.p.id] && hl[b.p.id], mx = (a.cx + b.cx) / 2, my = Math.min(a.cy, b.cy) + Math.abs(a.cy - b.cy) * 0.25;
+      return `<path d="M${a.cx.toFixed(0)},${a.cy.toFixed(0)} Q${mx.toFixed(0)},${my.toFixed(0)} ${b.cx.toFixed(0)},${b.cy.toFixed(0)}" stroke="${on ? "#C9A646" : "#7A5634"}" stroke-width="${(on ? w + 4 : w).toFixed(1)}" fill="none" stroke-linecap="round" opacity="${on ? 1 : 0.8}"/>`; }).join("");
+    const nd = L.nodes.map(n => { const p = n.p, f = isF(p), bi = BC.of(p.id), on = hl[p.id], isSel = p.id === sel;
+      const col = isSel ? "#B42318" : on ? "#C9A646" : p.d ? "#A88A2A" : bi >= 0 ? BCOL[bi][0] : f ? "#C2578A" : "#4E9A3C";
+      const fill = on ? "#FFF3C4" : p.d ? "#F6EBC4" : f ? "#FBE3EE" : "#E5F3DC", rw = Math.max(2, p.n.length) * 11.5 + 24, rh = 34;
+      return `<g class="trd-n" data-id="${p.id}" transform="translate(${n.cx.toFixed(0)},${n.cy.toFixed(0)})" style="cursor:pointer"><ellipse rx="${(rw / 2).toFixed(1)}" ry="${rh / 2}" fill="${fill}" stroke="${col}" stroke-width="${isSel ? 4 : on ? 3 : 2}"${p.d ? ' stroke-dasharray="5 3"' : ""}/><text y="6.5" text-anchor="middle" font-size="19" font-weight="700" fill="#1E2A1F">${E(p.n)}${p.d ? " ✦" : ""}</text></g>`; }).join("");
+    return `<g id="trdG"><rect x="-4000" y="-4000" width="${L.W + 8000}" height="${L.H + 8000}" fill="transparent"/>${ln}${nd}</g>`;
+  }
+  function dSvg(L) { return T.full ? wholeSvg(L) : dSvgN(L); }
+  function dSvgN(L) {
     const hl = T.hl, sel = T.sel, wd = id => Math.min(26, 2.2 + Math.sqrt(T.desc[id] || 0) * 1.15);
     const gy = L.H - L.TR + DH;
     const roots = L.nodes.filter(n => n.d === 0);
@@ -1016,12 +1052,12 @@
   }
 
   function renderDraw() {
-    const box = $("treeBody");
+    const box = $(T.host || "treeBody");
     if (!T.dopen) dDefaultOpen();
     box.innerHTML = `${viewSwitch()}
       <div class="trd-wrap" id="trdWrap">
         <svg id="trdSvg" xmlns="http://www.w3.org/2000/svg" font-family="Tahoma, Arial" direction="rtl"></svg>
-        <div class="trd-top"><input id="trdQ" placeholder="🔍 ابحث: محمد عبدالله…" oninput="trdSearch(this.value)" autocomplete="off"></div>
+        <div class="trd-top"><input id="trdQ" placeholder="🔍 ابحث: محمد عبدالله…" oninput="trdSearch(this.value)" autocomplete="off"><button type="button" class="trd-btn trd-all${T.full ? " on" : ""}" onclick="trdAll()" title="فتح كل الأغصان والأوراق">🌳 الشجرة كاملة</button><button type="button" class="trd-btn" onclick="trdRoot()" title="الرجوع إلى الجد الأول">⤓ الجد الأول</button></div>
         <div class="trd-res" id="trdRes"></div>
         <canvas class="trd-mini" id="trdMini" width="150" height="104" title="الخريطة المصغّرة — اضغط للانتقال"></canvas>
         <div class="trd-ctl"><button type="button" title="تكبير" onclick="trdZoom(1.25)">+</button><button type="button" title="تصغير" onclick="trdZoom(0.8)">−</button><button type="button" title="ملاءمة الشاشة" onclick="trdFit()">⤢</button><button type="button" title="ملء الشاشة" onclick="trdFs()">⛶</button></div>
@@ -1069,11 +1105,13 @@
     const n = T.dL.pos[id]; if (!n) return; const B = dBox(); T.dv = T.dv || { s: 1 }; if (s) T.dv.s = s;
     T.dv.tx = B.w / 2 - (n.X + DW / 2) * T.dv.s; T.dv.ty = B.h / 2 - (n.Y + DH / 2) * T.dv.s; dApply();
   }
-  window.trdZoom = (k, cx, cy) => { const B = dBox(); cx = cx == null ? B.w / 2 : cx; cy = cy == null ? B.h / 2 : cy; const s0 = T.dv.s, s1 = Math.min(3, Math.max(0.08, s0 * k));
+  window.trdZoom = (k, cx, cy) => { const B = dBox(); cx = cx == null ? B.w / 2 : cx; cy = cy == null ? B.h / 2 : cy; const s0 = T.dv.s, s1 = Math.min(3, Math.max(0.03, s0 * k));
     T.dv.tx = cx - (cx - T.dv.tx) * (s1 / s0); T.dv.ty = cy - (cy - T.dv.ty) * (s1 / s0); T.dv.s = s1; dApply(); };
-  window.trdFit = () => { T.dv = null; const B = dBox(), L = T.dL; const s = Math.max(0.05, Math.min(1.2, (B.w - 20) / L.W, (B.h - 120) / L.H)); T.dv = { s, tx: (B.w - L.W * s) / 2, ty: B.h - 56 - L.H * s }; dApply(); };
+  window.trdFit = () => { T.dv = null; const B = dBox(), L = T.dL; const s = Math.max(0.03, Math.min(1.2, (B.w - 20) / L.W, (B.h - (L.full ? 150 : 120)) / L.H)); T.dv = { s, tx: (B.w - L.W * s) / 2, ty: L.full ? Math.max(56, (B.h - L.H * s) / 2 + 20) : B.h - 56 - L.H * s }; dApply(); };
   window.trdFs = () => { const w = $("trdWrap"); if (!w) return; w.classList.toggle("fs"); document.body.style.overflow = w.classList.contains("fs") ? "hidden" : ""; setTimeout(() => T.sel ? dCenter(T.sel) : trdFit(), 60); };
-  window.trdReset = () => { T.hl = {}; T.sel = null; dDefaultOpen(); T.dv = null; dPaint(true); };
+  window.trdAll = () => { T.full = true; T.hl = {}; T.sel = null; T.kA = null; T.dv = null; renderTree(); trdFit(); };
+  window.trdRoot = () => { const r = T.roots[0]; if (!r) return; T.full = false; T.hl = { [r.id]: 1 }; T.sel = r.id; T.kA = null; T.dopen = { [r.id]: 1 }; T.dv = null; renderTree(); const B = dBox(); dCenter(r.id, B.w < 700 ? 0.8 : 1); T.dv.ty = B.h - (B.w < 700 ? 140 : 110) - (T.dL.pos[r.id].Y + DH) * T.dv.s; dApply(); };
+  window.trdReset = () => { T.full = false; T.hl = {}; T.sel = null; dDefaultOpen(); T.dv = null; dPaint(true); };
   // تحديد المتوفين بسرعة: اضغط على الأوراق واحدة تلو الأخرى ثم احفظ مرة واحدة
   T.dChg = {};
   const dInfo = () => { const n = Object.keys(T.dChg).length, i = $("trdInfo"); if (!i) return;
@@ -1185,7 +1223,7 @@
       if (!P.has(e.pointerId)) return; P.set(e.pointerId, pt(e));
       if (P.size >= 2 && pinch) {
         const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
-        const s1 = Math.min(3, Math.max(0.06, pinch.s * d / pinch.d));
+        const s1 = Math.min(3, Math.max(0.03, pinch.s * d / pinch.d));
         T.dv.s = s1; T.dv.tx = cx - (pinch.cx - pinch.tx) * (s1 / pinch.s); T.dv.ty = cy - (pinch.cy - pinch.ty) * (s1 / pinch.s); paint(); return;
       }
       if (P.size === 1 && start) {

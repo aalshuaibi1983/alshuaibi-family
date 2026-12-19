@@ -427,6 +427,8 @@
     .table-wrap{border-radius:12px;border:1px solid #E1E8E1;max-height:70vh}
     .table-wrap thead th{position:sticky;top:0;z-index:1}
     thead th{font-weight:600;font-size:.84rem;padding:10px 8px}
+    .tl-t th{color:#1E3821!important}
+    #admMemTabs{margin-top:4px}
     tbody td{padding:9px 8px}
     tbody tr:hover td{background:#F3F8F1}
     /* الأزرار والحقول */
@@ -449,7 +451,7 @@
     }
     /* لوحة التحكم */
     #adminPanel{border:1px solid #E1E8E1;border-top:4px solid var(--gold);box-shadow:0 6px 18px rgba(16,40,20,.06)}
-    #adminPanel .admin-tabs{grid-template-columns:repeat(7,minmax(0,1fr))}
+    #adminPanel .admin-tabs{grid-template-columns:repeat(8,minmax(0,1fr))}
     #adminPanel .admin-tabs button{border-bottom-width:1px;min-height:54px;flex-direction:column;gap:2px;font-weight:600}
     #adminPanel .admin-tabs button span{font-size:1.25rem}
     #adminPanel.has-tab .admin-grid{grid-template-columns:1fr}
