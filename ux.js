@@ -373,7 +373,7 @@
   const TOK = "shuaibi_member_tok";
   function addMemberLogin() {
     const err = $("lockErrorMsg"); if (!err || $("uxML")) return;
-    err.insertAdjacentHTML("afterend", `<div id="uxML" style="margin-top:14px;border-top:1px dashed #D9CFAE;padding-top:12px;text-align:center">
+    err.insertAdjacentHTML("afterend", `<div id="uxML" style="display:none;margin-top:14px;border-top:1px dashed #D9CFAE;padding-top:12px;text-align:center">
       <button type="button" class="btn-unlock" style="background:#fff;color:#2C4B2E;border:1.5px solid #2C4B2E;box-shadow:none" onclick="uxMLOpen()">🔑 دخول الأعضاء المسجّلين (الجوال وكلمة المرور)</button>
       <div id="uxMLF" style="display:none;margin-top:10px;text-align:right">
         <input class="pin-input" id="uxMLu" dir="ltr" style="letter-spacing:0;font-size:1rem;padding:11px 14px" placeholder="رقم الجوال أو البريد" autocomplete="username">
@@ -384,10 +384,10 @@
         <div style="display:flex;justify-content:space-between;font-size:.86rem;margin-top:6px"><a href="join/#forgot">نسيت كلمة المرور؟</a><a href="join/" class="uxJoinLink" style="display:none">📝 تسجيل عضو جديد</a></div>
       </div>
       <div class="uxJoinLink" style="margin-top:8px;font-size:.86rem;display:none"><a href="join/">ليس لديك حساب؟ سجّل الآن</a></div></div>`);
-    fetch(PORTAL_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "joinInfo" }) }).then(x => x.json()).then(r => { if (r && r.open) document.querySelectorAll(".uxJoinLink").forEach(e => { e.style.display = ""; }); }).catch(() => {});
+    fetch(PORTAL_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "joinInfo" }) }).then(x => x.json()).then(r => { if (r && r.login) { const b = $("uxML"); if (b) b.style.display = ""; } if (r && r.open) document.querySelectorAll(".uxJoinLink").forEach(e => { e.style.display = ""; }); }).catch(() => {});
   }
   window.uxMLOpen = () => { const f = $("uxMLF"); f.style.display = f.style.display === "none" ? "" : "none"; if (f.style.display === "") $("uxMLu").focus(); };
-  const ML_ERR = { bad: "الجوال/البريد أو كلمة المرور غير صحيحة.", pending: "طلبك قيد المراجعة — ستتمكن من الدخول بعد الاعتماد.", rejected: "الحساب غير معتمد — تواصل مع اللجنة المالية.", locked: "محاولات كثيرة — انتظر 15 دقيقة." };
+  const ML_ERR = { bad: "الجوال/البريد أو كلمة المرور غير صحيحة.", off: "دخول الأعضاء المسجّلين غير متاح حالياً.", pending: "طلبك قيد المراجعة — ستتمكن من الدخول بعد الاعتماد.", rejected: "الحساب غير معتمد — تواصل مع اللجنة المالية.", locked: "محاولات كثيرة — انتظر 15 دقيقة." };
   async function tokLogin(tok) {
     const inp = $("accessPinInput"); if (!inp) return; inp.value = tok;
     try { handleLoginSubmit(); } catch (e) {}
