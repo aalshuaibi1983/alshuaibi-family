@@ -562,7 +562,7 @@
     if (document.getElementById("trDrawCss")) return;
     const st = document.createElement("style"); st.id = "trDrawCss";
     st.textContent = `
-.trd-wrap{position:relative;border:1px solid #E3DCC8;border-radius:14px;background:linear-gradient(#F3F8F1,#FBF7EC);overflow:hidden;height:min(72vh,680px);touch-action:none;user-select:none;-webkit-user-select:none}
+.trd-wrap{position:relative;border:1px solid #E3DCC8;border-radius:14px;background:linear-gradient(#EAF4FB 0%,#F4F9F1 70%,#EEF3E2 100%);overflow:hidden;height:min(74vh,700px);touch-action:none;user-select:none;-webkit-user-select:none}
 .trd-wrap.fs{position:fixed;inset:0;z-index:2500;height:auto;border-radius:0}
 .trd-wrap svg{display:block;width:100%;height:100%;cursor:grab}
 .trd-wrap svg.drag{cursor:grabbing}
@@ -589,7 +589,7 @@
     document.head.appendChild(st);
   })();
 
-  const DW = 104, DH = 50, DGX = 10, DGY = 44; // أبعاد البطاقة والمسافات
+  const DW = 108, DH = 56, DGX = 6, DGY = 96; // أبعاد البطاقة والمسافات
   T.view = T.view || "draw"; T.dopen = T.dopen || null; T.dv = T.dv || null; T.hl = T.hl || {}; T.sel = T.sel || null; T.eMode = false;
   const unsure = p => /تأكيد|غير واضح|غير متأكد/.test((p.nt || "") + p.n);
 
@@ -601,6 +601,7 @@
     else T.roots.forEach(r => { T.dopen[r.id] = 1; });
   }
   function dLayout() {
+    // شجرة تنبت من الأسفل: الجذع والجد الأعلى في الأسفل، والأجيال تصعد للأعلى
     let x = 0; const nodes = [], links = [], pos = {};
     const lay = (p, d) => {
       const K = T.dopen[p.id] ? kids(p.id) : []; const n = { p, d, k: [] };
@@ -610,27 +611,45 @@
     };
     T.roots.forEach(r => { lay(r, 0); x += DW; });
     const W = Math.max(x, DW);
-    nodes.forEach(n => { n.X = W - n.x - DW; n.Y = n.d * (DH + DGY); pos[n.p.id] = n; }); // من اليمين إلى اليسار
     let maxD = 0; nodes.forEach(n => { if (n.d > maxD) maxD = n.d; });
-    return { nodes, links, pos, W, H: (maxD + 1) * (DH + DGY) };
+    const TR = 150; // مساحة الجذع والأرض أسفل الجد الأعلى
+    nodes.forEach(n => { n.X = W - n.x - DW; n.Y = (maxD - n.d) * (DH + DGY) - (n.k.length ? 0 : (Math.round(n.x / (DW + DGX)) % 2) * 22); pos[n.p.id] = n; }); // الأوراق الطرفية متعرجة قليلاً مثل الشجرة // من اليمين إلى اليسار
+    return { nodes, links, pos, W, H: (maxD + 1) * (DH + DGY) + TR, maxD, TR };
   }
+  const LEAF = `M0,-25 C17,-22 30,-8 30,3 C30,15 17,24 0,25 C-17,24 -30,15 -30,3 C-30,-8 -17,-22 0,-25 Z`;
   function dSvg(L) {
-    const hl = T.hl, sel = T.sel;
-    const lk = L.links.map(([a, b]) => { const on = hl[a.p.id] && hl[b.p.id]; const x1 = a.X + DW / 2, y1 = a.Y + DH, x2 = b.X + DW / 2, y2 = b.Y, ym = y1 + DGY / 2;
-      return `<path d="M${x1},${y1} V${ym} H${x2} V${y2}" fill="none" stroke="${on ? "#C9A646" : "#9C7B4B"}" stroke-width="${on ? 4 : 1.6}"/>`; }).join("");
+    const hl = T.hl, sel = T.sel, wd = id => Math.min(26, 2.2 + Math.sqrt(T.desc[id] || 0) * 1.15);
+    const gy = L.H - L.TR + DH; // خط الأرض
+    const roots = L.nodes.filter(n => n.d === 0);
+    // الأرض والجذع
+    let base = `<ellipse cx="${L.W / 2}" cy="${gy + L.TR - 40}" rx="${Math.max(L.W * 0.55, 260)}" ry="46" fill="#CFE0B4" opacity=".75"/>`;
+    roots.forEach(r => { const cx = r.X + DW / 2, w = wd(r.p.id) * 1.6 + 16, top = r.Y + DH - 4, bot = gy + L.TR - 52;
+      base += `<path d="M${cx - w},${bot} C${cx - w * 0.55},${bot - 50} ${cx - w * 0.5},${top + 40} ${cx - w * 0.38},${top} L${cx + w * 0.38},${top} C${cx + w * 0.5},${top + 40} ${cx + w * 0.55},${bot - 50} ${cx + w},${bot} Q${cx},${bot + 14} ${cx - w},${bot} Z" fill="#8A6A45" stroke="#6B4F31" stroke-width="2"/>
+        <path d="M${cx - w * 0.15},${bot - 10} C${cx - w * 0.1},${bot - 60} ${cx + w * 0.05},${top + 60} ${cx},${top + 10}" fill="none" stroke="#6B4F31" stroke-width="2" opacity=".55"/>`; });
+    // الأغصان: منحنية وتنحف كلما صعدت
+    const lk = L.links.map(([a, b]) => { const on = hl[a.p.id] && hl[b.p.id]; const x1 = a.X + DW / 2, y1 = a.Y + 6, x2 = b.X + DW / 2, y2 = b.Y + DH - 6, ym = (y1 + y2) / 2;
+      const w = wd(b.p.id); const d = `M${x1},${y1} C${x1},${ym} ${x2},${ym + 8} ${x2},${y2}`;
+      return `<path d="${d}" fill="none" stroke="${on ? "#C9A646" : "#7A5C3B"}" stroke-width="${w + (on ? 3 : 0)}" stroke-linecap="round"/>
+        <path d="${d}" fill="none" stroke="${on ? "#F2DC8B" : "#A88560"}" stroke-width="${Math.max(1, w * 0.35)}" stroke-linecap="round" opacity=".7"/>`; }).join("");
+    // الأوراق
     const nd = L.nodes.map(n => { const p = n.p, f = isF(p), K = kids(p.id), op = T.dopen[p.id], on = hl[p.id], isSel = p.id === sel;
-      const fill = n.d === 0 || T.gen[p.id] <= 2 ? "#E9D9A6" : f ? "#FCEFF5" : "#EAF3EA", stroke = isSel ? "#C9A646" : on ? "#C9A646" : f ? "#C98AAA" : "#7FA683";
-      const nm = p.n.length > 12 ? p.n.slice(0, 11) + "…" : p.n, fs = nm.length > 9 ? 12 : 14;
+      const old = n.d === 0 || T.gen[p.id] <= 2;
+      const fill = old ? "#E3CF8E" : f ? "#F6D7E4" : "#BFDDA9", vein = old ? "#B89A4E" : f ? "#D89AB6" : "#86B56B", stroke = isSel || on ? "#C9A646" : f ? "#C47F9F" : "#5F9447";
+      const nm = p.n.length > 12 ? p.n.slice(0, 11) + "…" : p.n, fs = nm.length > 9 ? 12 : nm.length > 6 ? 13 : 14.5;
       const sub = p.d ? (f ? "رحمها الله" : "رحمه الله") : (K.length && !op ? `ذرية: ${T.desc[p.id]}` : "");
+      const rot = ((p.id.charCodeAt(p.id.length - 1) % 7) - 3) * 3;
       return `<g class="trd-n" data-id="${p.id}" transform="translate(${n.X},${n.Y})">
-        <rect width="${DW}" height="${DH}" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="${isSel || on ? 3 : 1.4}" ${p.d ? 'stroke-dasharray="5 3"' : ""}/>
-        <text x="${DW / 2}" y="${sub ? 21 : 30}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${f ? "#8A2E5C" : "#1E3821"}">${E(nm)}</text>
-        ${sub ? `<text x="${DW / 2}" y="36" text-anchor="middle" font-size="10.5" fill="${p.d ? "#8A6A00" : "#5B665C"}">${E(sub)}</text>` : ""}
-        ${p.d ? `<text x="9" y="15" font-size="11" fill="#8A6A00">✦</text>` : ""}
-        ${unsure(p) && T.edit ? `<circle cx="${DW - 8}" cy="8" r="7" fill="#F79009"/><text x="${DW - 8}" y="12" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">؟</text>` : ""}
-        ${K.length ? `<g class="trd-t" data-t="${p.id}" transform="translate(${DW / 2},${DH})"><circle r="10" fill="${op ? "#fff" : "#1E3821"}" stroke="#1E3821" stroke-width="1.5"/><text y="5" text-anchor="middle" font-size="14" font-weight="700" fill="${op ? "#1E3821" : "#fff"}">${op ? "−" : "+"}</text></g>` : ""}
+        <g transform="translate(${DW / 2},${DH / 2}) rotate(${rot}) scale(${DW / 62},${DH / 52})">
+          <path d="${LEAF}" fill="${fill}" stroke="${stroke}" stroke-width="${(isSel || on ? 3 : 1.3) * 62 / DW}" ${p.d ? 'stroke-dasharray="4 3"' : ""}/>
+          <path d="M0,-22 L0,22 M0,-8 L-14,-16 M0,-8 L14,-16 M0,6 L-17,-2 M0,6 L17,-2" stroke="${vein}" stroke-width="${0.9 * 62 / DW}" fill="none" opacity=".55"/>
+        </g>
+        <text x="${DW / 2}" y="${sub ? 24 : 30}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${f ? "#7A1F4C" : "#1B3A1C"}" paint-order="stroke" stroke="${fill}" stroke-width="3">${E(nm)}</text>
+        ${sub ? `<text x="${DW / 2}" y="38" text-anchor="middle" font-size="10" fill="${p.d ? "#7A5A00" : "#3F4F40"}" paint-order="stroke" stroke="${fill}" stroke-width="2.5">${E(sub)}</text>` : ""}
+        ${p.d ? `<text x="${DW / 2 - 24}" y="16" font-size="11" fill="#8A6A00">✦</text>` : ""}
+        ${unsure(p) && T.edit ? `<circle cx="${DW - 14}" cy="8" r="7" fill="#F79009"/><text x="${DW - 14}" y="12" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">؟</text>` : ""}
+        ${K.length ? `<g class="trd-t" data-t="${p.id}" transform="translate(${DW / 2},2)"><circle r="10" fill="${op ? "#fff" : "#2E5A2F"}" stroke="#2E5A2F" stroke-width="1.5"/><text y="5" text-anchor="middle" font-size="14" font-weight="700" fill="${op ? "#2E5A2F" : "#fff"}">${op ? "−" : "+"}</text></g>` : ""}
       </g>`; }).join("");
-    return `<g id="trdG">${lk}${nd}</g>`;
+    return `<g id="trdG">${base}${lk}${nd}</g>`;
   }
 
   function renderDraw() {
@@ -645,7 +664,7 @@
         <div class="trd-bot"><span class="trd-chip" id="trdInfo"></span>
           <span style="display:flex;gap:6px;flex-wrap:wrap;">${T.edit ? `<button type="button" class="trd-btn${T.eMode ? " on" : ""}" id="trdEBtn" onclick="trdEMode()">✏️ وضع التعديل</button>` : ""}<button type="button" class="trd-btn" onclick="trdReset()">↺ الأفرع</button><button type="button" class="trd-btn" onclick="trdPrintSel()">🖨️ طباعة الفرع</button></span></div>
       </div>
-      <div class="trd-leg"><span><i style="background:#EAF3EA;border:1px solid #7FA683"></i>ذكر</span><span><i style="background:#FCEFF5;border:1px solid #C98AAA"></i>أنثى</span><span><i style="background:#fff;border:1px dashed #8A6A00"></i>✦ متوفى/متوفاة</span>${T.edit ? '<span><i style="background:#F79009"></i>؟ يحتاج تأكيد</span>' : ""}<span>(+ / −) فتح وطي الذرية · الرقم = عدد الذرية · اضغط الاسم لبطاقته</span></div>`;
+      <div class="trd-leg"><span><i style="background:#BFDDA9;border:1px solid #5F9447;border-radius:50% 50% 50% 0"></i>ذكر</span><span><i style="background:#F6D7E4;border:1px solid #C47F9F;border-radius:50% 50% 50% 0"></i>أنثى</span><span><i style="background:#fff;border:1px dashed #8A6A00"></i>✦ متوفى/متوفاة</span>${T.edit ? '<span><i style="background:#F79009"></i>؟ يحتاج تأكيد</span>' : ""}<span>الشجرة تنبت من الجذع (الجد الأعلى) إلى الأعلى · (+ / −) فتح وطي الذرية · الرقم = عدد الذرية · اضغط الاسم لبطاقته</span></div>`;
     dPaint(true);
     dBind();
   }
@@ -664,8 +683,8 @@
   function dBox() { const w = $("trdWrap"); return w ? { w: w.clientWidth, h: w.clientHeight } : { w: 360, h: 500 }; }
   function dFitOrCenter(n) {
     const B = dBox(), L = T.dL; const s = Math.min(1.2, Math.max(0.15, Math.min((B.w - 20) / L.W, (B.h - 120) / L.H)));
-    if (s >= 0.55 || !n) T.dv = { s, tx: (B.w - L.W * s) / 2, ty: 64 };
-    else { T.dv = { s: 0.85, tx: 0, ty: 0 }; dCenter(n.p.id); T.dv.ty = 64 - n.Y * T.dv.s; dApply(); return; } // الجد الأعلى في أعلى الشاشة
+    if (s >= 0.55 || !n) T.dv = { s, tx: (B.w - L.W * s) / 2, ty: B.h - 56 - L.H * s };
+    else { T.dv = { s: 0.85, tx: 0, ty: 0 }; dCenter(n.p.id); T.dv.ty = B.h - 56 - L.H * T.dv.s; dApply(); return; } // الجذع في أسفل الشاشة
     dApply();
   }
   function dCenter(id, s) {
@@ -674,7 +693,7 @@
   }
   window.trdZoom = (k, cx, cy) => { const B = dBox(); cx = cx == null ? B.w / 2 : cx; cy = cy == null ? B.h / 2 : cy; const s0 = T.dv.s, s1 = Math.min(3, Math.max(0.08, s0 * k));
     T.dv.tx = cx - (cx - T.dv.tx) * (s1 / s0); T.dv.ty = cy - (cy - T.dv.ty) * (s1 / s0); T.dv.s = s1; dApply(); };
-  window.trdFit = () => { T.dv = null; const B = dBox(), L = T.dL; const s = Math.max(0.05, Math.min(1.2, (B.w - 20) / L.W, (B.h - 120) / L.H)); T.dv = { s, tx: (B.w - L.W * s) / 2, ty: 64 }; dApply(); };
+  window.trdFit = () => { T.dv = null; const B = dBox(), L = T.dL; const s = Math.max(0.05, Math.min(1.2, (B.w - 20) / L.W, (B.h - 120) / L.H)); T.dv = { s, tx: (B.w - L.W * s) / 2, ty: B.h - 56 - L.H * s }; dApply(); };
   window.trdFs = () => { const w = $("trdWrap"); if (!w) return; w.classList.toggle("fs"); document.body.style.overflow = w.classList.contains("fs") ? "hidden" : ""; setTimeout(() => T.sel ? dCenter(T.sel) : trdFit(), 60); };
   window.trdReset = () => { T.hl = {}; T.sel = null; dDefaultOpen(); T.dv = null; dPaint(true); };
   window.trdEMode = () => { T.eMode = !T.eMode; const b = $("trdEBtn"); if (b) b.classList.toggle("on", T.eMode); const i = $("trdInfo"); if (i && T.eMode) i.innerHTML = "✏️ اضغط أي اسم لتعديله مباشرة"; };
