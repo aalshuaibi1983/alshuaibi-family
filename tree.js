@@ -233,7 +233,7 @@
       <label class="evr-nm-f" style="margin-top:8px;"><span>ملاحظة</span><input class="rec-input" id="teT" value="${E(p.nt || "")}"></label>
       <div class="evr-nm-g" style="margin-top:8px;"><label class="evr-nm-f"><span>📷 صورة شخصية (اختياري)</span><input class="rec-input" type="file" accept="image/*" onchange="trPhoto(this)"><span id="tePhMsg" class="tl-muted">${p.ph ? `<img src="${p.ph}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;vertical-align:middle"> <a href="#" onclick="TREE.newPh='';this.parentNode.textContent='ستُحذف الصورة عند الحفظ';return false;">حذف الصورة</a>` : ""}</span></label>
       ${isF(p) ? "" : `<label class="evr-nm-f"><span>📞 رقم الجوال (للدليل)</span><input class="rec-input" id="teTel" dir="ltr" inputmode="tel" value="${E(p.tel || "")}" placeholder="05xxxxxxxx"><label style="font-size:12.5px;display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="teTelOk" ${p.telOk ? "checked" : ""}> صاحب الرقم وافق على ظهوره في دليل التواصل</label></label>`}</div>
-      ${T.can && typeof isAdmin !== "undefined" && isAdmin ? `<label class="evr-nm-f" style="margin-top:8px;"><span>📜 إضافة وثيقة/صورة قديمة للأرشيف</span><input class="rec-input" id="teArT" placeholder="عنوان الوثيقة (مثال: صك 1390هـ)"><input class="rec-input" type="file" accept="image/*,application/pdf" onchange="trArUp('${id}',this)" style="margin-top:4px"><span id="teArMsg" class="tl-muted"></span></label>` : ""}
+      ${T.edit ? `<label class="evr-nm-f" style="margin-top:8px;"><span>📜 إضافة وثيقة/صورة قديمة للأرشيف</span><input class="rec-input" id="teArT" placeholder="عنوان الوثيقة (مثال: صك 1390هـ)"><input class="rec-input" type="file" accept="image/*,application/pdf" onchange="trArUp('${id}',this)" style="margin-top:4px"><span id="teArMsg" class="tl-muted"></span></label>` : ""}
       <label class="evr-nm-f" style="margin-top:8px;"><span>نقله تحت أب آخر (اكتب اسم الأب الجديد)</span><input class="rec-input" id="teP" oninput="trMoveQ(this.value)" placeholder="اتركه فارغاً لعدم النقل"><div id="teRes" class="tr-res"></div></label>
       <div class="evr-nm-a" style="margin-top:12px;"><button type="button" class="btn-action btn-gold" onclick="trEditSave('${id}')">💾 حفظ</button>${kids(id).length ? "" : `<button type="button" class="btn-action btn-outline" style="color:#B42318" onclick="trDel('${id}')">🗑️ حذف</button>`}<button type="button" class="btn-action btn-outline" onclick="trPerson('${id}')">رجوع</button></div>`);
   };
@@ -264,7 +264,7 @@
     const msg = $("teArMsg"); msg.textContent = "⏳ جارٍ الرفع...";
     try {
       const f = await shrinkImage(f0); if (f.size > 9 * 1024 * 1024) { msg.textContent = "حجم الملف أكبر من 9 ميجابايت."; return; }
-      const out = await bkCall({ action: "upload", name: "أرشيف_" + t + "_" + f.name, mime: f.type, data: await fileToBase64(f), year: "archive", month: "", desc: treeNasab(id, 3) + " — " + t });
+      const out = await reqCall({ action: "treeUpload", name: t + " — " + treeNasab(id, 2) + " — " + f.name, mime: f.type, data: await fileToBase64(f), desc: treeNasab(id, 3) + " — " + t });
       const p = T.by[id]; p.ar = (p.ar || []).concat([{ id: out.file.id, t, mime: out.file.mime || f.type, at: new Date().toISOString().slice(0, 10) }]);
       if (await save("أرشيف: " + t + " — " + p.n, true)) { msg.textContent = "✅ أُضيفت للأرشيف"; $("teArT").value = ""; }
     } catch (e) { msg.textContent = "تعذّر الرفع: " + (e && e.message); }
@@ -274,16 +274,16 @@
     sheet(`<h3>📜 ${E(a.t)}</h3><p class="tl-muted">${E(treeNasab(id, 3))}${a.at ? " · " + E(a.at) : ""}</p><div id="trArV" style="min-height:120px">⏳ جارٍ التحميل...</div>
       <div class="evr-nm-a" style="margin-top:10px;">${T.edit ? `<button type="button" class="btn-action btn-outline" style="color:#B42318" onclick="trArDel('${id}',${i})">🗑️ حذف من الأرشيف</button>` : ""}<button type="button" class="btn-action btn-outline" onclick="trPerson('${id}')">رجوع</button></div>`, true);
     try {
-      const out = (typeof isAdmin !== "undefined" && isAdmin) ? await bkCall({ action: "file", id: a.id }) : await memberFileCall(a.id);
+      const out = await reqCall({ action: "treeFile", id: a.id });
       const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(out.data), c => c.charCodeAt(0))], { type: out.mime || a.mime }));
       $("trArV").innerHTML = /pdf/.test(out.mime || a.mime) ? `<iframe src="${url}" style="width:100%;height:65vh;border:0"></iframe>` : `<img src="${url}" alt="" style="max-width:100%;border-radius:10px">`;
     } catch (e) { $("trArV").innerHTML = `<b style="color:#B42318">تعذّر فتح الملف: ${E(e && e.message)}</b>`; }
   };
-  window.trArDel = async (id, i) => { const p = T.by[id], a = p.ar[i]; if (!confirm(`حذف «${a.t}» من الأرشيف؟`)) return; try { await bkCall({ action: "deleteFile", id: a.id }); } catch (e) {} p.ar.splice(i, 1); if (!p.ar.length) delete p.ar; if (await save("حذف من الأرشيف: " + a.t, true)) trPerson(id); };
+  window.trArDel = async (id, i) => { const p = T.by[id], a = p.ar[i]; if (!confirm(`حذف «${a.t}» من الأرشيف؟`)) return; p.ar.splice(i, 1); if (!p.ar.length) delete p.ar; if (await save("حذف من الأرشيف: " + a.t, true)) trPerson(id); };
   function renderArchive() {
     const L = []; T.data.people.forEach(p => (p.ar || []).forEach((a, i) => L.push({ p, a, i })));
     L.sort((x, y) => String(y.a.at || "").localeCompare(String(x.a.at || "")));
-    $("treeBody").innerHTML = `<p class="tl-muted">وثائق وصور الأسرة القديمة مرتبطة بأصحابها في المشجرة.${typeof isAdmin !== "undefined" && isAdmin ? " للإضافة: افتح بطاقة الشخص ← ✏️ تعديل ← «إضافة وثيقة/صورة للأرشيف» (للوثائق العامة استخدم جد الأسرة)." : ""}</p>
+    $("treeBody").innerHTML = `<p class="tl-muted">وثائق وصور الأسرة القديمة مرتبطة بأصحابها في المشجرة.${T.edit ? " للإضافة: افتح بطاقة الشخص ← ✏️ تعديل ← «إضافة وثيقة/صورة للأرشيف» (للوثائق العامة استخدم جد الأسرة)." : ""}</p>
       ${L.length ? `<div class="tr-arc">${L.map(x => `<button type="button" onclick="trArOpen('${x.p.id}',${x.i})"><span>${/pdf/.test(x.a.mime || "") ? "📄" : "🖼️"}</span><b>${E(x.a.t)}</b><small>${E(treeNasab(x.p.id, 2))}${x.a.at ? " · " + E(x.a.at) : ""}</small></button>`).join("")}</div>` : `<div class="tl-muted" style="padding:30px;text-align:center">لا توجد وثائق بعد.</div>`}`;
   }
   function renderDir() {

@@ -85,6 +85,7 @@
       <div class="hm-k"><div><span>💰 الإيرادات ${typeof activeYear !== "undefined" ? activeYear + "هـ" : ""}</span><b class="rev-val">${fmt(rev)}</b></div><div><span>💸 المصروفات</span><b style="color:var(--exp-red)">${fmt(exp)}</b></div><div><span>🏦 الرصيد</span><b style="color:var(--primary)">${fmt(bal)}</b></div></div>
       <div class="hm-box"><h3>🗓️ المواعيد القادمة</h3><div id="hmCal" class="tl-muted">⏳</div></div>
       ${$("myStatusInput") ? `<div class="hm-box"><h3>🔎 حالة مساهمتي</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><input class="rec-input" id="hmMy" style="flex:1;min-width:180px" placeholder="اكتب اسمك الثلاثي" value="${E(me && me.name || "")}"><button type="button" class="btn-action btn-gold" onclick="uxMy()">عرض</button></div></div>` : ""}
+      <div class="hm-box"><h3>🌳 من المشجرة</h3><div class="hm-go"><button type="button" onclick="uxDir()"><i>📞</i>دليل التواصل</button><button type="button" onclick="uxArc()"><i>📜</i>أرشيف الأسرة</button></div></div>
       <div class="hm-box"><h3>⚡ وصول سريع</h3><div class="hm-go">${tabs.map(b => { const t = b.textContent.trim(), m = t.match(/^(\S+)\s+(.*)$/); return `<button type="button" onclick="document.getElementById('${b.id}').click()"><i>${E(m ? m[1] : "•")}</i>${E((m ? m[2] : t).replace(/\s*\d+$/, ""))}</button>`; }).join("")}</div></div>`;
     const cal = $("hmCal"); if (!cal) return;
     try {
@@ -94,6 +95,41 @@
       cal.innerHTML = L.length ? L.map(x => { const d = new Date(x.g + "T12:00:00"); return `<div class="hm-ev"><span class="d">${E(d.toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { day: "numeric", month: "short" }))}</span><div><b>${E(x.title)}</b>${x.note ? `<br><small class="tl-muted">${E(x.note)}</small>` : ""}</div></div>`; }).join("") : "لا توجد مواعيد قادمة.";
     } catch (e) { cal.textContent = "—"; }
   }
+  // دليل التواصل وأرشيف الأسرة — لكل من دخل البوابة (الأرقام بموافقة أصحابها فقط)
+  function uxSheet(title, body) {
+    let m = $("uxSheet"); if (m) m.remove(); m = document.createElement("div"); m.id = "uxSheet"; m.className = "ux-more"; m.onclick = e => { if (e.target === m) m.remove(); };
+    m.innerHTML = `<div style="display:block;max-height:82vh;overflow:auto;max-width:720px;margin:0 auto"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:1.05rem;color:var(--primary-dark)">${title}</b><button type="button" class="btn-action btn-outline" onclick="document.getElementById('uxSheet').remove()">✕</button></div><div id="uxSheetB">${body}</div></div>`;
+    document.body.appendChild(m); return $("uxSheetB");
+  }
+  const call = b => reqCall(b);
+  const wa = t => { let d = String(t || "").replace(/\D/g, ""); if (/^05\d{8}$/.test(d)) d = "966" + d.slice(1); return d; };
+  window.uxDir = async () => {
+    const b = uxSheet("📞 دليل التواصل", "⏳ جارٍ التحميل...");
+    try {
+      const L = (await call({ action: "treeDir" })).list || []; window.__uxDir = L;
+      const paint = q => { const k = String(q || "").trim(); const R = k ? L.filter(x => x.nasab.includes(k)) : L;
+        $("uxDirL").innerHTML = R.map(x => `<div style="display:flex;gap:8px;align-items:center;border:1px solid var(--border);border-radius:12px;padding:7px 9px;margin-bottom:6px">${x.ph ? `<img src="${x.ph}" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover">` : "👨"}<b style="flex:1;font-size:.92rem">${E(x.nasab)}</b><a class="btn-action btn-outline" href="tel:${E(x.tel)}">📞</a><a class="btn-action btn-outline" href="https://wa.me/${E(wa(x.tel))}" target="_blank" rel="noopener">💬</a></div>`).join("") || '<div class="tl-muted" style="padding:16px;text-align:center">لا توجد نتائج.</div>'; };
+      b.innerHTML = `<p class="tl-muted" style="margin:0 0 8px">تظهر هنا أرقام من وافقوا على ظهورها فقط.</p><input class="rec-input" placeholder="🔍 ابحث بالاسم…" oninput="uxDirQ(this.value)" style="width:100%;margin-bottom:8px"><div id="uxDirL"></div>`;
+      window.uxDirQ = paint; paint("");
+      if (!L.length) $("uxDirL").innerHTML = '<div class="tl-muted" style="padding:16px;text-align:center">لا توجد أرقام بعد — تضيفها لجنة التوثيق بموافقة أصحابها.</div>';
+    } catch (e) { b.innerHTML = `<b style="color:#B42318">تعذّر التحميل: ${E(e.message)}</b>`; }
+  };
+  window.uxArc = async () => {
+    const b = uxSheet("📜 أرشيف الأسرة", "⏳ جارٍ التحميل...");
+    try {
+      const L = (await call({ action: "treeArc" })).list || []; window.__uxArc = L;
+      b.innerHTML = L.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${L.map((x, i) => `<button type="button" class="btn-action btn-outline" style="flex-direction:column;padding:12px 6px" onclick="uxArcOpen(${i})"><span style="font-size:28px">${/pdf/.test(x.mime || "") ? "📄" : "🖼️"}</span><b>${E(x.t)}</b><small class="tl-muted">${E(x.nasab)}${x.at ? " · " + E(x.at) : ""}</small></button>`).join("")}</div>` : '<div class="tl-muted" style="padding:16px;text-align:center">لا توجد وثائق بعد.</div>';
+    } catch (e) { b.innerHTML = `<b style="color:#B42318">تعذّر التحميل: ${E(e.message)}</b>`; }
+  };
+  window.uxArcOpen = async i => {
+    const x = (window.__uxArc || [])[i]; if (!x) return;
+    const b = uxSheet("📜 " + E(x.t), `<p class="tl-muted">${E(x.nasab)}</p><div id="uxArcV">⏳ جارٍ التحميل...</div><button type="button" class="btn-action btn-outline" style="margin-top:8px" onclick="uxArc()">رجوع</button>`);
+    try {
+      const out = await call({ action: "treeFile", id: x.id });
+      const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(out.data), c => c.charCodeAt(0))], { type: out.mime || x.mime }));
+      $("uxArcV").innerHTML = /pdf/.test(out.mime || x.mime) ? `<iframe src="${url}" style="width:100%;height:65vh;border:0"></iframe>` : `<img src="${url}" alt="" style="max-width:100%;border-radius:10px">`;
+    } catch (e) { $("uxArcV").innerHTML = `<b style="color:#B42318">تعذّر فتح الملف: ${E(e.message)}</b>`; }
+  };
   window.uxMy = () => { const v = ($("hmMy") || {}).value || ""; switchView("contributors"); const i = $("myStatusInput"); if (i) { i.value = v; try { searchMyStatus(); } catch (e) {} setTimeout(() => i.scrollIntoView({ behavior: "smooth", block: "center" }), 150); } };
 
   // ---------- شريط التنقل السفلي (الجوال) ----------
