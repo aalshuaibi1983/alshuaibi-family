@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E3821">
+<title>تسجيل عضو — بوابة أسرة الشعيبي بالأحساء</title>
+<meta property="og:title" content="تسجيل عضو — بوابة أسرة الشعيبي بالأحساء">
+<meta property="og:description" content="سجّل نفسك في بوابة أسرة الشعيبي بالأحساء">
+<meta property="og:image" content="https://portal.alshuaibi.family/logo.jpg">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<style>
+  :root { --g1:#2C4B2E; --g2:#1E3821; --g3:#173019; --gold:#C9A646; --gold2:#E8D38A; --cream:#FBF7EC; --ink:#1F3A21; --muted:#6B776C; --red:#B42318; --ok:#1E6B3A; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; padding:0; }
+  body { font-family:'Segoe UI', Tahoma, Arial, sans-serif; background:var(--cream); color:var(--ink); line-height:1.7;
+    background-image: radial-gradient(900px 500px at 100% -10%, rgba(201,166,70,.18), transparent 60%), radial-gradient(700px 500px at -10% 110%, rgba(44,75,46,.10), transparent 60%); min-height:100vh; }
+  .wrap { max-width:760px; margin:0 auto; padding:0 14px 40px; }
+  header.top { background:linear-gradient(160deg, var(--g1), var(--g2) 60%, var(--g3)); color:#FFF7DC; border-bottom:4px solid var(--gold); text-align:center; padding:22px 16px 26px; position:relative; overflow:hidden; }
+  header.top::before { content:""; position:absolute; inset:-60px; opacity:.07; background-image:repeating-linear-gradient(45deg,#E8D38A 0 2px,transparent 2px 46px),repeating-linear-gradient(-45deg,#E8D38A 0 2px,transparent 2px 46px); }
+  header.top > * { position:relative; }
+  .logo { width:118px; height:auto; border-radius:14px; background:#F7F7F7; padding:10px 12px 10px; box-shadow:0 0 0 3px var(--gold), 0 10px 26px rgba(0,0,0,.3); }
+  .fam { margin:10px 0 0; font-weight:800; color:var(--gold2); font-size:.95rem; }
+  h1 { margin:6px 0 4px; font-size:1.65rem; line-height:1.4; color:#FFF; }
+  .by { display:inline-block; margin-top:6px; background:rgba(201,166,70,.18); border:1px solid rgba(232,211,138,.6); color:var(--gold2); border-radius:999px; padding:3px 16px; font-weight:800; font-size:.9rem; }
+  .intro { margin:12px auto 0; max-width:560px; font-size:.95rem; color:#F4E7B8; }
+  .card { background:#FFF; border:1px solid #E7E0C9; border-radius:20px; box-shadow:0 10px 30px rgba(30,56,33,.08); padding:18px; margin-top:16px; }
+  .card h2 { margin:0 0 12px; font-size:1.15rem; color:var(--g1); display:flex; align-items:center; gap:8px; }
+  .card h2::before { content:""; width:6px; height:22px; border-radius:4px; background:var(--gold); display:inline-block; }
+  .poster { display:block; width:100%; border-radius:14px; border:1px solid #EFE6CC; cursor:zoom-in; }
+  .poster-tip { text-align:center; font-size:.8rem; color:var(--muted); margin-top:6px; }
+  .days { display:grid; gap:10px; }
+  .day { border:1.5px solid #E7DDBF; border-radius:16px; padding:12px 14px; background:linear-gradient(180deg,#FFFDF6,#FFF); }
+  .day b { color:var(--g1); font-size:1.05rem; } .day .dt { display:block; color:#7A5C10; font-weight:800; font-size:.9rem; } .day .nt { display:block; color:var(--muted); font-size:.88rem; margin-top:2px; }
+  .info { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin-top:12px; }
+  .chip { background:#F6F3E8; border:1px solid #E7DDBF; border-radius:14px; padding:10px 12px; font-size:.9rem; }
+  .chip span { display:block; color:var(--muted); font-size:.78rem; font-weight:800; }
+  .chip b { color:var(--g1); }
+  .alert { margin-top:12px; background:#FFF4F2; border:1.5px solid #F2C2BC; color:#8F1D12; border-radius:14px; padding:10px 14px; font-weight:800; font-size:.92rem; }
+  form .row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .anon { background:#EEF6EF; color:#1E6B3A; border:1px solid #CFE6D3; border-radius:12px; padding:9px 12px; font-weight:800; font-size:0.9rem; text-align:center; margin:0 0 12px; }
+  @media (max-width:560px) { form .row { grid-template-columns:1fr; } h1 { font-size:1.4rem; } }
+  label.f { display:flex; flex-direction:column; gap:5px; font-weight:800; font-size:.92rem; color:var(--g1); }
+  label.f small { color:var(--muted); font-weight:700; font-size:.76rem; }
+  input[type=text], select { width:100%; font-family:inherit; font-size:1.02rem; padding:11px 12px; border:1.5px solid #D9D2BC; border-radius:12px; background:#FFFEFA; color:var(--ink); outline:none; transition:border-color .15s, box-shadow .15s; }
+  input[type=text]:focus, select:focus { border-color:var(--gold); box-shadow:0 0 0 4px rgba(201,166,70,.18); }
+  .field { margin-top:12px; }
+  .dpick { display:grid; gap:10px; margin-top:6px; }
+  .dopt { display:flex; gap:12px; align-items:flex-start; border:2px solid #E2D9BE; border-radius:16px; padding:12px 14px; cursor:pointer; background:#FFF; transition:all .15s; }
+  .dopt input { width:22px; height:22px; accent-color:var(--g1); margin-top:3px; flex:none; }
+  .dopt.on { border-color:var(--g1); background:#F1F7F1; box-shadow:0 0 0 3px rgba(44,75,46,.12); }
+  .dopt b { color:var(--g1); } .dopt small { display:block; color:var(--muted); font-weight:700; }
+  .deadline { background:linear-gradient(180deg,#FFF8E6,#FFF1CC); border:1.5px solid #E6CF8E; color:#6B5310; border-radius:14px; padding:10px 14px; font-weight:800; font-size:.95rem; margin-bottom:12px; text-align:center; }
+  .deadline small { display:block; font-weight:700; color:#8A6D1F; font-size:.82rem; }
+  .dwrap { display:grid; gap:8px; }
+  .qs { margin:0 18px 2px; border-right:3px solid var(--gold); padding:4px 12px 4px 0; display:grid; gap:10px; }
+  .q .qt { font-weight:800; font-size:.92rem; color:var(--g1); } .q .req { color:var(--red); }
+  .yn { display:flex; gap:10px; margin-top:6px; }
+  .yn label { flex:1; cursor:pointer; position:relative; } .yn input { position:absolute; opacity:0; pointer-events:none; }
+  .yn span { display:block; text-align:center; padding:9px 0; border:2px solid #E2D9BE; border-radius:12px; font-weight:900; background:#FFF; transition:all .15s; }
+  .yn input:checked + span { border-color:var(--g1); background:var(--g1); color:#FFF7DC; }
+  .both { margin-top:6px; font-size:.85rem; font-weight:800; color:var(--g1); background:none; border:none; cursor:pointer; text-decoration:underline; font-family:inherit; padding:0; }
+  .btn { display:block; width:100%; margin-top:16px; font-family:inherit; font-size:1.12rem; font-weight:900; color:#1E3821; background:linear-gradient(180deg,#E3C46A,#C9A646); border:none; border-radius:14px; padding:13px; cursor:pointer; box-shadow:0 8px 20px rgba(201,166,70,.35); }
+  .btn:disabled { opacity:.6; cursor:wait; }
+  .btn.alt { background:#FFF; border:2px solid var(--g1); color:var(--g1); box-shadow:none; }
+  .err { color:var(--red); font-weight:800; font-size:.9rem; min-height:1.4em; margin-top:8px; text-align:center; }
+  .done { text-align:center; }
+  .done .ic { width:76px; height:76px; border-radius:50%; background:#E6F4EA; color:var(--ok); font-size:2.4rem; display:flex; align-items:center; justify-content:center; margin:6px auto 8px; border:3px solid #BFE3C9; }
+  .done h3 { margin:0; color:var(--ok); font-size:1.3rem; }
+  .sum { margin:12px auto 0; max-width:420px; text-align:right; background:#F6F3E8; border-radius:14px; padding:10px 14px; font-weight:700; }
+  .sum div { display:flex; justify-content:space-between; gap:10px; border-bottom:1px dashed #E2D9BE; padding:4px 0; } .sum div:last-child { border:none; }
+  .sum span { color:var(--muted); }
+  .center-msg { text-align:center; padding:30px 10px; font-weight:800; color:var(--muted); }
+  .kids { margin-top:14px; border:1.5px dashed #D9C892; border-radius:16px; padding:12px 14px; background:#FFFCF2; }
+  .kchk { display:flex; gap:10px; align-items:center; font-weight:900; color:var(--g1); cursor:pointer; }
+  .kchk input { width:22px; height:22px; accent-color:var(--g1); flex:none; }
+  .ktip { color:var(--muted); font-size:.82rem; font-weight:700; margin:6px 0 0; }
+  .klist { display:grid; gap:8px; margin-top:10px; }
+  .krow { display:grid; grid-template-columns:1fr 110px 44px; gap:8px; align-items:center; }
+  .krow .kdel { height:46px; border:1.5px solid #F2C2BC; background:#FFF4F2; color:var(--red); border-radius:12px; font-weight:900; cursor:pointer; font-family:inherit; }
+  .kadd { margin-top:8px; font-size:.9rem; font-weight:900; color:var(--g1); background:#FFF; border:1.5px solid var(--g1); border-radius:12px; padding:7px 14px; cursor:pointer; font-family:inherit; }
+  .wa { display:flex; gap:12px; align-items:center; margin-top:12px; background:linear-gradient(160deg,var(--g1),var(--g2)); color:#FFF7DC; border:2px solid var(--gold); border-radius:16px; padding:12px 14px; text-decoration:none; font-weight:800; font-size:.92rem; }
+  .wa .ic { flex:none; width:44px; height:44px; border-radius:50%; background:#25D366; color:#FFF; display:flex; align-items:center; justify-content:center; font-size:1.4rem; }
+  .wa b { display:block; color:var(--gold2); font-size:1.15rem; direction:ltr; text-align:right; }
+  .hp { display:none !important; }
+  html, body { overflow-x:hidden; }
+  footer { text-align:center; color:var(--muted); font-size:.82rem; margin-top:22px; }
+  footer b { color:var(--g1); }
+  .zoom { position:fixed; inset:0; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; z-index:50; padding:10px; }
+  .zoom img { max-width:100%; max-height:100%; border-radius:10px; }
+  .zoom.show { display:flex; }
+</style>
+<style>
+.tabs{display:flex;gap:6px;margin:14px 0 4px}.tabs button{flex:1;padding:10px;border-radius:12px;border:1.5px solid #D9CFAE;background:#fff;font:inherit;font-weight:800;color:var(--ink);cursor:pointer}.tabs button.on{background:var(--g2);color:#FFF7DC;border-color:var(--g2)}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:520px){.g3{grid-template-columns:1fr}}
+.gen{display:flex;gap:8px}.gen label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid #D9CFAE;border-radius:12px;padding:10px;background:#fff;font-weight:700;cursor:pointer}.gen input{accent-color:var(--g2)}
+.ph{display:flex;gap:10px;align-items:center}.ph img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)}
+.pwrow{position:relative}.pwrow button{position:absolute;left:8px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:1.1rem;cursor:pointer}
+.ok{color:var(--ok);font-weight:700}
+input[type=tel],input[type=email],input[type=password]{width:100%;font-family:inherit;font-size:1.02rem;padding:11px 12px;border:1.5px solid #D9D2BC;border-radius:12px;background:#FFFEFA;color:var(--ink);outline:none}
+input[type=tel]:focus,input[type=email]:focus,input[type=password]:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(201,166,70,.18)}
+.pwrow{display:block}
+label.f small{font-weight:400}
+</style>
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="../logo.jpg" alt="شعار أسرة الشعيبي بالأحساء">
+  <div class="fam">أسرة الشعيبي بالأحساء</div>
+  <h1>📝 تسجيل عضو في البوابة</h1>
+  <div class="intro">سجّل بياناتك، وبعد اعتماد اللجنة المالية تدخل البوابة برقم جوالك (أو بريدك) وكلمة المرور التي تختارها.</div>
+</header>
+<main class="wrap">
+  <div class="tabs"><button type="button" id="tReg" class="on" onclick="tab('reg')">تسجيل جديد</button><button type="button" id="tFor" onclick="tab('for')">نسيت كلمة المرور</button></div>
+
+  <div class="card" id="regCard">
+    <h2>✍️ بياناتك</h2>
+    <form autocomplete="off" novalidate onsubmit="return send(event)">
+      <div class="g3"><label class="f">اسمك<input type="text" id="first" maxlength="30"></label><label class="f">اسم أبيك<input type="text" id="father" maxlength="30"></label><label class="f">اسم جدك<input type="text" id="grand" maxlength="30"></label></div>
+      <div class="f">النوع<div class="gen"><label><input type="radio" name="g" value="m" checked> ذكر</label><label><input type="radio" name="g" value="f"> أنثى</label></div></div>
+      <div class="g2"><label class="f">الفرع<select id="branch"><option value="">— اختر الفرع —</option></select></label><label class="f">فصيلة الدم<select id="blood"><option value="">— اختر —</option></select></label></div>
+      <div class="g2"><label class="f">رقم الجوال<input type="tel" id="phone" dir="ltr" inputmode="tel" placeholder="05xxxxxxxx"></label><label class="f">البريد الإلكتروني <small>(لاستعادة كلمة المرور)</small><input type="email" id="email" dir="ltr" placeholder="name@example.com"></label></div>
+      <div class="g2"><label class="f">كلمة المرور <small>(6 أحرف أو أرقام على الأقل)</small><span class="pwrow"><input type="password" id="pw" dir="ltr" autocomplete="new-password"><button type="button" onclick="vis('pw')">👁️</button></span></label><label class="f">تأكيد كلمة المرور<input type="password" id="pw2" dir="ltr" autocomplete="new-password"></label></div>
+      <div class="f">صورة شخصية <small>(اختياري)</small><div class="ph"><img id="phPrev" alt="" style="display:none"><input type="file" id="phFile" accept="image/*" onchange="pickPh(this)"></div></div>
+      <input class="hp" id="hp" tabindex="-1" autocomplete="off">
+      <button class="btn" id="sendBtn" type="submit">📤 إرسال طلب التسجيل</button>
+      <div class="err" id="err"></div>
+    </form>
+  </div>
+  <div class="card done" id="doneBox" style="display:none;"><div class="ic">✓</div><h3>وصل طلبك!</h3><p>ستراجعه اللجنة المالية، وعند الاعتماد تدخل البوابة من <a href="../">portal.alshuaibi.family</a> باختيار «دخول الأعضاء المسجّلين».</p></div>
+
+  <div class="card" id="forCard" style="display:none;">
+    <h2>🔐 استعادة كلمة المرور</h2>
+    <div id="f1"><label class="f">رقم جوالك أو بريدك المسجّل<input type="text" id="fLogin" dir="ltr"></label><button class="btn" type="button" onclick="forgot()">إرسال رمز الاستعادة</button></div>
+    <div id="f2" style="display:none"><p id="fMsg"></p><label class="f">رمز الاستعادة (من بريدك)<input type="text" id="fCode" dir="ltr" inputmode="numeric" maxlength="6"></label><label class="f">كلمة المرور الجديدة<input type="password" id="fPw" dir="ltr" autocomplete="new-password"></label><button class="btn" type="button" onclick="resetPw()">حفظ كلمة المرور</button></div>
+    <div class="err" id="fErr"></div>
+  </div>
+</main>
+<footer>بوابة <b>أسرة الشعيبي بالأحساء</b></footer>
+<script>
+const API = "https://script.google.com/macros/s/AKfycbwQF1GHrbDWglWlBqo25duqT8FG8ESN4U5ACXuwPFfCQTL5OJEQvIpQwFnCGsQhoftU/exec";
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+async function call(b) { const r = await fetch(API, { method: "POST", body: JSON.stringify(b) }); return r.json(); }
+let PH = "";
+function tab(t) { $("tReg").classList.toggle("on", t === "reg"); $("tFor").classList.toggle("on", t === "for"); $("regCard").style.display = t === "reg" && $("doneBox").style.display === "none" ? "" : "none"; $("forCard").style.display = t === "for" ? "" : "none"; if (t === "reg" && $("doneBox").style.display !== "none") $("regCard").style.display = "none"; }
+function vis(id) { const i = $(id); i.type = i.type === "password" ? "text" : "password"; }
+function pickPh(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader();
+  r.onload = () => { const im = new Image(); im.onload = () => { const S = 200, c = document.createElement("canvas"), m = Math.min(im.width, im.height); c.width = c.height = S; c.getContext("2d").drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, S, S); PH = c.toDataURL("image/jpeg", 0.75); $("phPrev").src = PH; $("phPrev").style.display = ""; }; im.src = r.result; };
+  r.readAsDataURL(f);
+}
+(async () => { try { const r = await call({ action: "joinInfo" }); (r.branches || []).forEach(b => $("branch").insertAdjacentHTML("beforeend", `<option>${esc(b)}</option>`)); $("branch").insertAdjacentHTML("beforeend", "<option>غير ذلك / لا أعرف</option>"); (r.blood || []).forEach(b => $("blood").insertAdjacentHTML("beforeend", `<option dir="ltr">${esc(b)}</option>`)); $("blood").insertAdjacentHTML("beforeend", '<option value="">لا أعرف</option>'); } catch (e) {} if (location.hash === "#forgot") tab("for"); })();
+const ERR = { name: "اكتب اسمك واسم أبيك واسم جدك.", phone: "رقم الجوال غير صحيح.", email: "البريد الإلكتروني غير صحيح.", password: "كلمة المرور 6 أحرف على الأقل.", exists: "هذا الجوال أو البريد مسجّل من قبل — إذا نسيت كلمة المرور استخدم «نسيت كلمة المرور».", wait: "انتظر دقيقة ثم أعد المحاولة." };
+async function send(ev) {
+  ev.preventDefault();
+  const b = { action: "joinSubmit", first: $("first").value.trim(), father: $("father").value.trim(), grand: $("grand").value.trim(), gender: document.querySelector('input[name="g"]:checked').value, branch: $("branch").value, blood: $("blood").value, phone: $("phone").value.trim(), email: $("email").value.trim(), password: $("pw").value, ph: PH, hp: $("hp").value };
+  const e = m => { $("err").textContent = m; return false; };
+  if (b.first.length < 2 || b.father.length < 2 || b.grand.length < 2) return e(ERR.name);
+  if (!b.branch) return e("اختر الفرع.");
+  if (b.phone.replace(/\D/g, "").length < 9) return e(ERR.phone);
+  if (b.password.length < 6) return e(ERR.password);
+  if (b.password !== $("pw2").value) return e("كلمتا المرور غير متطابقتين.");
+  $("err").textContent = ""; $("sendBtn").disabled = true; $("sendBtn").textContent = "⏳ جارٍ الإرسال...";
+  try { const r = await call(b); if (!r.ok) throw r.error || "x"; $("regCard").style.display = "none"; $("doneBox").style.display = ""; }
+  catch (x) { e(ERR[x] || "تعذّر الإرسال — حاول مرة أخرى."); $("sendBtn").disabled = false; $("sendBtn").textContent = "📤 إرسال طلب التسجيل"; }
+  return false;
+}
+async function forgot() {
+  const l = $("fLogin").value.trim(); if (l.length < 5) { $("fErr").textContent = "اكتب رقم جوالك أو بريدك."; return; }
+  $("fErr").textContent = "⏳";
+  try { const r = await call({ action: "joinForgot", login: l }); $("fErr").textContent = "";
+    if (r.via === "email") { $("f1").style.display = "none"; $("f2").style.display = ""; $("fMsg").innerHTML = '<span class="ok">✅ أرسلنا رمز الاستعادة إلى بريدك المسجّل (تحقق من الرسائل غير المرغوبة).</span>'; }
+    else if (r.via === "admin") $("fErr").innerHTML = '<span class="ok">✅ لا يوجد بريد مسجّل لحسابك، فأُرسل طلبك للجنة المالية وستتواصل معك بكلمة مرور مؤقتة.</span>';
+    else $("fErr").textContent = "لم نجد حساباً معتمداً بهذا الرقم أو البريد.";
+  } catch (e) { $("fErr").textContent = "تعذّر الإرسال — حاول مرة أخرى."; }
+}
+async function resetPw() {
+  const b = { action: "joinReset", login: $("fLogin").value.trim(), code: $("fCode").value.trim(), password: $("fPw").value };
+  if (b.password.length < 6) { $("fErr").textContent = ERR.password; return; }
+  try { const r = await call(b); if (!r.ok) throw r.error; $("forCard").innerHTML = '<div class="done"><div class="ic">✓</div><h3>تم تغيير كلمة المرور</h3><p><a href="../">ادخل البوابة الآن</a></p></div>'; }
+  catch (e) { $("fErr").textContent = e === "code" ? "الرمز غير صحيح أو انتهت صلاحيته." : "تعذّر الحفظ."; }
+}
+</script>
+</body>
+</html>

@@ -85,8 +85,9 @@
       <div class="hm-k"><div><span>💰 الإيرادات ${typeof activeYear !== "undefined" ? activeYear + "هـ" : ""}</span><b class="rev-val">${fmt(rev)}</b></div><div><span>💸 المصروفات</span><b style="color:var(--exp-red)">${fmt(exp)}</b></div><div><span>🏦 الرصيد</span><b style="color:var(--primary)">${fmt(bal)}</b></div></div>
       <div class="hm-box"><h3>🗓️ المواعيد القادمة</h3><div id="hmCal" class="tl-muted">⏳</div></div>
       ${$("myStatusInput") ? `<div class="hm-box"><h3>🔎 حالة مساهمتي</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><input class="rec-input" id="hmMy" style="flex:1;min-width:180px" placeholder="اكتب اسمك الثلاثي" value="${E(me && me.name || "")}"><button type="button" class="btn-action btn-gold" onclick="uxMy()">عرض</button></div></div>` : ""}
-      <div class="hm-box"><h3>🌳 من المشجرة</h3><div class="hm-go"><button type="button" onclick="uxFam()"><i>👨‍👩‍👧</i>حدّث بيانات أسرتي</button><button type="button" onclick="uxDir()"><i>📞</i>دليل التواصل</button><button type="button" onclick="uxArc()"><i>📜</i>أرشيف الأسرة</button>${typeof isAdmin !== "undefined" && isAdmin ? '<button type="button" onclick="uxReport()"><i>📘</i>تقرير الجمعية العمومية</button>' : ""}</div></div>
+      <div class="hm-box"><h3>🌳 من المشجرة</h3><div class="hm-go"><button type="button" onclick="uxFam()"><i>👨‍👩‍👧</i>حدّث بيانات أسرتي</button><button type="button" onclick="uxDir()"><i>📞</i>دليل التواصل</button><button type="button" onclick="uxArc()"><i>📜</i>أرشيف الأسرة</button>${typeof isAdmin !== "undefined" && isAdmin ? '<button type="button" onclick="uxReport()"><i>📘</i>تقرير الجمعية العمومية</button><button type="button" onclick="uxJoinGo()"><i>📝</i>طلبات التسجيل <b id="hmJoinN" class="adm-badge" style="display:none"></b></button>' : ""}</div></div>
       <div class="hm-box"><h3>⚡ وصول سريع</h3><div class="hm-go">${tabs.map(b => { const t = b.textContent.trim(), m = t.match(/^(\S+)\s+(.*)$/); return `<button type="button" onclick="document.getElementById('${b.id}').click()"><i>${E(m ? m[1] : "•")}</i>${E((m ? m[2] : t).replace(/\s*\d+$/, ""))}</button>`; }).join("")}</div></div>`;
+    if (typeof isAdmin !== "undefined" && isAdmin) reqCall({ action: "joinList", count: 1 }).then(r => { const b = $("hmJoinN"); if (b && r.pending) { b.textContent = r.pending; b.style.display = ""; } }).catch(() => {});
     const cal = $("hmCal"); if (!cal) return;
     try {
       const today = new Date().toISOString().slice(0, 10);
@@ -184,6 +185,7 @@
   let T_report = "";
   window.uxReportOpen = () => { const w = window.open("", "_blank"); if (!w) return alert("اسمح بالنوافذ المنبثقة"); w.document.write(T_report.replace("</body>", "<script>setTimeout(()=>print(),400)<\/script></body>")); w.document.close(); };
 
+  window.uxJoinGo = () => { switchView("tree"); setTimeout(() => { try { trTab("join"); } catch (e) {} }, 900); };
   window.uxMy = () => { const v = ($("hmMy") || {}).value || ""; switchView("contributors"); const i = $("myStatusInput"); if (i) { i.value = v; try { searchMyStatus(); } catch (e) {} setTimeout(() => i.scrollIntoView({ behavior: "smooth", block: "center" }), 150); } };
 
   // ---------- شريط التنقل السفلي (الجوال) ----------
@@ -233,9 +235,49 @@
     box.innerHTML = `<h3>📈 تطوّر الرصيد التراكمي خلال السنة</h3>${svg1}${svg2 ? `<h3 style="margin-top:14px">🎯 نسبة المشاركة في المساهمات</h3>${svg2}` : ""}`;
   }
 
+  // ---------- دخول الأعضاء المسجّلين (الجوال/البريد + كلمة المرور) ----------
+  const TOK = "shuaibi_member_tok";
+  function addMemberLogin() {
+    const err = $("lockErrorMsg"); if (!err || $("uxML")) return;
+    err.insertAdjacentHTML("afterend", `<div id="uxML" style="margin-top:14px;border-top:1px dashed #D9CFAE;padding-top:12px;text-align:center">
+      <button type="button" class="btn-unlock" style="background:#fff;color:#2C4B2E;border:1.5px solid #2C4B2E;box-shadow:none" onclick="uxMLOpen()">🔑 دخول الأعضاء المسجّلين (الجوال وكلمة المرور)</button>
+      <div id="uxMLF" style="display:none;margin-top:10px;text-align:right">
+        <input class="pin-input" id="uxMLu" dir="ltr" style="letter-spacing:0;font-size:1rem;padding:11px 14px" placeholder="رقم الجوال أو البريد" autocomplete="username">
+        <input class="pin-input" id="uxMLp" type="password" dir="ltr" style="letter-spacing:0;font-size:1rem;padding:11px 14px;margin-top:8px" placeholder="كلمة المرور" autocomplete="current-password" onkeydown="if(event.key==='Enter')uxMLGo()">
+        <label class="remember-me" style="display:block;margin:6px 0"><input type="checkbox" id="uxMLr" checked> البقاء مسجلاً على هذا الجهاز</label>
+        <button type="button" class="btn-unlock" onclick="uxMLGo()">دخول</button>
+        <div id="uxMLe" class="lock-error"></div>
+        <div style="display:flex;justify-content:space-between;font-size:.86rem;margin-top:6px"><a href="join/#forgot">نسيت كلمة المرور؟</a><a href="join/">📝 تسجيل عضو جديد</a></div>
+      </div>
+      <div style="margin-top:8px;font-size:.86rem"><a href="join/">ليس لديك حساب؟ سجّل الآن</a></div></div>`);
+  }
+  window.uxMLOpen = () => { const f = $("uxMLF"); f.style.display = f.style.display === "none" ? "" : "none"; if (f.style.display === "") $("uxMLu").focus(); };
+  const ML_ERR = { bad: "الجوال/البريد أو كلمة المرور غير صحيحة.", pending: "طلبك قيد المراجعة — ستتمكن من الدخول بعد الاعتماد.", rejected: "الحساب غير معتمد — تواصل مع اللجنة المالية.", locked: "محاولات كثيرة — انتظر 15 دقيقة." };
+  async function tokLogin(tok) {
+    const inp = $("accessPinInput"); if (!inp) return; inp.value = tok;
+    try { handleLoginSubmit(); } catch (e) {}
+  }
+  window.uxMLGo = async () => {
+    const u = $("uxMLu").value.trim(), p = $("uxMLp").value, e = $("uxMLe"); if (!u || !p) { e.textContent = "اكتب الجوال أو البريد وكلمة المرور."; return; }
+    e.textContent = "⏳ جارٍ التحقق...";
+    try {
+      const r = await fetch(PORTAL_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "joinLogin", login: u, password: p }) }).then(x => x.json());
+      if (!r.ok) { e.textContent = ML_ERR[r.error] || "تعذّر الدخول."; return; }
+      if ($("uxMLr").checked) LS.set(TOK, r.token); e.textContent = ""; $("uxMLp").value = ""; tokLogin(r.token);
+    } catch (x) { e.textContent = "تعذّر الاتصال — حاول مرة أخرى."; }
+  };
+  function autoTok() {
+    const t = LS.get(TOK); let rem = ""; try { rem = localStorage.getItem("shuaibi_remember_v1") || ""; } catch (e) {}
+    const ls = $("lockScreen"); if (!t || rem || !ls || getComputedStyle(ls).display === "none") return;
+    const err = $("lockErrorMsg"); if (err) err.textContent = "⏳ جارٍ الدخول تلقائياً...";
+    tokLogin(t);
+    setTimeout(() => { const l = $("lockScreen"); if (l && getComputedStyle(l).display !== "none" && /رمز|غير صحيح|pin/i.test(($("lockErrorMsg") || {}).textContent || "")) { try { localStorage.removeItem(TOK); } catch (e) {} } }, 8000);
+  }
+  if (typeof window.lockApp === "function") { const oL = window.lockApp; window.lockApp = function (m) { if (m === true) { try { localStorage.removeItem(TOK); } catch (e) {} } return oL.apply(this, arguments); }; }
+
   // ---------- التشغيل ----------
   function init() {
-    font(); addHome(); addCharts();
+    font(); addHome(); addCharts(); addMemberLogin(); setTimeout(autoTok, 400);
     const origRA = window.renderAll;
     if (typeof origRA === "function") window.renderAll = function () { const r = origRA.apply(this, arguments); try { renderCharts(); if ($("homeView") && $("homeView").style.display === "block") renderHome(); } catch (e) { console.warn("ux", e); } return r; };
     try { renderCharts(); } catch (e) {}

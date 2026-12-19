@@ -103,7 +103,7 @@
     const box = $("treeBody"); if (!box) return;
     const S = stats(T.data.people);
     $("treeHead").innerHTML = statCards(S) + `<div class="tr-meta">${T.data.at ? `آخر تحديث ${new Date(T.data.at).toLocaleDateString("ar-SA-u-ca-gregory")}${T.data.by ? " — " + E(T.data.by) : ""}` : ""} <span id="trSaveMsg"></span></div>`;
-    document.querySelectorAll("#trTabs button").forEach(b => { b.classList.toggle("active", b.dataset.t === T.tab); if (b.dataset.t === "sug") { b.style.display = T.edit ? "" : "none"; b.innerHTML = "✉️ الاقتراحات" + (T.sugNew ? ` <b class="adm-badge">${T.sugNew}</b>` : ""); } if (b.dataset.t === "tools" || b.dataset.t === "review" || b.dataset.t === "quality") b.style.display = T.edit ? "" : "none"; if (b.dataset.t === "contrib" || b.dataset.t === "admin") b.style.display = T.admin ? "" : "none"; });
+    document.querySelectorAll("#trTabs button").forEach(b => { b.classList.toggle("active", b.dataset.t === T.tab); if (b.dataset.t === "sug") { b.style.display = T.edit ? "" : "none"; b.innerHTML = "✉️ الاقتراحات" + (T.sugNew ? ` <b class="adm-badge">${T.sugNew}</b>` : ""); } if (b.dataset.t === "tools" || b.dataset.t === "review" || b.dataset.t === "quality") b.style.display = T.edit ? "" : "none"; if (b.dataset.t === "contrib" || b.dataset.t === "admin" || b.dataset.t === "join") b.style.display = T.admin ? "" : "none"; });
     if (T.tab === "tree") return renderTree();
     if (T.tab === "kin") return renderKin();
     if (T.tab === "stats") return renderStats();
@@ -115,6 +115,7 @@
     if (T.tab === "contrib") return renderContrib();
     if (T.tab === "quality") return renderQuality();
     if (T.tab === "admin") return renderAdmin();
+    if (T.tab === "join") return renderJoin();
   }
   window.trTab = t => { T.tab = t; render(); };
 
@@ -481,6 +482,62 @@
     img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(F.svg);
   };
   window.__trPosterSvg = posterSvg;
+
+  // ---------- 6) طلبات تسجيل الأعضاء (للمدير) ----------
+  const JST = { new: "🆕 جديد", approved: "✅ معتمد", rejected: "✕ مرفوض" };
+  async function renderJoin() {
+    const box = $("treeBody"); box.innerHTML = '<div class="tl-muted" style="padding:12px">⏳</div>';
+    try { T.joins = (await reqCall({ action: "joinList" })).list || []; } catch (e) { box.innerHTML = `<div class="tl-bad">${E(reqErr(e))}</div>`; return; }
+    const f = T.jf || "new", L = T.joins.filter(o => f === "all" || o.status === f || (f === "new" && o.resetReq));
+    const url = "https://portal.alshuaibi.family/join/";
+    box.innerHTML = `<p class="tl-muted">يسجّل أفراد الأسرة أنفسهم من الصفحة العامة، ويصلك تنبيه بكل طلب. راجع البيانات وعدّلها إن لزم، ثم اعتمد واربط بالمشجرة أو ارفض. بعد الاعتماد يدخل العضو بجواله أو بريده وكلمة المرور التي اختارها.</p>
+      <div class="evr-nm-a"><button type="button" class="btn-action btn-gold" onclick='copyText(${JSON.stringify("📝 تسجيل أفراد أسرة الشعيبي في بوابة الأسرة:\n" + url)}).then(o=>o&&alert("نُسخ الرابط"))'>📋 نسخ رابط التسجيل</button>
+        ${["new", "approved", "rejected", "all"].map(k => `<button type="button" class="btn-action ${f === k ? "btn-green" : "btn-outline"}" onclick="TREE.jf='${k}';trTab('join')">${k === "all" ? "الكل" : JST[k]} (${k === "all" ? T.joins.length : T.joins.filter(o => o.status === k || (k === "new" && o.resetReq)).length})</button>`).join("")}</div>
+      ${L.map(joinCard).join("") || '<div class="tl-muted" style="padding:20px;text-align:center">لا توجد طلبات.</div>'}`;
+  }
+  function joinCard(o) {
+    const fld = (k, lab, v, ex) => `<label class="evr-nm-f"><span>${lab}</span><input class="rec-input" data-jf="${k}" value="${E(v || "")}" ${ex || ""}></label>`;
+    const cands = (o.cands || []).filter(id => T.by[id]);
+    return `<div class="tl-item ${o.status === "new" ? "warn" : o.status === "approved" ? "info" : ""}" style="margin-top:10px" id="jc_${o.id}">
+      <div style="display:flex;gap:10px;align-items:center">${o.ph ? `<img src="${o.ph}" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover">` : `<span style="font-size:34px">${o.gender === "f" ? "👩" : "👨"}</span>`}
+        <div><b style="font-size:1.05rem">${E(o.name)}</b><br><small class="tl-muted">${JST[o.status] || ""} · ${new Date(o.at).toLocaleDateString("ar-SA-u-ca-gregory")}${o.tid && T.by[o.tid] ? ` · <a href="#" onclick="trPerson('${o.tid}');return false;">مربوط بالمشجرة</a>` : ""}${o.lastLogin ? " · آخر دخول " + new Date(o.lastLogin).toLocaleDateString("ar-SA-u-ca-gregory") : ""}${o.disabled ? " · ⏸️ موقوف" : ""}${o.resetReq ? ' · <b style="color:#B42318">طلب استعادة كلمة مرور</b>' : ""}</small></div></div>
+      <div class="evr-nm-g" style="margin-top:8px">${fld("first", "الاسم", o.first)}${fld("father", "اسم الأب", o.father)}${fld("grand", "اسم الجد", o.grand)}
+        <label class="evr-nm-f"><span>النوع</span><select class="rec-input" data-jf="gender"><option value="m">ذكر</option><option value="f" ${o.gender === "f" ? "selected" : ""}>أنثى</option></select></label>
+        <label class="evr-nm-f"><span>الفرع</span><select class="rec-input" data-jf="branch">${Object.keys(T.data.branches || {}).concat(["غير ذلك / لا أعرف"]).map(b => `<option ${b === o.branch ? "selected" : ""}>${E(b)}</option>`).join("")}${o.branch && !(T.data.branches || {})[o.branch] && o.branch !== "غير ذلك / لا أعرف" ? `<option selected>${E(o.branch)}</option>` : ""}</select></label>
+        ${fld("phone", "الجوال", o.phone, 'dir="ltr"')}${fld("email", "البريد", o.email, 'dir="ltr"')}
+        <label class="evr-nm-f"><span>فصيلة الدم</span><select class="rec-input" data-jf="blood" dir="ltr"><option value="">—</option>${["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map(b => `<option ${b === o.blood ? "selected" : ""}>${b}</option>`).join("")}</select></label>
+        ${fld("note", "ملاحظة (تظهر للعضو عند الرفض)", o.note)}</div>
+      <div class="evr-nm-a" style="margin-top:6px"><button type="button" class="btn-action btn-outline att-btn" onclick="trJSave('${o.id}')">💾 حفظ التعديلات</button>${o.ph ? `<button type="button" class="btn-action btn-outline att-btn" onclick="trJSave('${o.id}',1)">حذف الصورة</button>` : ""}
+        ${o.phone ? `<a class="btn-action btn-outline att-btn" href="https://wa.me/${E(o.phone)}" target="_blank" rel="noopener">💬 واتساب</a>` : ""}</div>
+      ${o.status !== "approved" ? `<div class="evn-sub" style="margin-top:8px">الربط بالمشجرة عند الاعتماد</div>
+        ${cands.length ? cands.map(id => `<label style="display:block;margin:3px 0"><input type="radio" name="jl_${o.id}" value="t:${id}" ${cands.length === 1 ? "checked" : ""}> هو: <a href="#" onclick="trPerson('${id}');return false;">${E(treeNasab(id, 4))}</a></label>`).join("") : '<div class="tl-muted">لم نجد اسماً مطابقاً تلقائياً.</div>'}
+        <label style="display:block;margin:3px 0"><input type="radio" name="jl_${o.id}" value="pick"> هو شخص آخر موجود / أضِفه تحت أبيه: <input class="rec-input" placeholder="ابحث في المشجرة…" oninput="trJQ(this,'${o.id}')" style="max-width:260px"></label><div id="jq_${o.id}"></div>
+        <label style="display:block;margin:3px 0"><input type="radio" name="jl_${o.id}" value="none" ${cands.length ? "" : "checked"}> اعتماد بدون ربط بالمشجرة</label>
+        <div class="evr-nm-a" style="margin-top:6px"><button type="button" class="btn-action btn-green" onclick="trJDecide('${o.id}','approved')">✅ اعتماد</button>${o.status === "new" ? `<button type="button" class="btn-action btn-outline" style="color:#B42318" onclick="trJDecide('${o.id}','rejected')">✕ رفض</button>` : `<button type="button" class="btn-action btn-outline" onclick="trJDecide('${o.id}','new')">↩️ إعادة للمراجعة</button>`}</div>`
+      : `<div class="evr-nm-a" style="margin-top:6px"><button type="button" class="btn-action btn-outline att-btn" onclick="trJPw('${o.id}')">🔐 كلمة مرور مؤقتة</button><button type="button" class="btn-action btn-outline att-btn" onclick="trJDis('${o.id}',${o.disabled ? 0 : 1})">${o.disabled ? "▶️ تفعيل الحساب" : "⏸️ إيقاف الحساب"}</button><button type="button" class="btn-action btn-outline att-btn" onclick="trJDecide('${o.id}','new')">↩️ إعادة للمراجعة</button></div>`}
+    </div>`;
+  }
+  const jFields = id => { const f = {}; document.querySelectorAll(`#jc_${id} [data-jf]`).forEach(i => { f[i.dataset.jf] = i.value; }); return f; };
+  window.trJSave = async (id, noPh) => { const f = jFields(id); if (noPh) f.ph = ""; try { const r = await reqCall({ action: "joinSave", id, fields: f }); T.joins = r.list; renderJoin(); } catch (e) { alert(reqErr(e)); } };
+  window.trJQ = (inp, id) => { $("jq_" + id).innerHTML = (inp.value.trim() ? find(inp.value, 6) : []).map(p => `<div style="margin:2px 0">${E(treeNasab(p.id, 4))} <button type="button" class="btn-action btn-outline att-btn" onclick="TREE.jpick={id:'${id}',t:'${p.id}'};this.parentNode.parentNode.innerHTML='✔️ هو: ${E(treeNasab(p.id, 3))}'">هو هذا</button><button type="button" class="btn-action btn-outline att-btn" onclick="TREE.jpick={id:'${id}',parent:'${p.id}'};this.parentNode.parentNode.innerHTML='✔️ يُضاف تحت: ${E(treeNasab(p.id, 3))}'">أضِفه تحت هذا</button></div>`).join(""); document.querySelector(`input[name="jl_${id}"][value="pick"]`).checked = true; };
+  window.trJDecide = async (id, st) => {
+    const o = (T.joins || []).find(x => x.id === id); if (!o) return; const body = { action: "joinDecide", id, status: st, note: jFields(id).note || "" };
+    if (st === "approved") {
+      const v = (document.querySelector(`input[name="jl_${id}"]:checked`) || {}).value || "none";
+      if (v.startsWith("t:")) body.tid = v.slice(2);
+      else if (v === "pick") { const pk = T.jpick && T.jpick.id === id ? T.jpick : null; if (!pk) return alert("ابحث واختر الشخص أو أباه أولاً."); if (pk.t) body.tid = pk.t; else body.parent = pk.parent; }
+      try { await reqCall({ action: "joinSave", id, fields: jFields(id) }); } catch (e) {}
+    }
+    if (st === "rejected" && !confirm("رفض طلب " + o.name + "؟")) return;
+    try { const r = await reqCall(body); T.joins = r.list; if (body.tid || body.parent) await load(); T.jpick = null; renderJoin();
+      if (st === "approved" && o.phone) { const msg = `السلام عليكم ${o.first}\nتم اعتماد تسجيلك في بوابة أسرة الشعيبي بالأحساء ✅\nادخل من: https://portal.alshuaibi.family/\nاختر «دخول الأعضاء المسجّلين» واكتب رقم جوالك وكلمة المرور التي اخترتها.`; if (confirm("تم الاعتماد. إرسال رسالة واتساب للعضو؟")) window.open("https://wa.me/" + o.phone + "?text=" + encodeURIComponent(msg), "_blank"); }
+    } catch (e) { alert(reqErr(e)); }
+  };
+  window.trJPw = async id => { const o = (T.joins || []).find(x => x.id === id); if (!confirm("إنشاء كلمة مرور مؤقتة لـ " + o.name + "؟ ستتوقف كلمة المرور الحالية.")) return;
+    try { const r = await reqCall({ action: "joinPw", id }); T.joins = r.list; renderJoin(); const msg = `السلام عليكم ${o.first}\nكلمة المرور المؤقتة لبوابة أسرة الشعيبي: ${r.temp}\nادخل من https://portal.alshuaibi.family/ ثم غيّرها من «نسيت كلمة المرور» إن أردت.`;
+      sheet(`<h3>🔐 كلمة المرور المؤقتة</h3><p style="font-size:1.6rem;font-weight:800;letter-spacing:3px;text-align:center" dir="ltr">${E(r.temp)}</p><p class="tl-muted">أرسلها للعضو بشكل خاص — لن تظهر مرة أخرى.</p><div class="evr-nm-a">${o.phone ? `<a class="btn-action btn-gold" target="_blank" rel="noopener" href="https://wa.me/${E(o.phone)}?text=${encodeURIComponent(msg)}">💬 إرسال واتساب</a>` : ""}<button type="button" class="btn-action btn-outline" onclick="trClose()">إغلاق</button></div>`);
+    } catch (e) { alert(reqErr(e)); } };
+  window.trJDis = async (id, off) => { try { const r = await reqCall({ action: "joinDisable", id, off: !!off }); T.joins = r.list; renderJoin(); } catch (e) { alert(reqErr(e)); } };
 
   window.trDel = async id => { const p = T.by[id]; if (!confirm(`حذف «${treeNasab(id, 3)}» من المشجرة؟`)) return; T.data.people = T.data.people.filter(x => x.id !== id); index(); if (await save("حذف " + p.n)) { trClose(); render(); } };
   window.trAddKid = id => {
