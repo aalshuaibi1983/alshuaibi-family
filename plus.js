@@ -347,6 +347,7 @@
     (S().calendar || []).forEach(c => add(c.g, c.title, "x", c.note));
     return it.sort((a, b) => a.g.localeCompare(b.g));
   }
+  window.plCalItems = calItems;
   const KIND = { ev: ["🎉", "فعالية"], dec: ["📌", "قرار"], dl: ["⏳", "موعد نهائي"], x: ["📅", "مناسبة"] };
   async function calRender() {
     const box = $("pl_cal"); box.innerHTML = '<div class="tl-muted" style="padding:14px;">⏳ جارٍ التحميل...</div>';

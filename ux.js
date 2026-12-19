@@ -1,0 +1,167 @@
+// ===== تحسينات العرض: الوضع الليلي — شريط التنقل السفلي للجوال — الصفحة الرئيسية — حجم الخط — رسوم بيانية إضافية =====
+(function () {
+  const $ = id => document.getElementById(id);
+  const E = s => escHtml(String(s == null ? "" : s));
+  const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  // ---------- الأنماط ----------
+  const css = document.createElement("style");
+  css.textContent = `
+  button,input,select,textarea{font-family:inherit}
+  html[data-theme=dark]{filter:invert(.9) hue-rotate(180deg);background:#111}
+  html[data-theme=dark] img,html[data-theme=dark] video,html[data-theme=dark] iframe,html[data-theme=dark] .ux-noinv,html[data-theme=dark] .app-header,html[data-theme=dark] #lockScreen{filter:invert(1) hue-rotate(180deg)}
+  html[data-theme=dark] .app-header img,html[data-theme=dark] #lockScreen img{filter:none}
+  .ux-tools{display:inline-flex;gap:4px;align-items:center}
+  .ux-tools button{border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:inherit;border-radius:999px;height:32px;min-width:34px;padding:0 9px;font-weight:800;cursor:pointer;font-size:13px}
+  .ux-bnav{display:none}
+  @media (max-width:760px){
+    .ux-bnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:900;background:#fff;border-top:1px solid #DCE5DD;box-shadow:0 -3px 12px rgba(0,0,0,.08);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+    .ux-bnav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10.5px;font-weight:700;color:#5C6B5E;padding:4px 2px;border-radius:10px;min-width:0;cursor:pointer}
+    .ux-bnav button i{font-style:normal;font-size:20px;line-height:1.1}
+    .ux-bnav button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+    .ux-bnav button.on{color:#2F5233;background:#EAF3E6}
+    body.ux-hasbnav{padding-bottom:70px}
+    body.ux-hasbnav .nav-tabs{display:none!important}
+    table td,table th{font-size:13.5px}
+  }
+  .ux-more{position:fixed;inset:0;z-index:950;background:rgba(0,0,0,.35);display:flex;align-items:flex-end}
+  .ux-more>div{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:14px 12px calc(14px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .ux-more button{border:1px solid #DCE5DD;background:#F7FAF6;border-radius:12px;padding:12px 4px;font-weight:700;font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+  .ux-more button i{font-style:normal;font-size:22px}
+  #homeView .hm-hi{font-size:1.25rem;font-weight:800;color:var(--primary-dark);margin:4px 2px 12px}
+  #homeView .hm-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+  #homeView .hm-k div{background:var(--card-bg);border:1px solid var(--border);border-radius:14px;padding:12px 14px}
+  #homeView .hm-k span{display:block;color:var(--muted);font-size:.85rem;font-weight:700}#homeView .hm-k b{font-size:1.35rem}
+  #homeView .hm-box{background:var(--card-bg);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+  #homeView .hm-box h3{font-size:1rem;margin:0 0 8px;color:var(--primary-dark)}
+  #homeView .hm-ev{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px dashed var(--border)}#homeView .hm-ev:first-of-type{border-top:0}
+  #homeView .hm-ev .d{min-width:62px;text-align:center;background:var(--gold-bg);border:1px solid var(--gold-light);border-radius:10px;padding:3px 4px;font-size:.78rem;font-weight:800;color:#7A5B00}
+  #homeView .hm-go{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+  #homeView .hm-go button{border:1px solid var(--border);background:var(--gold-bg);border-radius:12px;padding:12px 6px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.88rem;color:var(--text)}
+  #homeView .hm-go button i{font-style:normal;font-size:24px}
+  .ux-ch{background:var(--card-bg);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin:14px 0}
+  .ux-ch h3{font-size:1rem;margin:0 0 8px;color:var(--primary-dark)}
+  .ux-ch-row{display:grid;grid-template-columns:2fr 1fr;gap:14px}@media (max-width:760px){.ux-ch-row{grid-template-columns:1fr}}
+  `;
+  document.head.appendChild(css);
+
+  // ---------- الوضع الليلي ----------
+  function theme(t) {
+    if (!t) t = LS.get("ux_theme") || (matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", t);
+    const b = $("uxThemeBtn"); if (b) { b.textContent = t === "dark" ? "☀️" : "🌙"; b.title = t === "dark" ? "الوضع النهاري" : "الوضع الليلي"; }
+  }
+  window.uxTheme = () => { const t = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"; LS.set("ux_theme", t); theme(t); };
+  theme();
+
+  // ---------- حجم الخط ----------
+  const FS = [90, 100, 112, 125, 140];
+  function font(i) { if (i == null) i = Number(LS.get("ux_fs")); if (!(i >= 0 && i < FS.length)) i = 1; LS.set("ux_fs", i); document.documentElement.style.fontSize = FS[i] + "%"; document.body && (document.body.style.fontSize = FS[i] === 100 ? "" : FS[i] / 100 + "rem"); return i; }
+  window.uxFont = d => { font(Math.max(0, Math.min(FS.length - 1, font() + d))); };
+
+  // ---------- الصفحة الرئيسية ----------
+  function addHome() {
+    const fv = $("financeView"); if (!fv || $("homeView")) return;
+    fv.insertAdjacentHTML("beforebegin", '<div id="homeView" style="display:none;"></div>');
+    const nav = document.querySelector(".nav-tabs"); if (nav) nav.insertAdjacentHTML("afterbegin", '<button class="nav-tab" id="tabHomeBtn" onclick="switchView(\'home\')">🏠 الرئيسية</button>');
+    const hdr = $("lockBtn"); if (hdr) hdr.insertAdjacentHTML("beforebegin", '<span class="ux-tools"><button type="button" onclick="uxFont(-1)" title="تصغير الخط">A−</button><button type="button" onclick="uxFont(1)" title="تكبير الخط">A+</button><button type="button" id="uxThemeBtn" onclick="uxTheme()"></button></span>');
+    theme(document.documentElement.getAttribute("data-theme"));
+    const origSV = window.switchView;
+    window.switchView = function (v) {
+      origSV(v); if (window.__uxUnlocked) window.__uxNav = 1;
+      const hv = $("homeView"), b = $("tabHomeBtn"); if (hv) hv.style.display = v === "home" ? "block" : "none"; if (b) b.classList.toggle("active", v === "home");
+      if (v === "home") renderHome();
+      paintNav();
+    };
+  }
+  const fmt = n => { try { return fmtNum(n); } catch (e) { return Number(n || 0).toLocaleString("en"); } };
+  async function renderHome() {
+    const box = $("homeView"); if (!box) return;
+    const me = (typeof reqMe !== "undefined" && reqMe) || null, k = (typeof finData !== "undefined" && finData && finData.kpis) || {};
+    const rev = Number(k.totalRevenue || 0), exp = Number(k.totalExpense || 0), bal = Number(k.netBalance || rev - exp);
+    const h = new Date().getHours(), hi = h < 12 ? "صباح الخير" : "مساء الخير";
+    const tabs = [...document.querySelectorAll(".nav-tabs .nav-tab")].filter(b => b.id !== "tabHomeBtn" && b.style.display !== "none");
+    box.innerHTML = `<div class="hm-hi">${hi}${me && me.name ? "، " + E(String(me.name).split(" ")[0]) : ""} 👋</div>
+      <div class="hm-k"><div><span>💰 الإيرادات ${typeof activeYear !== "undefined" ? activeYear + "هـ" : ""}</span><b class="rev-val">${fmt(rev)}</b></div><div><span>💸 المصروفات</span><b style="color:var(--exp-red)">${fmt(exp)}</b></div><div><span>🏦 الرصيد</span><b style="color:var(--primary)">${fmt(bal)}</b></div></div>
+      <div class="hm-box"><h3>🗓️ المواعيد القادمة</h3><div id="hmCal" class="tl-muted">⏳</div></div>
+      ${$("myStatusInput") ? `<div class="hm-box"><h3>🔎 حالة مساهمتي</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><input class="rec-input" id="hmMy" style="flex:1;min-width:180px" placeholder="اكتب اسمك الثلاثي" value="${E(me && me.name || "")}"><button type="button" class="btn-action btn-gold" onclick="uxMy()">عرض</button></div></div>` : ""}
+      <div class="hm-box"><h3>⚡ وصول سريع</h3><div class="hm-go">${tabs.map(b => { const t = b.textContent.trim(), m = t.match(/^(\S+)\s+(.*)$/); return `<button type="button" onclick="document.getElementById('${b.id}').click()"><i>${E(m ? m[1] : "•")}</i>${E((m ? m[2] : t).replace(/\s*\d+$/, ""))}</button>`; }).join("")}</div></div>`;
+    const cal = $("hmCal"); if (!cal) return;
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const L = window.plCalItems ? (await window.plCalItems()).filter(x => x.g >= today).slice(0, 6) : [];
+      cal.classList.toggle("tl-muted", !L.length);
+      cal.innerHTML = L.length ? L.map(x => { const d = new Date(x.g + "T12:00:00"); return `<div class="hm-ev"><span class="d">${E(d.toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { day: "numeric", month: "short" }))}</span><div><b>${E(x.title)}</b>${x.note ? `<br><small class="tl-muted">${E(x.note)}</small>` : ""}</div></div>`; }).join("") : "لا توجد مواعيد قادمة.";
+    } catch (e) { cal.textContent = "—"; }
+  }
+  window.uxMy = () => { const v = ($("hmMy") || {}).value || ""; switchView("contributors"); const i = $("myStatusInput"); if (i) { i.value = v; try { searchMyStatus(); } catch (e) {} setTimeout(() => i.scrollIntoView({ behavior: "smooth", block: "center" }), 150); } };
+
+  // ---------- شريط التنقل السفلي (الجوال) ----------
+  const PRI = ["tabHomeBtn", "tabFinanceBtn", "tabContribBtn", "tabReqBtn", "tabEvUserBtn", "tabTreeBtn", "tabLedgerBtn"];
+  function navItems() { return [...document.querySelectorAll(".nav-tabs .nav-tab")].filter(b => b.style.display !== "none").map(b => { const t = b.textContent.replace(/\s+/g, " ").trim(), m = t.match(/^(\S+)\s+(.*)$/); return { id: b.id, ic: m ? m[1] : "•", t: (m ? m[2] : t), on: b.classList.contains("active"), badge: (b.querySelector(".adm-badge") || {}).textContent || "" }; }); }
+  function paintNav() {
+    let bar = $("uxBNav"); const locked = $("lockScreen") && getComputedStyle($("lockScreen")).display !== "none";
+    if (locked) { if (bar) bar.remove(); document.body.classList.remove("ux-hasbnav"); return; }
+    const all = navItems(); if (all.length < 2) return;
+    const pri = PRI.map(id => all.find(x => x.id === id)).filter(Boolean).slice(0, 4);
+    if (!bar) { bar = document.createElement("nav"); bar.id = "uxBNav"; bar.className = "ux-bnav"; document.body.appendChild(bar); }
+    document.body.classList.add("ux-hasbnav");
+    const rest = all.filter(x => !pri.includes(x)), moreOn = rest.some(x => x.on);
+    const short = s => s.replace(/^(المؤشرات المالية)$/, "المالية").replace(/^كشف الإيرادات والمصروفات$/, "الكشف").replace(/^صفحة الداعمين$/, "الداعمون").replace(/^طلبات الصرف.*$/, "الطلبات").replace(/^فعاليات لجنتي$/, "فعالياتي").replace(/^الخطط والتقويم$/, "التقويم").replace(/^لجنة المتابعة.*$/, "المتابعة").split(" ").slice(0, 2).join(" ");
+    bar.innerHTML = pri.map(x => `<button type="button" class="${x.on ? "on" : ""}" onclick="document.getElementById('${x.id}').click()"><i>${E(x.ic)}</i><span>${E(short(x.t))}${x.badge && x.badge !== "0" ? " •" : ""}</span></button>`).join("") + (rest.length ? `<button type="button" class="${moreOn ? "on" : ""}" onclick="uxMore()"><i>☰</i><span>المزيد</span></button>` : "");
+  }
+  window.uxMore = () => {
+    const rest = navItems(), m = document.createElement("div"); m.className = "ux-more"; m.onclick = e => { if (e.target === m) m.remove(); };
+    m.innerHTML = `<div>${rest.map(x => `<button type="button" onclick="this.closest('.ux-more').remove();document.getElementById('${x.id}').click()"><i>${E(x.ic)}</i>${E(x.t)}</button>`).join("")}</div>`; document.body.appendChild(m);
+  };
+
+  // ---------- رسوم بيانية إضافية في المؤشرات المالية ----------
+  function addCharts() {
+    const anchor = $("monthsSvgChart"); if (!anchor || $("uxCharts")) return;
+    const card = anchor.closest(".card, .chart-card, section") || anchor.parentNode;
+    card.insertAdjacentHTML("afterend", '<div id="uxCharts" class="chart-box"></div>');
+  }
+  function renderCharts() {
+    const box = $("uxCharts"); if (!box || typeof finData === "undefined" || !finData) return;
+    const M = (finData.months || []).map(m => ({ t: m.month, v: Number(m.totalRev || 0) - Number(m.totalExp || 0) }));
+    let c = 0; const cum = M.map(m => (c += m.v, { t: m.t, v: c })); const last = cum.reduce((i, m, k) => (M[k].v !== 0 ? k : i), -1);
+    const P = cum.slice(0, Math.max(1, last + 1));
+    const W = 460, H = 230, pl = 58, pr = 30, pt = 28, pb = 44, mx = Math.max(1, ...P.map(p => p.v)), mn = Math.min(0, ...P.map(p => p.v)), rg = mx - mn || 1;
+    const X = i => pl + (P.length < 2 ? (W - pl - pr) / 2 : i * (W - pl - pr) / (P.length - 1)), Y = v => pt + (mx - v) / rg * (H - pt - pb);
+    const grid = [0, .25, .5, .75, 1].map(f => { const v = mn + f * rg; return `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E5ECE5"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="#5C6B5E">${Math.round(v).toLocaleString("en")}</text>`; }).join("");
+    const line = P.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(" ");
+    const area = `${line} L${X(P.length - 1).toFixed(1)},${Y(Math.max(0, mn))} L${X(0).toFixed(1)},${Y(Math.max(0, mn))} Z`;
+    const svg1 = last < 0 ? '<div class="tl-muted" style="padding:20px;text-align:center">لا توجد حركة مالية بعد.</div>' : `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="تطور الرصيد التراكمي" direction="ltr" font-family="Tahoma, Arial">${grid}<path d="${area}" fill="#2F5233" opacity=".12"/><path d="${line}" fill="none" stroke="#2F5233" stroke-width="2.5"/>${P.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.v)}" r="3.5" fill="#fff" stroke="#2F5233" stroke-width="2"><title>${E(p.t)}: ${fmt(p.v)}</title></circle><text x="${X(i)}" y="${H - pb + 16}" text-anchor="middle" font-size="12" fill="#5C6B5E">${P.length > 7 && i % 2 ? "" : E(p.t)}</text>`).join("")}<text x="${X(P.length - 1) + (P.length > 1 ? 4 : 0)}" y="${Y(P[P.length - 1].v) - 9}" text-anchor="${P.length > 1 ? "end" : "middle"}" font-size="13" font-weight="700" fill="#1E3821">${Math.round(P[P.length - 1].v).toLocaleString("en")}</text></svg>`;
+    let svg2 = "";
+    try {
+      const s = (contribData && contribData.menSummary) || {}, ob = Number(s.obligated || 0), co = Number(s.contributors || 0);
+      if (ob > 0) {
+        const f = Math.min(1, co / ob), R = 62, C = 2 * Math.PI * R;
+        svg2 = `<svg viewBox="0 0 180 180" width="100%" style="max-width:220px;display:block;margin:auto" font-family="Tahoma, Arial"><circle cx="90" cy="90" r="${R}" fill="none" stroke="#EDE6D0" stroke-width="22"/><circle cx="90" cy="90" r="${R}" fill="none" stroke="#2F5233" stroke-width="22" stroke-dasharray="${(f * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 90 90)" stroke-linecap="butt"/><text x="90" y="92" text-anchor="middle" font-size="26" font-weight="800" fill="#1E3821">${Math.round(f * 100)}%</text><text x="90" y="114" text-anchor="middle" font-size="11" fill="#5C6B5E">${co} من ${ob}</text></svg><div style="text-align:center;font-size:.85rem;color:var(--muted)">نسبة المساهمين من الرجال المكلّفين</div>`;
+      }
+    } catch (e) {}
+    box.innerHTML = `<h3>📈 تطوّر الرصيد التراكمي خلال السنة</h3>${svg1}${svg2 ? `<h3 style="margin-top:14px">🎯 نسبة المشاركة في المساهمات</h3>${svg2}` : ""}`;
+  }
+
+  // ---------- التشغيل ----------
+  function init() {
+    font(); addHome(); addCharts();
+    const origRA = window.renderAll;
+    if (typeof origRA === "function") window.renderAll = function () { const r = origRA.apply(this, arguments); try { renderCharts(); if ($("homeView") && $("homeView").style.display === "block") renderHome(); } catch (e) { console.warn("ux", e); } return r; };
+    try { renderCharts(); } catch (e) {}
+    const nav = document.querySelector(".nav-tabs");
+    if (nav) new MutationObserver(() => { clearTimeout(init.t); init.t = setTimeout(paintNav, 80); }).observe(nav, { attributes: true, subtree: true, childList: true, characterData: true });
+    const ls = $("lockScreen");
+    if (ls) {
+      let was = getComputedStyle(ls).display !== "none";
+      new MutationObserver(() => {
+        const now = getComputedStyle(ls).display !== "none"; paintNav();
+        if (was && !now) { window.__uxUnlocked = 1; setTimeout(() => { const fb = $("tabFinanceBtn"); if (fb && fb.classList.contains("active") && !window.__uxNav) switchView("home"); }, 900); }
+        was = now;
+      }).observe(ls, { attributes: true, attributeFilter: ["style", "class"] });
+      if (!was) { window.__uxUnlocked = 1; setTimeout(() => { const fb = $("tabFinanceBtn"); if (fb && fb.classList.contains("active") && !window.__uxNav) switchView("home"); }, 900); }
+    }
+    paintNav();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();

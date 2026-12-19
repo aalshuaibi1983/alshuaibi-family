@@ -110,6 +110,8 @@
     if (T.tab === "sug") return renderSug();
     if (T.tab === "tools") return renderTools();
     if (T.tab === "review") return renderReview();
+    if (T.tab === "dir") return renderDir();
+    if (T.tab === "arc") return renderArchive();
   }
   window.trTab = t => { T.tab = t; render(); };
 
@@ -159,14 +161,16 @@
   window.trPerson = id => {
     const p = T.by[id]; if (!p) return; const L = chain(id), f = T.by[p.p], sib = f ? kids(f.id).filter(x => x.id !== id) : [], K = kids(id), D = descList(id), S = stats(D);
     const chip = x => `<button type="button" class="tr-chip ${isF(x) ? "f" : ""}${x.d ? " d" : ""}" onclick="trPerson('${x.id}')">${E(x.n)}${x.d ? " ✦" : ""}</button>`;
-    sheet(`<div class="tr-card-h ${isF(p) ? "f" : ""}"><div class="tr-av">${isF(p) ? "👩" : "👨"}</div><div><h3 style="margin:0;">${E(p.n)} ${rahma(p)}</h3><small>الجيل ${T.gen[id] || "?"} · ${isF(p) ? "أنثى" : "ذكر"}${p.d ? (isF(p) ? " · متوفاة" : " · متوفى") : ""}</small></div></div>
+    sheet(`<div class="tr-card-h ${isF(p) ? "f" : ""}"><div class="tr-av">${p.ph ? `<img src="${p.ph}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : isF(p) ? "👩" : "👨"}</div><div><h3 style="margin:0;">${E(p.n)} ${rahma(p)}</h3><small>الجيل ${T.gen[id] || "?"} · ${isF(p) ? "أنثى" : "ذكر"}${p.d ? (isF(p) ? " · متوفاة" : " · متوفى") : ""}</small></div></div>
       <div class="tr-nasab"><span>النسب</span>${E(treeNasab(id))}</div><div style="margin:-4px 0 8px;">${revBadge(p)}${treeBranchOf(id) ? ` <span class="tr-badge">الفرع: ${E(treeBranchOf(id))}</span>` : ""}</div>
       <div class="tr-path">${L.slice().reverse().map(a => `<button type="button" onclick="trPerson('${a.id}')" class="${a.id === id ? "on" : ""}">${E(a.n)}</button>`).join("<i>›</i>")}</div>
       ${f ? `<div class="evn-sub">الإخوة والأخوات (${sib.length})</div><div class="tr-chips">${sib.map(chip).join("") || '<span class="tl-muted">—</span>'}</div>` : ""}
       <div class="evn-sub">الأبناء (${K.filter(x => !isF(x)).length}) والبنات (${K.filter(isF).length})</div><div class="tr-chips">${K.map(chip).join("") || '<span class="tl-muted">لا يوجد مسجّل</span>'}</div>
       ${D.length ? `<div class="evn-sub">الذرية المسجلة (${D.length})</div>${statCards(S)}` : ""}
       ${p.nt ? `<p class="tl-muted">📝 ${E(p.nt)}</p>` : ""}
-      <div class="evr-nm-a" style="margin-top:12px;"><button type="button" class="btn-action btn-gold" onclick="trKinFrom('${id}')">🔗 صلة القرابة بشخص آخر</button><button type="button" class="btn-action btn-outline" onclick="trClose();trTab('tree');setTimeout(()=>trGo('${id}'),50)">🌳 موقعه في الشجرة</button>
+      ${p.tel && p.telOk ? `<p style="margin:6px 0;">📞 <a href="tel:${E(p.tel)}" dir="ltr">${E(p.tel)}</a> · <a href="https://wa.me/${E(waNum(p.tel))}" target="_blank" rel="noopener">واتساب</a></p>` : ""}
+      ${(p.ar || []).length ? `<div class="evn-sub">📜 الوثائق والصور (${p.ar.length})</div><div class="tr-chips">${p.ar.map((a, i) => `<button type="button" class="tr-chip" onclick="trArOpen('${id}',${i})">${/pdf/.test(a.mime || "") ? "📄" : "🖼️"} ${E(a.t)}</button>`).join("")}</div>` : ""}
+      <div class="evr-nm-a" style="margin-top:12px;"><button type="button" class="btn-action btn-outline" onclick="trSetMe('${id}')">📍 هذا أنا</button><button type="button" class="btn-action btn-gold" onclick="trKinFrom('${id}')">🔗 صلة القرابة بشخص آخر</button><button type="button" class="btn-action btn-outline" onclick="trClose();trTab('tree');setTimeout(()=>trGo('${id}'),50)">🌳 موقعه في الشجرة</button>
       ${T.edit ? `<button type="button" class="btn-action btn-outline" onclick="trEdit('${id}')">✏️ تعديل</button><button type="button" class="btn-action btn-outline" onclick="trAddKid('${id}')">➕ إضافة ابن/بنت</button>${p.r ? `<button type="button" class="btn-action btn-outline" onclick="trUnmark('${id}')">↩️ إلغاء المراجعة</button>` : p.v ? "" : `<button type="button" class="btn-action btn-green" onclick="trMark('${id}')">✔️ تأكيد الاسم والنسب</button>`}${D.length ? `<button type="button" class="btn-action btn-outline" onclick="if(confirm('تأكيد مراجعة ${D.length + 1} اسماً (هو وذريته)؟'))trMark('${id}',1)">✔️ تأكيد ذريته كلها</button>` : ""}` : ""}${K.length ? `<button type="button" class="btn-action btn-outline" onclick="trChart('${id}')">🖼️ رسم الذرية</button>` : ""}<button type="button" class="btn-action btn-outline" onclick="trClose()">إغلاق</button></div>`, true);
   };
 
@@ -220,13 +224,16 @@
 
   // --- التعديل ---
   window.trEdit = id => {
-    const p = T.by[id];
+    const p = T.by[id]; T.newPh = undefined;
     sheet(`<h3>✏️ تعديل: ${E(treeNasab(id, 3))}</h3>
       <div class="evr-nm-g"><label class="evr-nm-f"><span>الاسم</span><input class="rec-input" id="teN" value="${E(p.n)}"></label>
       <label class="evr-nm-f"><span>الجنس</span><select class="rec-input" id="teG"><option value="m">ذكر</option><option value="f" ${isF(p) ? "selected" : ""}>أنثى</option></select></label>
       <label class="evr-nm-f"><span>الحالة</span><select class="rec-input" id="teD"><option value="0">على قيد الحياة</option><option value="1" ${p.d ? "selected" : ""}>متوفى / متوفاة</option></select></label>
       <label class="evr-nm-f"><span>الترتيب بين إخوته</span><input class="rec-input" id="teO" type="number" value="${p.o || 0}"></label></div>
       <label class="evr-nm-f" style="margin-top:8px;"><span>ملاحظة</span><input class="rec-input" id="teT" value="${E(p.nt || "")}"></label>
+      <div class="evr-nm-g" style="margin-top:8px;"><label class="evr-nm-f"><span>📷 صورة شخصية (اختياري)</span><input class="rec-input" type="file" accept="image/*" onchange="trPhoto(this)"><span id="tePhMsg" class="tl-muted">${p.ph ? `<img src="${p.ph}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;vertical-align:middle"> <a href="#" onclick="TREE.newPh='';this.parentNode.textContent='ستُحذف الصورة عند الحفظ';return false;">حذف الصورة</a>` : ""}</span></label>
+      ${isF(p) ? "" : `<label class="evr-nm-f"><span>📞 رقم الجوال (للدليل)</span><input class="rec-input" id="teTel" dir="ltr" inputmode="tel" value="${E(p.tel || "")}" placeholder="05xxxxxxxx"><label style="font-size:12.5px;display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="teTelOk" ${p.telOk ? "checked" : ""}> صاحب الرقم وافق على ظهوره في دليل التواصل</label></label>`}</div>
+      ${T.can && typeof isAdmin !== "undefined" && isAdmin ? `<label class="evr-nm-f" style="margin-top:8px;"><span>📜 إضافة وثيقة/صورة قديمة للأرشيف</span><input class="rec-input" id="teArT" placeholder="عنوان الوثيقة (مثال: صك 1390هـ)"><input class="rec-input" type="file" accept="image/*,application/pdf" onchange="trArUp('${id}',this)" style="margin-top:4px"><span id="teArMsg" class="tl-muted"></span></label>` : ""}
       <label class="evr-nm-f" style="margin-top:8px;"><span>نقله تحت أب آخر (اكتب اسم الأب الجديد)</span><input class="rec-input" id="teP" oninput="trMoveQ(this.value)" placeholder="اتركه فارغاً لعدم النقل"><div id="teRes" class="tr-res"></div></label>
       <div class="evr-nm-a" style="margin-top:12px;"><button type="button" class="btn-action btn-gold" onclick="trEditSave('${id}')">💾 حفظ</button>${kids(id).length ? "" : `<button type="button" class="btn-action btn-outline" style="color:#B42318" onclick="trDel('${id}')">🗑️ حذف</button>`}<button type="button" class="btn-action btn-outline" onclick="trPerson('${id}')">رجوع</button></div>`);
   };
@@ -237,8 +244,56 @@
     const old = treeNasab(id, 2), wasD = !!p.d; let nt = $("teT").value.trim();
     if (n !== p.n && /قراءة الاسم تحتاج تأكيد|الاسم غير واضح/.test(nt)) nt = ""; // صُحّح الاسم فتسقط علامة «يحتاج تأكيد»
     Object.assign(p, { n, g: $("teG").value, d: $("teD").value === "1" ? 1 : 0, o: Number($("teO").value) || 0, nt }); if (T.moveTo) p.p = T.moveTo;
+    if (T.newPh !== undefined) { if (T.newPh) p.ph = T.newPh; else delete p.ph; }
+    if ($("teTel")) { const tel = $("teTel").value.replace(/[^\d+]/g, ""); if (tel) { p.tel = tel; p.telOk = $("teTelOk").checked ? 1 : 0; } else { delete p.tel; delete p.telOk; } }
     index(); if (await save("تعديل " + old)) { render(); if (!wasD && p.d) shareMsg(p, "dead"); else trPerson(id); }
   };
+  const waNum = t => { let d = String(t || "").replace(/\D/g, ""); if (/^05\d{8}$/.test(d)) d = "966" + d.slice(1); return d; };
+  // صورة الشخص: تُصغّر إلى 112 بكسل وتُحفظ داخل بيانات المشجرة
+  window.trPhoto = inp => {
+    const f = inp.files && inp.files[0]; if (!f) return; const r = new FileReader();
+    r.onload = () => { const im = new Image(); im.onload = () => { const S = 112, c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d"), m = Math.min(im.width, im.height);
+      g.drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, S, S); T.newPh = c.toDataURL("image/jpeg", 0.72);
+      $("tePhMsg").innerHTML = `<img src="${T.newPh}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;vertical-align:middle"> ستُحفظ عند الضغط على «حفظ»`; }; im.src = r.result; };
+    r.readAsDataURL(f);
+  };
+  // الأرشيف: وثائق وصور قديمة تُرفع إلى Drive وتُربط بالشخص
+  window.trArUp = async (id, inp) => {
+    const f0 = inp.files && inp.files[0]; inp.value = ""; if (!f0) return; const t = ($("teArT").value || "").trim() || f0.name.replace(/\.[^.]+$/, "");
+    if (!/^image\/|application\/pdf/.test(f0.type)) { alert("الملف يجب أن يكون صورة أو PDF."); return; }
+    const msg = $("teArMsg"); msg.textContent = "⏳ جارٍ الرفع...";
+    try {
+      const f = await shrinkImage(f0); if (f.size > 9 * 1024 * 1024) { msg.textContent = "حجم الملف أكبر من 9 ميجابايت."; return; }
+      const out = await bkCall({ action: "upload", name: "أرشيف_" + t + "_" + f.name, mime: f.type, data: await fileToBase64(f), year: "archive", month: "", desc: treeNasab(id, 3) + " — " + t });
+      const p = T.by[id]; p.ar = (p.ar || []).concat([{ id: out.file.id, t, mime: out.file.mime || f.type, at: new Date().toISOString().slice(0, 10) }]);
+      if (await save("أرشيف: " + t + " — " + p.n, true)) { msg.textContent = "✅ أُضيفت للأرشيف"; $("teArT").value = ""; }
+    } catch (e) { msg.textContent = "تعذّر الرفع: " + (e && e.message); }
+  };
+  window.trArOpen = async (id, i) => {
+    const a = ((T.by[id] || {}).ar || [])[i]; if (!a) return;
+    sheet(`<h3>📜 ${E(a.t)}</h3><p class="tl-muted">${E(treeNasab(id, 3))}${a.at ? " · " + E(a.at) : ""}</p><div id="trArV" style="min-height:120px">⏳ جارٍ التحميل...</div>
+      <div class="evr-nm-a" style="margin-top:10px;">${T.edit ? `<button type="button" class="btn-action btn-outline" style="color:#B42318" onclick="trArDel('${id}',${i})">🗑️ حذف من الأرشيف</button>` : ""}<button type="button" class="btn-action btn-outline" onclick="trPerson('${id}')">رجوع</button></div>`, true);
+    try {
+      const out = (typeof isAdmin !== "undefined" && isAdmin) ? await bkCall({ action: "file", id: a.id }) : await memberFileCall(a.id);
+      const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(out.data), c => c.charCodeAt(0))], { type: out.mime || a.mime }));
+      $("trArV").innerHTML = /pdf/.test(out.mime || a.mime) ? `<iframe src="${url}" style="width:100%;height:65vh;border:0"></iframe>` : `<img src="${url}" alt="" style="max-width:100%;border-radius:10px">`;
+    } catch (e) { $("trArV").innerHTML = `<b style="color:#B42318">تعذّر فتح الملف: ${E(e && e.message)}</b>`; }
+  };
+  window.trArDel = async (id, i) => { const p = T.by[id], a = p.ar[i]; if (!confirm(`حذف «${a.t}» من الأرشيف؟`)) return; try { await bkCall({ action: "deleteFile", id: a.id }); } catch (e) {} p.ar.splice(i, 1); if (!p.ar.length) delete p.ar; if (await save("حذف من الأرشيف: " + a.t, true)) trPerson(id); };
+  function renderArchive() {
+    const L = []; T.data.people.forEach(p => (p.ar || []).forEach((a, i) => L.push({ p, a, i })));
+    L.sort((x, y) => String(y.a.at || "").localeCompare(String(x.a.at || "")));
+    $("treeBody").innerHTML = `<p class="tl-muted">وثائق وصور الأسرة القديمة مرتبطة بأصحابها في المشجرة.${typeof isAdmin !== "undefined" && isAdmin ? " للإضافة: افتح بطاقة الشخص ← ✏️ تعديل ← «إضافة وثيقة/صورة للأرشيف» (للوثائق العامة استخدم جد الأسرة)." : ""}</p>
+      ${L.length ? `<div class="tr-arc">${L.map(x => `<button type="button" onclick="trArOpen('${x.p.id}',${x.i})"><span>${/pdf/.test(x.a.mime || "") ? "📄" : "🖼️"}</span><b>${E(x.a.t)}</b><small>${E(treeNasab(x.p.id, 2))}${x.a.at ? " · " + E(x.a.at) : ""}</small></button>`).join("")}</div>` : `<div class="tl-muted" style="padding:30px;text-align:center">لا توجد وثائق بعد.</div>`}`;
+  }
+  function renderDir() {
+    const q = nk(T.dirQ || ""), L = T.data.people.filter(p => p.tel && p.telOk && !p.d && (!q || nk(treeNasab(p.id, 3)).includes(q)));
+    L.sort((a, b) => treeNasab(a.id, 3).localeCompare(treeNasab(b.id, 3), "ar"));
+    const pend = T.edit ? T.data.people.filter(p => p.tel && !p.telOk).length : 0;
+    $("treeBody").innerHTML = `<p class="tl-muted">أرقام أفراد الأسرة الذين وافقوا على ظهورها فقط. ${T.edit ? "لإضافة رقم: بطاقة الشخص ← ✏️ تعديل ← رقم الجوال + علامة الموافقة." : ""}${pend ? ` <b>(${pend} رقماً محفوظاً بلا موافقة لا يظهر)</b>` : ""}</p>
+      <input class="rec-input" placeholder="🔍 ابحث بالاسم…" value="${E(T.dirQ || "")}" oninput="TREE.dirQ=this.value;clearTimeout(TREE.dirT);TREE.dirT=setTimeout(()=>{trTab('dir');const i=document.querySelector('#treeBody input');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}},250)">
+      <div class="tr-dir">${L.map(p => `<div><button type="button" class="tr-dn" onclick="trPerson('${p.id}')">${p.ph ? `<img src="${p.ph}" alt="">` : "👨"}<b>${E(treeNasab(p.id, 3))}</b></button><a class="trd-btn" href="tel:${E(p.tel)}">📞</a><a class="trd-btn" href="https://wa.me/${E(waNum(p.tel))}" target="_blank" rel="noopener">💬</a></div>`).join("") || '<div class="tl-muted" style="padding:20px;text-align:center">لا توجد أرقام بعد.</div>'}</div>`;
+  }
   window.trDel = async id => { const p = T.by[id]; if (!confirm(`حذف «${treeNasab(id, 3)}» من المشجرة؟`)) return; T.data.people = T.data.people.filter(x => x.id !== id); index(); if (await save("حذف " + p.n)) { trClose(); render(); } };
   window.trAddKid = id => {
     sheet(`<h3>➕ إضافة إلى ذرية ${E(treeNasab(id, 3))}</h3><p class="evr-nm-o">اكتب اسماً في كل سطر. ضع * بعد الاسم للمتوفى، و (ب) للأنثى إن لم يتعرّف عليها النظام.</p>
@@ -526,6 +581,8 @@
   .tr-dead{font-size:.75rem;color:#8A6A00;background:#FBF3DC;border-radius:999px;padding:1px 8px;font-weight:800;vertical-align:middle}
   .tr-nasab{margin:10px 0;background:#FBF7EC;border:1px dashed #D9C892;border-radius:12px;padding:10px 12px;font-weight:800;line-height:1.9}.tr-nasab span{display:block;font-size:.75rem;color:var(--muted)}
   .tr-path{display:flex;flex-wrap:wrap;gap:3px;align-items:center;font-size:.8rem}.tr-path button{border:1px solid #DCE6DC;background:#fff;border-radius:8px;padding:2px 7px;font-family:inherit;cursor:pointer}.tr-path button.on{background:var(--primary);color:#fff}.tr-path i{color:#999;font-style:normal}
+  .tr-arc{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.tr-arc button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;border:1px solid #E3D9BD;border-radius:12px;background:#FFFDF6;font-family:inherit;cursor:pointer}.tr-arc span{font-size:30px}.tr-arc small{color:#6B6B6B}
+  .tr-dir{display:flex;flex-direction:column;gap:6px;margin-top:10px}.tr-dir>div{display:flex;gap:6px;align-items:center;border:1px solid #E6E1D2;border-radius:12px;padding:6px 8px;background:#fff}.tr-dn{flex:1;display:flex;gap:8px;align-items:center;border:0;background:none;font-family:inherit;text-align:right;cursor:pointer;font-size:14px}.tr-dn img{width:34px;height:34px;border-radius:50%;object-fit:cover}.tr-dir a.trd-btn{text-decoration:none;display:inline-flex;align-items:center}
   .tr-chips{display:flex;flex-wrap:wrap;gap:5px}.tr-chip{border:1.5px solid #C9D8EA;background:#F4F8FD;color:#1D4F91;border-radius:999px;padding:3px 11px;font-family:inherit;font-weight:700;cursor:pointer}.tr-chip.f{border-color:#EBC7DA;background:#FCF3F8;color:#A23B72}.tr-chip.d{opacity:.75}
   .tr-picks{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tr-picked{display:flex;justify-content:space-between;gap:8px;align-items:center;border:1.5px solid #C9D8EA;background:#F4F8FD;border-radius:12px;padding:8px 10px;color:#1D4F91}.tr-picked.f{border-color:#EBC7DA;background:#FCF3F8;color:#A23B72}.tr-picked button{border:none;background:none;cursor:pointer;font-weight:900;color:#B42318}
   .tr-kin{margin-top:12px;border:2px solid #C9A646;border-radius:16px;padding:14px;background:#FFFDF6}.tr-kin-t{font-size:1.1rem;line-height:1.9}.tr-kin-t span{background:#2F5233;color:#FFF7DC;border-radius:8px;padding:1px 10px;font-weight:900}.tr-kin-t.sm{font-size:.92rem;margin-top:4px}.tr-kin-t.sm span{background:#EEF5EE;color:#1E6B3A}
@@ -580,6 +637,9 @@
 .trd-chip b{color:#1E3821}
 .trd-btn{height:38px;border-radius:999px;border:1px solid #D8CFB6;background:#fff;padding:0 14px;font:inherit;font-weight:700;color:#1E3821}
 .trd-btn.on{background:#1E3821;color:#fff;border-color:#1E3821}
+.trd-mini{position:absolute;left:8px;bottom:58px;width:150px;height:104px;background:rgba(255,255,255,.88);border:1px solid #D8CFB6;border-radius:10px;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.1);cursor:pointer}
+.trd-bleg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 2px}.trd-bleg button{border:1.5px solid;border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;font-weight:700;background:#fff;cursor:pointer}
+.trd-kin{position:absolute;top:54px;right:8px;left:60px;z-index:3;background:#FFFDF6;border:2px solid #C9A646;border-radius:12px;padding:8px 12px;font-size:13.5px;line-height:1.8;box-shadow:0 4px 12px rgba(0,0,0,.12)}.trd-kin span{background:#2F5233;color:#FFF7DC;border-radius:7px;padding:0 8px;font-weight:800}
 .trd-leg{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:#5B665C;margin:8px 2px}
 .trd-leg i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-left:4px;vertical-align:middle}
 .trd-view{display:inline-flex;border:1px solid #D8CFB6;border-radius:999px;overflow:hidden;margin-bottom:8px}
@@ -647,6 +707,16 @@
     <linearGradient id="lgH" x1="0" y1="1" x2="0.3" y2="0"><stop offset="0" stop-color="#D9A93A"/><stop offset="1" stop-color="#F7E08F"/></linearGradient>
     <filter id="lfSh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-color="#2E4A22" flood-opacity=".28"/></filter>
   </defs>`;
+  // تلوين الأوراق حسب الفروع السبعة
+  const BCOL = [["#4E9A3C", "#CDEBB8"], ["#2F7FB5", "#C7E2F5"], ["#C2671F", "#F7D8B8"], ["#8B55B8", "#E3D0F2"], ["#B8932A", "#F3E6B5"], ["#1E8C86", "#C3EEEA"], ["#B53B5A", "#F4C9D5"], ["#6B7A2B", "#E2E9BE"]];
+  function branchColors() {
+    const heads = Object.entries((T.data && T.data.branches) || {}).filter(([, id]) => T.by[id]);
+    const hi = {}; heads.forEach(([, id], i) => { hi[id] = i % BCOL.length; });
+    const memo = {};
+    const of = id => { if (memo[id] !== undefined) return memo[id]; let x = T.by[id], r = -1, g = 0; while (x && g++ < 60) { if (hi[x.id] !== undefined) { r = hi[x.id]; break; } x = T.by[x.p]; } memo[id] = r; return r; };
+    const defs = `<defs>${BCOL.map((c, i) => `<linearGradient id="lgB${i}" x1="0" y1="1" x2="0.3" y2="0"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></linearGradient>`).join("")}</defs>`;
+    return { of, defs, heads: heads.map(([nm, id], i) => ({ nm, id, c: BCOL[i % BCOL.length] })) };
+  }
   function dSvg(L) {
     const hl = T.hl, sel = T.sel, wd = id => Math.min(26, 2.2 + Math.sqrt(T.desc[id] || 0) * 1.15);
     const gy = L.H - L.TR + DH;
@@ -655,13 +725,15 @@
     roots.forEach(r => { const cx = r.X + DW / 2, w = wd(r.p.id) * 1.6 + 16, top = r.Y + DH - 4, bot = gy + L.TR - 52;
       base += `<path d="M${cx - w},${bot} C${cx - w * 0.55},${bot - 50} ${cx - w * 0.5},${top + 40} ${cx - w * 0.38},${top} L${cx + w * 0.38},${top} C${cx + w * 0.5},${top + 40} ${cx + w * 0.55},${bot - 50} ${cx + w},${bot} Q${cx},${bot + 14} ${cx - w},${bot} Z" fill="#8A6A45" stroke="#6B4F31" stroke-width="2"/>
         <path d="M${cx - w * 0.15},${bot - 10} C${cx - w * 0.1},${bot - 60} ${cx + w * 0.05},${top + 60} ${cx},${top + 10}" fill="none" stroke="#6B4F31" stroke-width="2" opacity=".55"/>`; });
+    const BC = T.bcol ? branchColors() : null;
     const lk = L.links.map(([a, b]) => { const on = hl[a.p.id] && hl[b.p.id]; const pb = leafPose(b, L); const x1 = a.X + DW / 2, y1 = a.Y + DH / 2, x2 = b.X + pb.bx, y2 = b.Y + pb.by, ym = (y1 + y2) / 2;
       const w = wd(b.p.id); const d = `M${x1},${y1} C${x1},${ym} ${x2},${ym + 8} ${x2},${y2}`;
       return `<path d="${d}" fill="none" stroke="${on ? "#C9A646" : "#7A5C3B"}" stroke-width="${w + (on ? 3 : 0)}" stroke-linecap="round"/>
         <path d="${d}" fill="none" stroke="${on ? "#F2DC8B" : "#A88560"}" stroke-width="${Math.max(1, w * 0.35)}" stroke-linecap="round" opacity=".7"/>`; }).join("");
     const nd = L.nodes.map(n => { const p = n.p, f = isF(p), K = kids(p.id), op = T.dopen[p.id], on = hl[p.id], isSel = p.id === sel;
       const old = n.d === 0 || T.gen[p.id] <= 2;
-      const grad = isSel || on ? "lgH" : old ? "lgO" : f ? "lgF" : "lgM", vein = old ? "#9C7B2E" : f ? "#B5668C" : "#4F8A37", edge = isSel || on ? "#B8891F" : old ? "#8C6E2A" : f ? "#A85C82" : "#3F7A2B";
+      const bi = BC ? BC.of(p.id) : -1;
+      const grad = isSel || on ? "lgH" : old ? "lgO" : bi >= 0 ? "lgB" + bi : f ? "lgF" : "lgM", vein = old ? "#9C7B2E" : f ? "#B5668C" : "#4F8A37", edge = isSel || on ? "#B8891F" : old ? "#8C6E2A" : f ? "#A85C82" : "#3F7A2B";
       const nm = p.n.length > 12 ? p.n.slice(0, 11) + "…" : p.n, fs = nm.length > 9 ? 12 : nm.length > 6 ? 13 : 14.5;
       const sub = p.d ? (f ? "رحمها الله" : "رحمه الله") : (K.length && !op ? `ذرية: ${T.desc[p.id]}` : "");
       const ps = leafPose(n, L), { sx, sy } = LS(), txt = "#14301A";
@@ -674,10 +746,11 @@
         <text x="${DW / 2}" y="${sub ? 27 : 33}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${f && !old ? "#5E1238" : txt}" paint-order="stroke" stroke="rgba(255,255,255,.82)" stroke-width="3.2" stroke-linejoin="round">${E(nm)}</text>
         ${sub ? `<text x="${DW / 2}" y="41" text-anchor="middle" font-size="10" fill="${p.d ? "#6E4F00" : "#2F3F30"}" paint-order="stroke" stroke="rgba(255,255,255,.8)" stroke-width="2.6">${E(sub)}</text>` : ""}
         ${p.d ? `<text x="${DW / 2 - 26}" y="17" font-size="11" fill="#8A6A00">✦</text>` : ""}
+        ${p.ph ? `<clipPath id="cp_${p.id}"><circle cx="${DW - 12}" cy="${DH - 6}" r="13"/></clipPath><circle cx="${DW - 12}" cy="${DH - 6}" r="14.5" fill="#fff" stroke="${edge}" stroke-width="1.2"/><image href="${p.ph}" x="${DW - 25}" y="${DH - 19}" width="26" height="26" clip-path="url(#cp_${p.id})" preserveAspectRatio="xMidYMid slice"/>` : ""}
         ${unsure(p) && T.edit ? `<circle cx="${DW - 16}" cy="8" r="7" fill="#F79009"/><text x="${DW - 16}" y="12" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">؟</text>` : ""}
         ${K.length ? `<g class="trd-t" data-t="${p.id}" transform="translate(${DW / 2},-4)"><circle r="10" fill="${op ? "#fff" : "#2E5A2F"}" stroke="#2E5A2F" stroke-width="1.5"/><text y="5" text-anchor="middle" font-size="14" font-weight="700" fill="${op ? "#2E5A2F" : "#fff"}">${op ? "−" : "+"}</text></g>` : ""}
       </g>`; }).join("");
-    return `${LEAFDEFS}<g id="trdG">${base}${lk}${nd}</g>`;
+    return `${LEAFDEFS}${BC ? BC.defs : ""}<g id="trdG">${base}${lk}${nd}</g>`;
   }
 
   function renderDraw() {
@@ -688,13 +761,25 @@
         <svg id="trdSvg" xmlns="http://www.w3.org/2000/svg" font-family="Tahoma, Arial" direction="rtl"></svg>
         <div class="trd-top"><input id="trdQ" placeholder="🔍 ابحث: محمد عبدالله…" oninput="trdSearch(this.value)" autocomplete="off"></div>
         <div class="trd-res" id="trdRes"></div>
+        <canvas class="trd-mini" id="trdMini" width="150" height="104" title="الخريطة المصغّرة — اضغط للانتقال"></canvas>
         <div class="trd-ctl"><button type="button" title="تكبير" onclick="trdZoom(1.25)">+</button><button type="button" title="تصغير" onclick="trdZoom(0.8)">−</button><button type="button" title="ملاءمة الشاشة" onclick="trdFit()">⤢</button><button type="button" title="ملء الشاشة" onclick="trdFs()">⛶</button></div>
         <div class="trd-bot"><span class="trd-chip" id="trdInfo"></span>
-          <span style="display:flex;gap:6px;flex-wrap:wrap;">${T.edit ? `<button type="button" class="trd-btn${T.eMode ? " on" : ""}" id="trdEBtn" onclick="trdEMode()">✏️ وضع التعديل</button>` : ""}<button type="button" class="trd-btn" onclick="trdReset()">↺ الأفرع</button><button type="button" class="trd-btn" onclick="trdPrintSel()">🖨️ طباعة الفرع</button></span></div>
+          <span style="display:flex;gap:6px;flex-wrap:wrap;">${T.edit ? `<button type="button" class="trd-btn${T.eMode ? " on" : ""}" id="trdEBtn" onclick="trdEMode()">✏️ وضع التعديل</button>` : ""}<button type="button" class="trd-btn" onclick="trdMe()">📍 أين أنا؟</button><button type="button" class="trd-btn${T.kmode ? " on" : ""}" id="trdKBtn" onclick="trdKin()">🔗 القرابة على الشجرة</button><button type="button" class="trd-btn${T.bcol ? " on" : ""}" onclick="trdBcol()">🎨 ألوان الفروع</button><button type="button" class="trd-btn" onclick="trdReset()">↺ الأفرع</button><button type="button" class="trd-btn" onclick="trdPrintSel()">🖨️ طباعة الفرع</button><button type="button" class="trd-btn" onclick="trdExport()">🖼️ حفظ صورة / PDF</button></span></div>
       </div>
       <div class="trd-leg"><span><i style="background:#BFDDA9;border:1px solid #5F9447;border-radius:50% 50% 50% 0"></i>ذكر</span><span><i style="background:#F6D7E4;border:1px solid #C47F9F;border-radius:50% 50% 50% 0"></i>أنثى</span><span><i style="background:#fff;border:1px dashed #8A6A00"></i>✦ متوفى/متوفاة</span>${T.edit ? '<span><i style="background:#F79009"></i>؟ يحتاج تأكيد</span>' : ""}<span>الشجرة تنبت من الجذع (الجد الأعلى) إلى الأعلى · (+ / −) فتح وطي الذرية · الرقم = عدد الذرية · اضغط الاسم لبطاقته</span></div>`;
+    if (T.bcol) { const BC = branchColors(); box.insertAdjacentHTML("beforeend", `<div class="trd-bleg">${BC.heads.map(h => `<button type="button" style="border-color:${h.c[0]};color:${h.c[0]}" onclick="trdGo('${h.id}')"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${h.c[0]};margin-left:4px"></i>${E(h.nm)}</button>`).join("")}</div>`); }
     dPaint(true);
     dBind();
+    const mc = $("trdMini"); if (mc) mc.addEventListener("click", e => { const r = mc.getBoundingClientRect(), M = T.mini; if (!M) return; const x = (e.clientX - r.left - M.ox) / M.k, y = (e.clientY - r.top - M.oy) / M.k, B = dBox(); T.dv.tx = B.w / 2 - x * T.dv.s; T.dv.ty = B.h / 2 - y * T.dv.s; dApply(); });
+  }
+  // الخريطة المصغّرة: كل الشجرة المعروضة مع مستطيل يبيّن ما تراه الآن
+  function dMini() {
+    const c = $("trdMini"), L = T.dL; if (!c || !L || !T.dv) return; const g = c.getContext("2d"), W = c.width, H = c.height;
+    const k = Math.min((W - 10) / L.W, (H - 10) / L.H), ox = (W - L.W * k) / 2, oy = (H - L.H * k) / 2; T.mini = { k, ox, oy };
+    g.clearRect(0, 0, W, H);
+    g.strokeStyle = "#A88560"; g.lineWidth = 1; g.beginPath(); L.links.forEach(([a, b]) => { g.moveTo(ox + (a.X + DW / 2) * k, oy + (a.Y + DH / 2) * k); g.lineTo(ox + (b.X + DW / 2) * k, oy + (b.Y + DH / 2) * k); }); g.stroke();
+    L.nodes.forEach(n => { g.fillStyle = T.hl[n.p.id] ? "#C9A646" : isF(n.p) ? "#D98CB0" : "#6FAF55"; g.fillRect(ox + (n.X + DW / 2) * k - 1.5, oy + (n.Y + DH / 2) * k - 1.5, 3, 3); });
+    const B = dBox(), v = T.dv; g.strokeStyle = "#B42318"; g.lineWidth = 1.5; g.strokeRect(ox + (-v.tx / v.s) * k, oy + (-v.ty / v.s) * k, (B.w / v.s) * k, (B.h / v.s) * k);
   }
   function viewSwitch() {
     return `<div class="trd-view"><button type="button" class="${T.view === "draw" ? "on" : ""}" onclick="trdView('draw')">🌳 الشجرة المرسومة</button><button type="button" class="${T.view === "list" ? "on" : ""}" onclick="trdView('list')">📋 القائمة</button></div>`;
@@ -707,7 +792,7 @@
     if (first && !T.dv) { const c = T.dL.pos[T.sel] || T.dL.pos[(T.roots[0] || {}).id]; dFitOrCenter(c); } else dApply();
     const shown = T.dL.nodes.length; $("trdInfo").innerHTML = `المعروض <b>${shown}</b> من <b>${T.data.people.length}</b>${T.sel && T.by[T.sel] ? ` · المحدد: <b>${E(treeNasab(T.sel, 3))}</b>` : ""}`;
   }
-  function dApply() { const g = $("trdG"); if (g && T.dv) g.setAttribute("transform", `translate(${T.dv.tx},${T.dv.ty}) scale(${T.dv.s})`); }
+  function dApply() { const g = $("trdG"); if (g && T.dv) g.setAttribute("transform", `translate(${T.dv.tx},${T.dv.ty}) scale(${T.dv.s})`); if (!T.miniQ) { T.miniQ = 1; requestAnimationFrame(() => { T.miniQ = 0; dMini(); }); } }
   function dBox() { const w = $("trdWrap"); return w ? { w: w.clientWidth, h: w.clientHeight } : { w: 360, h: 500 }; }
   function dFitOrCenter(n) {
     const B = dBox(), L = T.dL; const s = Math.min(1.2, Math.max(0.15, Math.min((B.w - 20) / L.W, (B.h - 120) / L.H)));
@@ -736,11 +821,58 @@
     dApply(); $("trdInfo").innerHTML = `المعروض <b>${T.dL.nodes.length}</b> من <b>${T.data.people.length}</b>`;
   }
   function dTap(id) {
+    if (T.kmode) { kinTap(id); return; }
     T.sel = id; T.hl = {}; chain(id).forEach(a => { T.hl[a.id] = 1; });
     $("trdSvg").innerHTML = dSvg(T.dL); dApply();
     $("trdInfo").innerHTML = `المحدد: <b>${E(treeNasab(id, 4))}</b>`;
     if (T.eMode && T.edit) trEdit(id); else trPerson(id);
   }
+
+  // صلة القرابة على الشجرة نفسها: اضغط شخصين فيتلوّن الطريق بينهما والجد المشترك
+  window.trdKin = () => { T.kmode = !T.kmode; T.kA = null; const b = $("trdKBtn"); if (b) b.classList.toggle("on", T.kmode); const k = $("trdKinBox"); if (k) k.remove();
+    if (T.kmode) $("trdInfo").innerHTML = "🔗 اضغط على <b>الشخص الأول</b> ثم الثاني"; else { T.hl = {}; $("trdSvg").innerHTML = dSvg(T.dL); dApply(); } };
+  function kinTap(id) {
+    if (!T.kA) { T.kA = id; T.hl = { [id]: 1 }; T.sel = id; $("trdSvg").innerHTML = dSvg(T.dL); dApply(); $("trdInfo").innerHTML = `الأول: <b>${E(treeNasab(id, 3))}</b> — اضغط الآن على الشخص الثاني`; return; }
+    const A = T.kA, R = kinship(A, id), R2 = kinship(id, A); T.hl = {}; T.sel = id;
+    if (R.lca) { [A, id].forEach(x => { for (const a of chain(x)) { T.hl[a.id] = 1; if (a.id === R.lca.id) break; } }); [A, id].forEach(x => chain(x).slice(1).forEach(a => { T.dopen[a.id] = 1; })); T.dL = dLayout(); }
+    $("trdSvg").innerHTML = dSvg(T.dL); dApply(); T.kA = null;
+    const a = T.by[A], b = T.by[id], w = $("trdWrap"); let k = $("trdKinBox"); if (!k) { k = document.createElement("div"); k.id = "trdKinBox"; k.className = "trd-kin"; w.appendChild(k); }
+    k.innerHTML = R.lca ? `<b>${E(b.n)}</b> ${isF(b) ? "هي" : "هو"} <span>${E(T.join(R.t, a.n))}</span><br><b>${E(a.n)}</b> ${isF(a) ? "هي" : "هو"} <span>${E(T.join(R2.t, b.n))}</span><br><small>يلتقيان في: <b>${E(treeNasab(R.lca.id, 3))}</b> (الطريق ملوّن بالذهبي)</small> <button type="button" class="trd-btn" style="height:28px;padding:0 10px" onclick="this.parentNode.remove()">✕</button>` : `${E(R.t)} <button type="button" class="trd-btn" style="height:28px" onclick="this.parentNode.remove()">✕</button>`;
+    $("trdInfo").innerHTML = "🔗 لصلة أخرى اضغط شخصين جديدين";
+  }
+  // أين أنا؟ — يفتح الشجرة على العضو الذي دخل البوابة (يُحفظ اختياره على جهازه)
+  window.trdMe = () => {
+    let me = null; try { me = localStorage.getItem("tr_me"); } catch (e) {}
+    if (me && T.by[me]) { trdGo(me); return; }
+    const nm = (typeof reqMe !== "undefined" && reqMe && reqMe.name) || "";
+    const R = nm ? find(nm, 8) : [];
+    if (R.length === 1) { try { localStorage.setItem("tr_me", R[0].id); } catch (e) {} trdGo(R[0].id); return; }
+    const box = $("trdRes"); if (!box) return;
+    box.innerHTML = `<div class="tl-muted" style="padding:8px 12px;">${R.length ? "اختر اسمك ليُحفظ على هذا الجهاز:" : "اكتب اسمك في البحث، ثم افتح بطاقتك واضغط «📍 هذا أنا»."}</div>` + R.map(p => `<button type="button" onclick="trSetMe('${p.id}')">${E(treeNasab(p.id, 4))}</button>`).join("");
+    if (!R.length) { const q = $("trdQ"); if (q) q.focus(); }
+  };
+  window.trSetMe = id => { try { localStorage.setItem("tr_me", id); } catch (e) {} trClose(); if (T.tab !== "tree") { T.tab = "tree"; render(); } if (T.view === "list") T.view = "draw"; if (!$("trdSvg")) renderTree(); trdGo(id); };
+  window.trdBcol = () => { T.bcol = !T.bcol; const dv = T.dv; renderTree(); if (dv) { T.dv = dv; dApply(); } };
+  // حفظ الشجرة المعروضة صورة عالية الدقة أو PDF
+  function fullSvg() {
+    const L = T.dL, pad = 30, W = L.W + pad * 2, H = L.H + pad * 2 + 40;
+    const inner = dSvg(L).replace('<g id="trdG">', `<g transform="translate(${pad},${pad + 40})">`);
+    const title = `<text x="${W / 2}" y="36" text-anchor="middle" font-size="26" font-weight="700" fill="#1E3821">مشجرة أسرة آل شعيبي بالأحساء${T.sel && T.by[T.sel] ? " — " + E(treeNasab(T.sel, 2)) : ""}</text>`;
+    return { W, H, svg: `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Tahoma, Arial" direction="rtl"><rect width="${W}" height="${H}" fill="#F6FAF2"/>${title}${inner}</svg>` };
+  }
+  window.trdExport = () => sheet(`<h3>🖼️ حفظ الشجرة</h3><p class="evr-nm-o">يُحفظ الجزء المفتوح من الشجرة الآن (افتح الأغصان التي تريدها أولاً). المعروض: <b>${T.dL ? T.dL.nodes.length : 0}</b> اسماً.</p>
+    <div class="evr-nm-a"><button type="button" class="btn-action btn-gold" onclick="trdPng()">🖼️ صورة PNG عالية الدقة</button><button type="button" class="btn-action btn-outline" onclick="trdPdf()">📄 PDF للطباعة</button><button type="button" class="btn-action btn-outline" onclick="trClose()">إغلاق</button></div>`);
+  window.trdPng = () => {
+    const F = fullSvg(), sc = Math.max(0.4, Math.min(2.5, 14000 / Math.max(F.W, F.H))), img = new Image();
+    img.onload = () => { const c = document.createElement("canvas"); c.width = Math.round(F.W * sc); c.height = Math.round(F.H * sc); const g = c.getContext("2d"); g.scale(sc, sc); g.drawImage(img, 0, 0);
+      c.toBlob(b => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "مشجرة_آل_شعيبي.png"; document.body.appendChild(a); a.click(); a.remove(); trClose(); }, "image/png"); };
+    img.onerror = () => alert("تعذّر إنشاء الصورة — جرّب PDF.");
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(F.svg);
+  };
+  window.trdPdf = () => {
+    const F = fullSvg(), w = window.open("", "_blank"); if (!w) { alert("اسمح بفتح النوافذ المنبثقة ثم أعد المحاولة."); return; }
+    w.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>مشجرة آل شعيبي</title><style>@page{size:${F.W > F.H ? "A3 landscape" : "A3 portrait"};margin:8mm}html,body{margin:0}svg{width:100%;height:auto;display:block}</style></head><body>${F.svg}<script>setTimeout(()=>print(),400)<\/script></body></html>`); w.document.close(); trClose();
+  };
 
   function dBind() {
     const svg = $("trdSvg"); if (!svg) return;
