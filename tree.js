@@ -708,7 +708,7 @@
     <filter id="lfSh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.2" stdDeviation="1.2" flood-color="#2E4A22" flood-opacity=".28"/></filter>
   </defs>`;
   // تلوين الأوراق حسب الفروع السبعة
-  const BCOL = [["#1F6FB2", "#BFDDF5"], ["#D2691E", "#FAD9BC"], ["#7B3FB0", "#E2CCF5"], ["#C99A06", "#FBEBA8"], ["#0E8C80", "#BDEDE6"], ["#C0392B", "#F6C6C0"], ["#2C3E8F", "#C9D1F2"], ["#6B8E23", "#E1EDB9"]];
+  const BCOL = [["#1F6FB2", "#BFDDF5"], ["#D2691E", "#FAD9BC"], ["#7B3FB0", "#E2CCF5"], ["#C99A06", "#FBEBA8"], ["#0E8C80", "#BDEDE6"], ["#C0392B", "#F6C6C0"], ["#2C3E8F", "#C9D1F2"], ["#D81B8C", "#FAC8E6"]];
   function branchColors() {
     const heads = Object.entries((T.data && T.data.branches) || {}).filter(([, id]) => T.by[id]);
     const hi = {}; heads.forEach(([, id], i) => { hi[id] = i % BCOL.length; });
