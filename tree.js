@@ -999,20 +999,41 @@
     }
     if (left.length) { let lx = 0; left.forEach(p => { pos[p.id] = { x: lx, y: -200 }; lx += 140; }); }
     const xs = Object.values(pos).map(q => q.x), ys = Object.values(pos).map(q => q.y);
-    const x0 = Math.min(...xs) - 140, y0 = Math.min(...ys) - 80, W = Math.max(...xs) - x0 + 140, H = Math.max(...ys) - y0 + 160;
+    const x0 = Math.min(...xs) - 160, y0 = Math.min(...ys) - 110, W = Math.max(...xs) - x0 + 160, H = Math.max(...ys) - y0 + 420;
     const map = {}, nodes = P.map(p => { const q = pos[p.id]; const n = { p, d: 0, k: [], cx: q.x - x0, cy: q.y - y0 }; n.X = n.cx - DW / 2; n.Y = n.cy - DH / 2; map[p.id] = n; return n; });
     const links = P.filter(p => map[p.p]).map(p => [map[p.p], map[p.id]]);
     return { nodes, links, pos: map, W, H, maxD: 0, TR: 0, full: true };
   }
   function wholeSvg(L) {
-    const hl = T.hl, sel = T.sel, BC = branchColors();
-    const ln = L.links.map(([a, b]) => { const w = Math.min(16, 1.4 + Math.sqrt(T.desc[b.p.id] || 0) * 0.9), on = hl[a.p.id] && hl[b.p.id], mx = (a.cx + b.cx) / 2, my = Math.min(a.cy, b.cy) + Math.abs(a.cy - b.cy) * 0.25;
-      return `<path d="M${a.cx.toFixed(0)},${a.cy.toFixed(0)} Q${mx.toFixed(0)},${my.toFixed(0)} ${b.cx.toFixed(0)},${b.cy.toFixed(0)}" stroke="${on ? "#C9A646" : "#7A5634"}" stroke-width="${(on ? w + 4 : w).toFixed(1)}" fill="none" stroke-linecap="round" opacity="${on ? 1 : 0.8}"/>`; }).join("");
-    const nd = L.nodes.map(n => { const p = n.p, f = isF(p), bi = BC.of(p.id), on = hl[p.id], isSel = p.id === sel;
-      const col = isSel ? "#B42318" : on ? "#C9A646" : p.d ? "#A88A2A" : bi >= 0 ? BCOL[bi][0] : f ? "#C2578A" : "#4E9A3C";
-      const fill = on ? "#FFF3C4" : p.d ? "#F6EBC4" : f ? "#FBE3EE" : "#E5F3DC", rw = Math.max(2, p.n.length) * 11.5 + 24, rh = 34;
-      return `<g class="trd-n" data-id="${p.id}" transform="translate(${n.cx.toFixed(0)},${n.cy.toFixed(0)})" style="cursor:pointer"><ellipse rx="${(rw / 2).toFixed(1)}" ry="${rh / 2}" fill="${fill}" stroke="${col}" stroke-width="${isSel ? 4 : on ? 3 : 2}"${p.d ? ' stroke-dasharray="5 3"' : ""}/><text y="6.5" text-anchor="middle" font-size="19" font-weight="700" fill="#1E2A1F">${E(p.n)}${p.d ? " ✦" : ""}</text></g>`; }).join("");
-    return `<g id="trdG"><rect x="-4000" y="-4000" width="${L.W + 8000}" height="${L.H + 8000}" fill="transparent"/>${ln}${nd}</g>`;
+    const hl = T.hl, sel = T.sel, BC = T.bcol ? branchColors() : null, wd = id => Math.min(50, 2.6 + Math.sqrt(T.desc[id] || 0) * 1.55);
+    const root = L.nodes.find(n => !n.p.p) || L.nodes[0], gy = L.H - 70;
+    // التاج: ظلال خضراء ناعمة خلف الأوراق الطرفية
+    const crown = L.nodes.filter(n => !T.desc[n.p.id]).map(n => `<circle cx="${n.cx.toFixed(0)}" cy="${n.cy.toFixed(0)}" r="${58 + (n.p.id.charCodeAt(n.p.id.length - 1) % 4) * 6}"/>`).join("");
+    // الجذع والأرض
+    const tw = wd(root.p.id) * 2.3 + 50, cx = root.cx, top = root.cy + 6, bot = gy;
+    const trunk = `<ellipse cx="${cx}" cy="${gy + 8}" rx="${Math.max(L.W * 0.3, 420)}" ry="50" fill="#BFD69E" opacity=".8"/>
+      <path d="M${cx - tw * 1.35},${bot} C${cx - tw * 0.7},${bot - 40} ${cx - tw * 0.55},${top + 60} ${cx - tw * 0.4},${top} L${cx + tw * 0.4},${top} C${cx + tw * 0.55},${top + 60} ${cx + tw * 0.7},${bot - 40} ${cx + tw * 1.35},${bot} Q${cx},${bot + 18} ${cx - tw * 1.35},${bot} Z" fill="url(#bark)" stroke="#5C4128" stroke-width="2.5"/>
+      <path d="M${cx - tw * 0.2},${bot - 12} C${cx - tw * 0.12},${bot - 90} ${cx + tw * 0.08},${top + 70} ${cx},${top + 12}" fill="none" stroke="#5C4128" stroke-width="3" opacity=".45"/>
+      <path d="M${cx + tw * 0.25},${bot - 20} C${cx + tw * 0.3},${bot - 70} ${cx + tw * 0.15},${top + 90} ${cx + tw * 0.2},${top + 40}" fill="none" stroke="#5C4128" stroke-width="2" opacity=".35"/>`;
+    // الأغصان: مستدقة من الأب إلى الابن، أغلظ كلما كثرت الذرية
+    const ln = L.links.map(([a, b]) => { const on = hl[a.p.id] && hl[b.p.id], w = wd(b.p.id), w0 = Math.min(w * 1.25, wd(a.p.id)), x1 = a.cx, y1 = a.cy, x2 = b.cx, y2 = b.cy;
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, bend = ((b.p.id.charCodeAt(b.p.id.length - 1) % 3) - 1) * len * 0.08;
+      const mx = x1 + dx * 0.5 + nx * bend, my = y1 + dy * 0.5 + ny * bend - len * 0.12, h0 = w0 / 2, h1 = Math.max(0.8, w * 0.32);
+      const P = (x, y) => `${x.toFixed(1)},${y.toFixed(1)}`;
+      const d = `M${P(x1 + nx * h0, y1 + ny * h0)} Q${P(mx + nx * (h0 + h1) / 2, my + ny * (h0 + h1) / 2)} ${P(x2 + nx * h1, y2 + ny * h1)} L${P(x2 - nx * h1, y2 - ny * h1)} Q${P(mx - nx * (h0 + h1) / 2, my - ny * (h0 + h1) / 2)} ${P(x1 - nx * h0, y1 - ny * h0)} Z`;
+      return `<path d="${d}" fill="${on ? "#C9A646" : "url(#bark)"}" stroke="${on ? "#9C7A1E" : "#5C4128"}" stroke-width="${on ? 1.6 : 0.8}"/>`; }).join("");
+    // الأوراق: ورقة شجر حقيقية لكل فرد واسمه عليها
+    const nd = L.nodes.map(n => { const p = n.p, f = isF(p), on = hl[p.id], isSel = p.id === sel, par = L.pos[p.p], bi = BC ? BC.of(p.id) : -1, old = !p.p || T.gen[p.id] <= 2;
+      const grad = isSel || on ? "lgH" : p.d ? "lgO" : bi >= 0 ? "lgB" + bi : old ? "lgO" : f ? "lgF" : "lgM";
+      const edge = isSel ? "#B42318" : on ? "#B8891F" : p.d ? "#8C6E2A" : bi >= 0 ? BCOL[bi][0] : f ? "#A85C82" : "#3F7A2B";
+      let ang = par ? Math.atan2(n.cy - par.cy, n.cx - par.cx) * 180 / Math.PI : -90; const mir = ang > 90 || ang < -90; if (mir) ang = 180 - ang; if (ang > 180) ang -= 360;
+      ang = Math.max(-38, Math.min(30, ang * 0.45));
+      const nm = p.n.length > 12 ? p.n.slice(0, 11) + "…" : p.n, sx = Math.max(1.05, (nm.length * 10.5 + 24) / 70), sy = 0.95;
+      return `<g class="trd-n" data-id="${p.id}" transform="translate(${n.cx.toFixed(0)},${n.cy.toFixed(0)})" style="cursor:pointer">
+        <g transform="${mir ? "scale(-1,1) " : ""}rotate(${ang.toFixed(0)}) scale(${sx.toFixed(2)},${sy})" filter="url(#lfSh)"><path d="M-34,0 L-44,1.5" stroke="#5C4128" stroke-width="3" stroke-linecap="round"/><path d="${LEAF}" fill="url(#${grad})" stroke="${edge}" stroke-width="${isSel || on ? 2.6 : 1.1}" stroke-linejoin="round"${p.d ? ' stroke-dasharray="4 3"' : ""}/><path d="${VEINS}" stroke="${edge}" stroke-width="0.9" fill="none" opacity=".45"/></g>
+        <text y="6" text-anchor="middle" font-size="17" font-weight="700" fill="${f && !old ? "#5E1238" : "#14301A"}" paint-order="stroke" stroke="rgba(255,255,255,.85)" stroke-width="3.4" stroke-linejoin="round">${E(nm)}${p.d ? " ✦" : ""}</text></g>`; }).join("");
+    const defs = `<defs><linearGradient id="bark" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6B4C2E"/><stop offset=".45" stop-color="#9A7651"/><stop offset="1" stop-color="#6B4C2E"/></linearGradient><radialGradient id="crownG"><stop offset="0" stop-color="#8CC46B" stop-opacity=".55"/><stop offset="1" stop-color="#8CC46B" stop-opacity="0"/></radialGradient></defs>`;
+    return `${LEAFDEFS}${BC ? BC.defs : ""}${defs}<g id="trdG"><rect x="-4000" y="-4000" width="${L.W + 8000}" height="${L.H + 8000}" fill="transparent"/><g fill="url(#crownG)">${crown}</g>${trunk}${ln}${nd}</g>`;
   }
   function dSvg(L) { return T.full ? wholeSvg(L) : dSvgN(L); }
   function dSvgN(L) {
