@@ -14,6 +14,7 @@
 
   // ---------- فهرسة ----------
   function index() {
+    { const B = T.data && T.data.branches; if (B && B["العبدالله العبدالله"] && !B["العبدالله بن عبدالله"]) { B["العبدالله بن عبدالله"] = B["العبدالله العبدالله"]; delete B["العبدالله العبدالله"]; T.brRenamed = true; } }
     const ppl = (T.data && T.data.people) || []; T.by = {}; T.kids = {};
     ppl.forEach(p => { T.by[p.id] = p; });
     ppl.forEach(p => { const k = p.p && T.by[p.p] ? p.p : ""; (T.kids[k] = T.kids[k] || []).push(p); });
@@ -81,7 +82,7 @@
   // ---------- التحميل والحفظ ----------
   async function load() {
     const out = await reqCall({ action: "treeGet" });
-    T.data = out.tree || { people: [], rev: 0 }; T.edit = !!out.edit; T.admin = !!out.admin; T.notify = !!out.notify; T.sugNew = out.sugNew || 0; index();
+    T.data = out.tree || { people: [], rev: 0 }; T.edit = !!out.edit; T.admin = !!out.admin; T.notify = !!out.notify; T.sugNew = out.sugNew || 0; index(); if (T.brRenamed && T.edit) { T.brRenamed = false; setTimeout(() => save("توحيد اسم الفرع: «العبدالله العبدالله» ← «العبدالله بن عبدالله»", true), 800); }
     if (!Object.keys(T.open).length) T.roots.forEach(r => { T.open[r.id] = 1; kids(r.id).forEach(c => { T.open[c.id] = 1; }); });
   }
   async function save(what, silent) {

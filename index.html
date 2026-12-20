@@ -2523,7 +2523,7 @@
     const parts = {};
     names.forEach(n => {
       const json = JSON.stringify(portalCurrent(n));
-      if (portalLastJson[n] !== json) parts[n] = JSON.parse(json);
+      if (portalLastJson[n] !== json) { parts[n] = JSON.parse(json); if (/^(contrib|noncontrib|events)/.test(n)) canonBranches(parts[n]); }
     });
     if (!Object.keys(parts).length) { portalFlushing = false; return; }
     // حماية من الكتابة فوق تعديلات جهاز آخر: نقارن نسخة الخادم الحالية بالنسخة التي بُني عليها التعديل
@@ -2564,8 +2564,19 @@
     }
   }
 
+  // ===== توحيد أسماء الفروع: «العبدالله العبدالله» هو نفسه «العبدالله بن عبدالله» في كل السنوات =====
+  const BR_ALIAS = { "العبدالله العبدالله": "العبدالله بن عبدالله" };
+  function canonBranches(v) {
+    let ch = false;
+    const fix = o => { if (Array.isArray(o)) o.forEach(fix); else if (o && typeof o === "object") Object.keys(o).forEach(k => { const x = o[k]; if ((k === "name" || k === "branch") && typeof x === "string" && BR_ALIAS[x.trim()]) { o[k] = BR_ALIAS[x.trim()]; ch = true; } else if (x && typeof x === "object") fix(x); }); };
+    fix(v); return ch;
+  }
+  window.canonBranches = canonBranches;
   function portalApply(data) {
     if (!data || typeof data !== "object") return;
+    { const fixed = [];
+      Object.keys(data).forEach(key => { if (/^(contrib|noncontrib|events)/.test(key) && data[key] && typeof data[key] === "object") { const raw = JSON.stringify(data[key]); if (canonBranches(data[key])) fixed.push([key, raw]); } });
+      if (fixed.length) setTimeout(() => { if (!isAdmin || !portalAdminPin) return; fixed.forEach(([k, raw]) => { portalLastJson[k] = raw; portalDirty.add(k); }); clearTimeout(portalFlushTimer); portalFlushTimer = setTimeout(portalFlush, 1500); }, 0); }
     let activeChanged = false, activeFinChanged = false;
     Object.keys(data).forEach(key => {
       if (key === "events" && data[key] != null) {
@@ -5980,7 +5991,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "20 ديسمبر — 18";
+  const APP_VERSION = "20 ديسمبر — 19";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -9830,12 +9841,12 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 </div>
 </div>
 </div>
-<script src="qr.js?v=1918"></script>
-<script src="dec.js?v=1918"></script>
-<script src="audit.js?v=1918"></script>
-<script src="evx.js?v=1918"></script>
-<script src="tools.js?v=1918"></script>
-<script src="plus.js?v=1918"></script>
-<script src="tree.js?v=1918"></script>
-<script src="ux.js?v=1918"></script>
+<script src="qr.js?v=1919"></script>
+<script src="dec.js?v=1919"></script>
+<script src="audit.js?v=1919"></script>
+<script src="evx.js?v=1919"></script>
+<script src="tools.js?v=1919"></script>
+<script src="plus.js?v=1919"></script>
+<script src="tree.js?v=1919"></script>
+<script src="ux.js?v=1919"></script>
 </body></html>
