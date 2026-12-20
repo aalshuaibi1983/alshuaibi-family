@@ -228,6 +228,10 @@
   .bud-tbl { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
   .bud-tbl th, .bud-tbl td { border-bottom: 1px solid #E5ECE5; padding: 6px 8px; text-align: right; }
   .bud-tbl th { background: #F2F7F2; color: var(--primary-dark); }
+  .cd-card{background:linear-gradient(180deg,#F7FBF5,#fff);border:1px solid #D7E6CF;border-radius:16px;padding:14px 16px;margin:0 0 14px}.cd-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.cd-h b{font-size:1.05rem;color:var(--primary-dark)}.cd-y{background:#EEF4EA;border-radius:99px;padding:2px 10px;font-size:.8rem;font-weight:700}
+  .cd-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.cd-k div{background:#fff;border:1px solid #E3ECDD;border-radius:12px;padding:8px 10px}.cd-k span{display:block;font-size:.78rem;color:var(--text-muted)}.cd-k b{font-size:1.15rem;color:var(--primary-dark)}.cd-k .neg b,.cd-st .neg{color:#B42318}
+  .cd-st{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.cd-st span{background:#fff;border:1px solid #E3ECDD;border-radius:99px;padding:3px 10px;font-size:.8rem}.cd-l{margin-top:8px;border-top:1px dashed #D7E6CF}.cd-l div{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed #EEF2EC;font-size:.85rem}.cd-l .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cd-l small{color:var(--text-muted)}
+  @media (max-width:640px){.cd-k{grid-template-columns:repeat(2,minmax(0,1fr))}.cd-l div{grid-template-columns:auto 1fr auto}.cd-l small{grid-column:1/-1}}
   .bud-bar { height: 8px; background: #E9EFE9; border-radius: 99px; overflow: hidden; min-width: 70px; }
   .bud-bar i { display: block; height: 100%; background: #2F7D4F; border-radius: 99px; }
   .bud-bar i.warn { background: #E6A23C; } .bud-bar i.over { background: #B42318; }
@@ -1149,6 +1153,7 @@
 </div>
 </div>
 <div class="rec-remind" id="recRemind" style="display:none;"></div>
+<div class="rec-remind" id="yeRemind" style="display:none;"></div>
 <div class="admin-tabs" id="adminTabs">
 <button data-tab="entry" onclick="adminTab('entry')" type="button"><span>➕</span>الإدخال والتحديث</button>
 <button data-tab="finance" onclick="adminTab('finance')" type="button"><span>🏦</span>المالية والمطابقة<b class="adm-badge" id="admBadgeFinance"></b></button>
@@ -1493,6 +1498,8 @@
 <div class="section-card">
 <div class="section-title"><span>📝 طلبات الصرف</span><span class="req-who" id="reqWho"></span></div>
 <div class="req-flow">رئيس اللجنة (أو أمين المجلس نيابةً عنه) يقدّم الطلب ← رئيس المجلس الإداري أو من يفوّضه يعتمد أو يرفض ← رئيس اللجنة المالية ينفّذ الصرف ويُقيَّد في الكشوفات ← رئيس اللجنة يرفع الفواتير الفعلية (التسوية)</div>
+<div id="reqComDash"></div>
+<div id="pollBox"></div>
 <div class="req-deleg" id="reqDelegBox" style="display:none;"></div>
 <details class="req-new" id="reqBudBox" style="display:none;"><summary>💰 ميزانيات اللجان</summary><div id="reqBudBody" style="margin-top:10px;"></div></details>
 <div style="margin:-4px 0 10px; display:flex; gap:6px; flex-wrap:wrap;"><button class="btn-action btn-gold" id="pushBtn" onclick="pushOpen()" style="font-size:0.8rem;" type="button">🔔 إشعارات الجوال</button><button class="btn-action btn-outline" id="reqNotifBtn" onclick="reqNotifEnable()" style="display:none; font-size:0.8rem;" type="button">🔔 تنبيهات المتصفح أثناء فتح البوابة</button></div>
@@ -5973,7 +5980,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "20 ديسمبر — 17";
+  const APP_VERSION = "20 ديسمبر — 18";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -6369,6 +6376,24 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     el.style.display = ""; el.classList.toggle("over", amt > rem);
     el.innerHTML = `💰 ميزانية ${escHtml(com)} لعام ${activeYear}هـ: ${fmtNum(bud)} ر.س — المعتمد والمصروف ${fmtNum(u.used)} — المتبقي <b>${fmtNum(rem)}</b> ر.س${u.pend ? ` — طلبات بانتظار الاعتماد ${fmtNum(u.pend)}` : ""}${amt > rem ? "<br>⚠️ المبلغ المطلوب يتجاوز المتبقي من الميزانية — سيظهر ذلك لرئيس المجلس عند الاعتماد" : ""}`;
   }
+  // ===== لوحة اللجنة: ميزانيتها ومصروفاتها وطلباتها في مكان واحد =====
+  let comDashSel = "";
+  function renderComDash() {
+    const box = document.getElementById("reqComDash"); if (!box || !reqMe) return;
+    const all = reqCanSeeAll(), names = comNames();
+    let com = reqMe.committee && !all ? reqMe.committee : (comDashSel || reqMe.committee || "");
+    if (!com && !all) { box.innerHTML = ""; return; }
+    const mine = com ? reqData.filter(r => comKey(r.committee) === comKey(com) && reqYearOf(r) === String(activeYear)) : [];
+    const b = com ? comBudget(com) : 0, u = com ? comUsage(com) : { used: 0, pend: 0, n: 0 }, rem = b - u.used, pc = b ? Math.min(100, u.used / b * 100) : 0;
+    const cnt = k => mine.filter(r => reqView(r).key === k).length;
+    const last = mine.slice().sort((x, y) => String(y.at || y.date || "").localeCompare(String(x.at || x.date || ""))).slice(0, 5);
+    box.innerHTML = `<div class="cd-card"><div class="cd-h"><b>📊 لوحة ${com ? "لجنة " + escHtml(com) : "اللجان"}</b><span class="cd-y">${activeYear}هـ</span>
+      ${all ? `<select class="rec-input" style="max-width:240px;" onchange="comDashSel=this.value; renderComDash()"><option value="">— اختر اللجنة —</option>${names.map(n => `<option ${comKey(n) === comKey(com) ? "selected" : ""}>${escHtml(n)}</option>`).join("")}</select>` : ""}</div>
+      ${com ? `<div class="cd-k"><div><span>💰 الميزانية</span><b>${b ? fmtNum(b) : "—"}</b></div><div><span>✅ المعتمد والمصروف</span><b>${fmtNum(u.used)}</b></div><div><span>⏳ بانتظار الاعتماد</span><b>${fmtNum(u.pend)}</b></div><div class="${rem < 0 ? "neg" : ""}"><span>🟢 المتبقي</span><b>${b ? fmtNum(rem) : "—"}</b></div></div>
+      ${b ? `<div class="bud-bar" style="height:10px;margin:8px 0 4px;"><i class="${pc >= 100 ? "over" : pc >= 80 ? "warn" : ""}" style="width:${pc}%"></i></div><small style="color:var(--text-muted);">استُهلك ${pc.toFixed(0)}% من الميزانية</small>` : '<small style="color:var(--text-muted);">لم تُحدَّد ميزانية لهذه اللجنة بعد.</small>'}
+      <div class="cd-st"><span>🆕 بانتظار الاعتماد <b>${cnt("pending")}</b></span><span>📌 معتمد للصرف <b>${cnt("approved")}</b></span><span>🧾 بانتظار التسوية <b>${cnt("settle") + cnt("late")}</b></span>${cnt("late") ? `<span class="neg">⏰ تسوية متأخرة <b>${cnt("late")}</b></span>` : ""}<span>✔️ مُسوّى <b>${cnt("settled")}</b></span><span>✕ مرفوض <b>${cnt("rejected")}</b></span></div>
+      ${last.length ? `<div class="cd-l">${last.map(r => `<div><span>#${escHtml(r.no || "")}</span><span class="t">${escHtml(r.purpose || "")}</span><b>${fmtNum(Number(r.approvedAmount || r.amount || 0))}</b><small>${escHtml(reqView(r).label)}</small></div>`).join("")}</div>` : '<p style="color:var(--text-muted);margin:8px 0 0;">لا توجد طلبات لهذه اللجنة في هذه السنة.</p>'}` : '<p style="color:var(--text-muted);margin:6px 0 0;">اختر لجنة لعرض ميزانيتها ومصروفاتها وطلباتها.</p>'}</div>`;
+  }
   function renderBudgets() {
     const box = document.getElementById("reqBudBox"); if (!box) return;
     const show = reqMe && (reqMe.admin || reqMe.delegated || ["chair", "vice", "secretary"].includes(reqMe.board));
@@ -6494,6 +6519,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   function renderRequests() {
     reqBadge();
     try { renderBudgets(); reqBudgetHint(); } catch (e) { console.warn("budgets", e); }
+    try { renderComDash(); } catch (e) { console.warn("comdash", e); }
+    if (window.pollRender) pollRender();
     const list = document.getElementById("reqList"); if (!list || !reqMe) return;
     document.getElementById("reqWho").textContent = `👤 ${reqMe.name}${reqMe.board ? " — " + BOARD_LBL[reqMe.board] : ""}${reqMe.committee ? " — رئيس " + reqMe.committee : ""}`;
     const proxy = reqMe.admin || reqMe.board === "secretary";
@@ -8105,7 +8132,20 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     }
   }
   // ===== تنبيه المطابقة البنكية =====
+  // ===== تذكير قبل نهاية السنة المالية بأسماء المكلّفين الذين لم يسددوا (للّجنة المالية فقط) =====
+  function yearEndReminder() {
+    const box = document.getElementById("yeRemind"); if (!box) return;
+    const h = typeof currentHijri === "function" ? currentHijri() : null;
+    if (!isAdmin || !h || String(h.y) !== String(activeYear) || Number(h.m) < 11) { box.style.display = "none"; return; }
+    const people = (nonContrib && nonContrib.people) || [], matched = ncContribKeys(activeYear);
+    const unpaid = people.filter(p => ncObliged(p) && (p.years || {})[activeYear] === true && !matched.has(ncKey(p.name)));
+    const left = (12 - Number(h.m)) * 30 + (30 - Number(h.d || 0));
+    box.style.display = "flex";
+    box.innerHTML = `📅 تبقّى نحو ${left} يوماً على نهاية السنة المالية ${activeYear}هـ — ${unpaid.length ? `<b>${unpaid.length}</b> من المكلّفين لم يسددوا مساهمة هذه السنة بعد.` : "كل المكلّفين في القائمة سددوا مساهمتهم ✅"}
+      ${unpaid.length ? `<button type="button" class="btn-action btn-outline" style="padding:4px 10px; font-size:0.8rem;" onclick="adminTab('contrib'); setTimeout(()=>{const s=document.getElementById('ncYear'); if(s){s.value='${activeYear}'; renderNonContrib();} const b=document.getElementById('ncBody'); if(b) b.scrollIntoView({behavior:'smooth', block:'start'});},150)">عرض الأسماء ورسائل التذكير</button>` : ""}`;
+  }
   function recReminder() {
+    try { yearEndReminder(); } catch (e) { console.warn("ye", e); }
     const box = document.getElementById("recRemind"); if (!box) return;
     if (!isAdmin) { box.style.display = "none"; return; }
     const rec = bankRec || {};
@@ -9790,12 +9830,12 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 </div>
 </div>
 </div>
-<script src="qr.js?v=1917"></script>
-<script src="dec.js?v=1917"></script>
-<script src="audit.js?v=1917"></script>
-<script src="evx.js?v=1917"></script>
-<script src="tools.js?v=1917"></script>
-<script src="plus.js?v=1917"></script>
-<script src="tree.js?v=1917"></script>
-<script src="ux.js?v=1917"></script>
+<script src="qr.js?v=1918"></script>
+<script src="dec.js?v=1918"></script>
+<script src="audit.js?v=1918"></script>
+<script src="evx.js?v=1918"></script>
+<script src="tools.js?v=1918"></script>
+<script src="plus.js?v=1918"></script>
+<script src="tree.js?v=1918"></script>
+<script src="ux.js?v=1918"></script>
 </body></html>

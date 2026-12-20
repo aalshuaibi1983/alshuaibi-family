@@ -89,9 +89,12 @@
       <div class="hm-box"><h3>👤 خدماتي</h3><div class="hm-go"><button type="button" onclick="uxAcct()"><i>👤</i>حسابي</button><button type="button" onclick="uxHist()"><i>📜</i>سجل مساهماتي</button><button type="button" onclick="uxPay()"><i>🧾</i>رفع إيصال تحويل</button><button type="button" onclick="uxAid()"><i>🤝</i>طلب مساعدة (سري)</button></div></div>
       <div class="hm-box" id="hmMgr" style="display:none"><h3>🛠️ للإدارة واللجان</h3><div class="hm-go" id="hmMgrG"></div></div>
       <div class="hm-box"><h3>🌳 من المشجرة</h3><div class="hm-go"><button type="button" onclick="uxFam()"><i>👨‍👩‍👧</i>حدّث بيانات أسرتي</button><button type="button" onclick="uxDir()"><i>📞</i>دليل التواصل</button><button type="button" onclick="uxArc()"><i>📜</i>أرشيف الأسرة</button>${typeof isAdmin !== "undefined" && isAdmin ? '<button type="button" onclick="uxReport()"><i>📘</i>تقرير الجمعية العمومية</button><button type="button" onclick="uxJoinGo()"><i>📝</i>طلبات التسجيل <b id="hmJoinN" class="adm-badge" style="display:none"></b></button>' : ""}</div></div>
+      <div class="hm-box" id="hmNew" style="display:none"><h3>🌱 أحدث المواليد في الأسرة</h3><div id="hmNewL" class="tr-chips"></div></div>
       <div class="hm-box"><h3>⚡ وصول سريع</h3><div class="hm-go">${tabs.map(b => { const t = b.textContent.trim(), m = t.match(/^(\S+)\s+(.*)$/); return `<button type="button" onclick="document.getElementById('${b.id}').click()"><i>${E(m ? m[1] : "•")}</i>${E((m ? m[2] : t).replace(/\s*\d+$/, ""))}</button>`; }).join("")}</div></div>`;
     if (typeof isAdmin !== "undefined" && isAdmin) reqCall({ action: "joinList", count: 1 }).then(r => { const b = $("hmJoinN"); if (b && r.pending) { b.textContent = r.pending; b.style.display = ""; } }).catch(() => {});
     renderOcc(); renderMgr();
+    { const tb = $("tabTreeBtn"); if (tb && tb.style.display !== "none" && window.trNewborns) window.trNewborns().then(L => { const b = $("hmNew"), l = $("hmNewL"); if (!b || !l || !L.length) return; b.style.display = "";
+      l.innerHTML = L.slice(0, 10).map(p => `<button type="button" class="tr-chip${p.f ? " f" : ""}" onclick="trOpenPerson('${p.id}')">🌱 ${E(p.nasab)}${p.by ? ` <small>${E(p.by)}هـ</small>` : ""}</button>`).join(""); }).catch(() => {}); }
     const cal = $("hmCal"); if (!cal) return;
     try {
       const today = new Date().toISOString().slice(0, 10);
@@ -489,9 +492,88 @@
     const sv = window.switchView; window.switchView = function () { if (document.body.classList.contains("adm-view")) admView(false); return sv.apply(this, arguments); };
   }
 
+  // ---------- عن الأسرة: نبذة تاريخية وأحداث مهمة (يكتبها المدير) ----------
+  const FA = () => ((typeof portalSettings === "object" && portalSettings) || {}).famAbout || {};
+  const faHas = () => { const f = FA(); return !!(f.intro || f.origin || (f.timeline || []).length || f.closing); };
+  const faAdm = () => typeof isAdmin !== "undefined" && isAdmin;
+  function faBtn() { const b = $("tabFamBtn"); if (b) b.style.display = faHas() || faAdm() ? "" : "none"; }
+  function addFamily() {
+    const fv = $("financeView"); if (!fv || $("famView")) return;
+    fv.insertAdjacentHTML("beforebegin", '<div id="famView" style="display:none;"></div>');
+    const hb = $("tabHomeBtn"); if (hb) hb.insertAdjacentHTML("afterend", '<button class="nav-tab" id="tabFamBtn" onclick="switchView(\'fam\')" style="display:none;">📜 عن الأسرة</button>');
+    const origSV = window.switchView;
+    window.switchView = function (v) { origSV(v); const el = $("famView"), b = $("tabFamBtn"); if (el) el.style.display = v === "fam" ? "block" : "none"; if (b) b.classList.toggle("active", v === "fam"); if (v === "fam") renderFam(); faBtn(); };
+    setInterval(faBtn, 4000); setTimeout(faBtn, 1500);
+  }
+  const paras = t => String(t || "").split(/\n{2,}|\r\n\r\n/).map(x => x.trim()).filter(Boolean).map(x => `<p>${E(x).replace(/\n/g, "<br>")}</p>`).join("");
+  function renderFam(edit) {
+    const box = $("famView"); if (!box) return; const f = FA(), tl = f.timeline || [];
+    if (edit && faAdm()) {
+      box.innerHTML = `<div class="section-card"><div class="section-title"><span>✏️ تعديل صفحة «عن الأسرة»</span></div>
+        <label class="fa-l">نبذة عن الأسرة<textarea id="faIntro" class="rec-input" rows="6" placeholder="من هي أسرة آل شعيبي، وأين تسكن، وما الذي يجمعها…">${E(f.intro || "")}</textarea></label>
+        <label class="fa-l">الأصل والنسب والجد الجامع<textarea id="faOrigin" class="rec-input" rows="5">${E(f.origin || "")}</textarea></label>
+        <label class="fa-l">أحداث مهمة في تاريخ الأسرة — كل حدث في سطر: السنة | الحدث<textarea id="faTl" class="rec-input" rows="7" placeholder="1300هـ | استقرار الجد عبدالله في الأحساء&#10;1446هـ | تأسيس مجلس الأسرة">${E(tl.map(x => (x.y ? x.y + " | " : "") + x.t).join("\n"))}</textarea></label>
+        <label class="fa-l">كلمة ختامية (اختياري)<textarea id="faClose" class="rec-input" rows="3">${E(f.closing || "")}</textarea></label>
+        <div class="evr-nm-a"><button type="button" class="btn-action btn-gold" onclick="uxFamSave()">💾 حفظ ونشر</button><button type="button" class="btn-action btn-outline" onclick="uxFamEdit(false)">إلغاء</button></div>
+        <p class="tl-muted">تظهر الصفحة لكل من يدخل البوابة بعد الحفظ، ويختفي تبويبها إذا تُركت كل الحقول فارغة.</p></div>`;
+      return;
+    }
+    box.innerHTML = `<div class="section-card fa-card"><div class="fa-hero"><div class="fa-ic">🌳</div><div><h2>أسرة آل شعيبي بالأحساء</h2><p>نبذة عن الأسرة وتاريخها</p></div>${faAdm() ? '<button type="button" class="btn-action btn-outline" onclick="uxFamEdit(true)">✏️ تعديل</button>' : ""}</div>
+      ${faHas() ? `${f.intro ? `<div class="fa-sec">${paras(f.intro)}</div>` : ""}
+      ${f.origin ? `<h3 class="fa-h">🧭 الأصل والنسب</h3><div class="fa-sec">${paras(f.origin)}</div>` : ""}
+      ${tl.length ? `<h3 class="fa-h">🕰️ أحداث في تاريخ الأسرة</h3><div class="fa-tl">${tl.map(x => `<div><span>${E(x.y || "")}</span><p>${E(x.t)}</p></div>`).join("")}</div>` : ""}
+      ${f.closing ? `<div class="fa-close">${paras(f.closing)}</div>` : ""}` : `<p class="tl-muted">لم تُكتب النبذة بعد. اضغط «✏️ تعديل» لكتابة نبذة الأسرة وأصلها وأهم أحداثها.</p>`}</div>`;
+  }
+  window.uxFamEdit = on => renderFam(on);
+  window.uxFamSave = () => {
+    const v = id => ($(id) || {}).value || "";
+    const timeline = v("faTl").split("\n").map(x => x.trim()).filter(Boolean).map(x => { const m = x.split("|"); return m.length > 1 ? { y: m[0].trim().slice(0, 30), t: m.slice(1).join("|").trim().slice(0, 400) } : { y: "", t: x.slice(0, 400) }; }).slice(0, 60);
+    saveSettings({ famAbout: { intro: v("faIntro").trim().slice(0, 6000), origin: v("faOrigin").trim().slice(0, 4000), timeline, closing: v("faClose").trim().slice(0, 1500), at: new Date().toISOString() } });
+    renderFam(false); faBtn();
+  };
+  const faCss = document.createElement("style");
+  faCss.textContent = `.fa-hero{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#2F5233,#4E7A3F);color:#F3E3B2;border-radius:16px;padding:18px;margin-bottom:14px}.fa-hero h2{margin:0;font-size:1.35rem;color:#F7E9BE}.fa-hero p{margin:2px 0 0;opacity:.85}.fa-hero .btn-action{margin-inline-start:auto}.fa-ic{font-size:2.4rem}
+    .fa-sec p{line-height:2;font-size:1rem;margin:0 0 10px}.fa-h{color:var(--primary-dark);margin:18px 0 8px;font-size:1.1rem}.fa-tl{border-inline-start:3px solid #C9A646;padding-inline-start:14px;margin-inline-start:6px}.fa-tl div{position:relative;padding:6px 0 10px}.fa-tl div::before{content:"";position:absolute;inset-inline-start:-21px;top:12px;width:11px;height:11px;border-radius:50%;background:#C9A646;border:2px solid #fff;box-shadow:0 0 0 1px #C9A646}.fa-tl span{font-weight:800;color:#8C6E2A}.fa-tl p{margin:2px 0 0;line-height:1.8}
+    .fa-close{margin-top:16px;background:#FFFBEE;border:1px solid #EAD9A2;border-radius:12px;padding:12px 14px;text-align:center}.fa-l{display:block;font-weight:700;margin:0 0 12px}.fa-l textarea{margin-top:6px;width:100%;line-height:1.8}`;
+  document.head.appendChild(faCss);
+
+  // ---------- التصويت الإلكتروني (لأصحاب الحسابات: المجلس ورؤساء اللجان) ----------
+  const PL = window.POLL = { list: null, at: 0, mk: false, err: "" };
+  window.pollLoad = async force => {
+    if (!force && PL.list && Date.now() - PL.at < 60000) return;
+    try { const o = await reqCall({ action: "pollList" }); PL.list = o.list || []; PL.mk = !!o.canMake; PL.err = ""; } catch (e) { PL.list = PL.list || []; PL.err = String(e.message || e); }
+    PL.at = Date.now();
+  };
+  window.pollRender = async force => {
+    const box = $("pollBox"); if (!box || typeof reqMe === "undefined" || !reqMe) return;
+    await pollLoad(force);
+    if (PL.err === "bad") { box.innerHTML = ""; return; }
+    const open = PL.list.filter(p => p.open), done = PL.list.filter(p => !p.open).slice(0, 5);
+    const card = p => { const tot = p.cnt.reduce((a, b) => a + b, 0), see = !p.open || p.mine != null || PL.mk;
+      return `<div class="pl-c${p.open ? "" : " cl"}"><div class="pl-q">${E(p.q)}</div>${p.note ? `<div class="tl-muted">${E(p.note)}</div>` : ""}
+        <div class="pl-o">${p.opts.map((o, i) => { const pc = tot ? Math.round(p.cnt[i] / tot * 100) : 0; return `<button type="button" class="${p.mine === i ? "on" : ""}" ${p.open ? `onclick="pollVote('${p.id}',${i})"` : "disabled"}><span>${p.mine === i ? "✔️ " : ""}${E(o)}</span>${see ? `<b>${p.cnt[i]} · ${pc}%</b><i style="width:${pc}%"></i>` : ""}</button>`; }).join("")}</div>
+        <div class="pl-m">${p.open ? `🟢 مفتوح${p.closes ? " حتى " + E(p.closes) : ""}` : "🔒 مغلق"} · صوّت ${p.n}${p.mine == null && p.open ? " · لم تصوّت بعد" : ""}${!see ? " · تظهر النتيجة بعد تصويتك" : ""}
+          ${PL.mk && p.voters.length ? `<details><summary>من صوّت (${p.voters.length})</summary>${p.voters.map(E).join("، ")}</details>` : ""}
+          ${PL.mk && p.open ? ` <button type="button" class="pl-x" onclick="pollClose('${p.id}')">إغلاق التصويت</button>` : ""}</div></div>`; };
+    box.innerHTML = `<details class="req-new" ${open.length ? "open" : ""}><summary>🗳️ التصويت${open.filter(p => p.mine == null).length ? ` <b class="adm-badge">${open.filter(p => p.mine == null).length}</b>` : ""}</summary>
+      ${PL.err ? `<div class="tl-bad">تعذّر التحميل: ${E(PL.err)}</div>` : ""}
+      ${PL.mk ? `<details class="pl-new"><summary>➕ تصويت جديد</summary><input id="plQ" class="rec-input" placeholder="السؤال: مثلاً موعد الاجتماع القادم"><textarea id="plO" class="rec-input" rows="4" placeholder="الخيارات — كل خيار في سطر (2 إلى 6)"></textarea><input id="plN" class="rec-input" placeholder="ملاحظة (اختياري)"><label class="tl-muted">آخر موعد للتصويت <input id="plD" type="date" class="rec-input" style="width:auto;display:inline-block"></label><button type="button" class="btn-action btn-gold" onclick="pollNew()">نشر التصويت</button></details>` : ""}
+      ${open.length ? open.map(card).join("") : '<p class="tl-muted">لا يوجد تصويت مفتوح حالياً.</p>'}
+      ${done.length ? `<div class="evn-sub">تصويتات سابقة</div>${done.map(card).join("")}` : ""}</details>`;
+  };
+  const pollDo = async b => { try { const o = await reqCall(b); PL.list = o.list || PL.list; PL.mk = !!o.canMake; PL.at = Date.now(); } catch (e) { alert("تعذّر: " + (e.message === "closed" ? "التصويت مغلق" : e.message)); } pollRender(); };
+  window.pollVote = (id, i) => pollDo({ action: "pollVote", id, opt: i });
+  window.pollClose = id => { if (confirm("إغلاق هذا التصويت؟ لن يُقبل بعده أي صوت.")) pollDo({ action: "pollClose", id }); };
+  window.pollNew = () => { const q = ($("plQ").value || "").trim(), opts = ($("plO").value || "").split("\n").map(x => x.trim()).filter(Boolean);
+    if (!q || opts.length < 2 || opts.length > 6) { alert("اكتب السؤال وخيارين إلى ستة خيارات."); return; }
+    pollDo({ action: "pollSave", item: { q, opts, note: ($("plN").value || "").trim(), closes: $("plD").value || "" } }); };
+  const plCss = document.createElement("style");
+  plCss.textContent = `.pl-c{background:#fff;border:1px solid #DCE7D6;border-radius:14px;padding:12px;margin:10px 0}.pl-c.cl{opacity:.85;background:#FAFAF7}.pl-q{font-weight:800;font-size:1rem;margin-bottom:6px}.pl-o{display:grid;gap:6px;margin:8px 0}.pl-o button{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:start;background:#F7FAF5;border:1.5px solid #D7E6CF;border-radius:10px;padding:9px 12px;font:inherit;cursor:pointer}.pl-o button.on{border-color:#2F5233;background:#EAF3E4;font-weight:800}.pl-o button:disabled{cursor:default}.pl-o i{position:absolute;inset-block:0;inset-inline-start:0;background:rgba(201,166,70,.18);z-index:0}.pl-o span,.pl-o b{position:relative;z-index:1}.pl-m{font-size:.82rem;color:var(--text-muted)}.pl-x{border:1px solid #E4C6C2;background:#fff;color:#B42318;border-radius:8px;padding:2px 8px;font:inherit;font-size:.78rem;cursor:pointer}.pl-new{margin:8px 0;display:grid;gap:6px}.pl-new[open]{display:grid}.pl-new>*{margin:4px 0}`;
+  document.head.appendChild(plCss);
+
   // ---------- التشغيل ----------
   function init() {
-    font(); addHome(); addAdminTab(); addCharts(); addMemberLogin(); setTimeout(autoTok, 400);
+    font(); addHome(); addFamily(); addAdminTab(); addCharts(); addMemberLogin(); setTimeout(autoTok, 400);
     const origRA = window.renderAll;
     if (typeof origRA === "function") window.renderAll = function () { const r = origRA.apply(this, arguments); try { renderCharts(); if ($("homeView") && $("homeView").style.display === "block") renderHome(); } catch (e) { console.warn("ux", e); } return r; };
     try { renderCharts(); } catch (e) {}

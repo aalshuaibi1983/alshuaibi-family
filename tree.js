@@ -39,6 +39,12 @@
     list.forEach(p => { if (T.roots.includes(p) && nk(p.n) === nk(FAM)) return; o.all++; if (isF(p)) { o.f++; if (p.d) o.df++; } else { o.m++; if (p.d) o.dm++; } });
     o.alive = o.all - o.dm - o.df; return o;
   }
+  // عدد الذرية حسب الأجيال: الأبناء، الأحفاد، أبناء الأحفاد…
+  const genCounts = id => { const out = []; let lv = kids(id); while (lv.length && out.length < 12) { out.push(lv.length); lv = [].concat(...lv.map(x => kids(x.id))); } return out; };
+  const GEN_LBL = ["الأبناء والبنات", "الأحفاد", "أبناء الأحفاد", "الجيل الرابع", "الجيل الخامس", "الجيل السادس", "الجيل السابع", "الجيل الثامن", "الجيل التاسع", "الجيل العاشر", "الجيل 11", "الجيل 12"];
+  // المواليد والإضافات الجديدة: أُضيف خلال آخر سنة، أو وُلد في السنة الهجرية الحالية أو الماضية
+  const isNew = p => { if (p.a0) { const t = Date.parse(p.a0); if (!isNaN(t) && Date.now() - t < 365 * 86400000) return true; } return !!(p.by && Number(p.by) >= HY - 1); };
+  window.trIsNew = id => !!(T.by[id] && isNew(T.by[id]));
   const descList = id => { const out = []; const w = x => kids(x).forEach(c => { out.push(c); w(c.id); }); w(id); return out; };
   function statCards(o) {
     const c = (ic, l, v, cl) => `<div class="tr-stat ${cl || ""}"><span>${ic} ${l}</span><b>${fmtInt(v)}</b></div>`;
@@ -118,6 +124,48 @@
     if (T.tab === "join") return renderJoin();
   }
   window.trTab = t => { T.tab = t; render(); };
+  // تلوين غصن شخص وكل ذريته في الشجرة المرسومة
+  window.trBranchHl = id => {
+    const D = descList(id); trClose(); T.tab = "tree"; if (T.view === "list") T.view = "draw";
+    T.hl = {}; chain(id).forEach(x => { T.hl[x.id] = 1; }); D.forEach(x => { T.hl[x.id] = 1; }); T.sel = id; T.kA = null;
+    if (!T.full) { T.dopen = T.dopen || {}; chain(id).forEach(x => { T.dopen[x.id] = 1; }); D.forEach(x => { if (kids(x.id).length) T.dopen[x.id] = 1; }); }
+    T.dv = null; render();
+    setTimeout(() => { const L = T.dL; if (!L || !$("trdSvg")) return; const N = [id].concat(D.map(x => x.id)).map(k => L.pos[k]).filter(Boolean); if (!N.length) return;
+      const xs = N.map(n => n.X), ys = N.map(n => n.Y), x0 = Math.min(...xs) - 40, x1 = Math.max(...xs) + DW + 40, y0 = Math.min(...ys) - 40, y1 = Math.max(...ys) + DH + 40, B = dBox();
+      const sc = Math.max(0.05, Math.min(1.1, (B.w - 20) / (x1 - x0), (B.h - 140) / (y1 - y0))); T.dv = { s: sc, tx: (B.w - (x1 + x0) * sc) / 2, ty: (B.h + 30 - (y1 + y0) * sc) / 2 }; dApply(); }, 60);
+  };
+  // صورة جاهزة لمكان الشخص في الشجرة (طريقه إلى الجد الأعلى) للمشاركة في الواتساب
+  window.trShare = id => {
+    const p = T.by[id]; if (!p) return;
+    const keep = { full: T.full, dopen: T.dopen, hl: T.hl, sel: T.sel, dL: T.dL };
+    let F;
+    try { T.full = false; T.dopen = {}; T.hl = {}; chain(id).forEach(x => { if (x.id !== id) T.dopen[x.id] = 1; T.hl[x.id] = 1; }); T.sel = id; T.dL = dLayout(); F = fullSvg(); }
+    finally { Object.assign(T, keep); }
+    const svg = F.svg.replace(/<image[^>]*\/>/g, "").replace(/<clipPath[^>]*>.*?<\/clipPath>/g, ""), sc = Math.max(0.5, Math.min(2, 5000 / Math.max(F.W, F.H))), img = new Image();
+    sheet(`<h3>📤 مكان ${E(p.n)} في الشجرة</h3><p class="tl-muted">${E(treeNasab(id))}</p><div id="trShImg" class="tl-muted">⏳ جارٍ تجهيز الصورة…</div>`);
+    img.onload = () => { const c = document.createElement("canvas"); c.width = Math.round(F.W * sc); c.height = Math.round(F.H * sc); const g = c.getContext("2d"); g.scale(sc, sc); g.drawImage(img, 0, 0);
+      c.toBlob(b => { const box = $("trShImg"); if (!box || !b) return; const url = URL.createObjectURL(b), nm = "مكان_" + p.n + "_في_مشجرة_آل_شعيبي.png"; T.shareFile = new File([b], nm, { type: "image/png" });
+        box.className = ""; box.innerHTML = `<img src="${url}" alt="" style="width:100%;max-height:52vh;object-fit:contain;border:1px solid #DDE5DA;border-radius:12px;background:#F6FAF2"><div class="evr-nm-a" style="margin-top:10px;">${navigator.canShare && navigator.canShare({ files: [T.shareFile] }) ? '<button type="button" class="btn-action btn-gold" onclick="trShareGo()">📤 مشاركة (واتساب وغيره)</button>' : ""}<a class="btn-action btn-outline" href="${url}" download="${E(nm)}">⬇️ تنزيل الصورة</a></div>`; }, "image/png"); };
+    img.onerror = () => { const box = $("trShImg"); if (box) box.textContent = "تعذّر إنشاء الصورة."; };
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  };
+  window.trShareGo = () => { const f = T.shareFile; if (!f) return; navigator.share({ files: [f], title: "مشجرة أسرة آل شعيبي", text: "مكاني في مشجرة أسرة آل شعيبي بالأحساء 🌳" }).catch(() => {}); };
+  // قائمة المتوفين للدعاء — مرتبة حسب الفروع، جاهزة للطباعة
+  window.trDua = () => {
+    const D = T.data.people.filter(p => p.d), G = {};
+    D.forEach(p => { const b = treeBranchOf(p.id) || "الأجداد والفروع الأخرى"; (G[b] = G[b] || []).push(p); });
+    const order = Object.keys(G).sort((a, b) => (a === "الأجداد والفروع الأخرى") - (b === "الأجداد والفروع الأخرى") || a.localeCompare(b, "ar"));
+    const w = window.open("", "_blank"); if (!w) { alert("اسمح بفتح النوافذ المنبثقة ثم أعد المحاولة."); return; }
+    w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ذكرى الراحلين — أسرة آل شعيبي</title><style>@page{size:A4;margin:14mm}body{font-family:Tahoma,Arial;color:#1E2A1F;margin:0}h1{text-align:center;color:#2F5233;margin:0 0 4px;font-size:24px}.sub{text-align:center;color:#8C6E2A;font-size:15px;margin-bottom:14px}.dua{border:2px solid #C9A646;border-radius:14px;padding:12px 16px;text-align:center;font-size:16px;line-height:2;background:#FFFBEE;margin-bottom:16px}h2{background:#2F5233;color:#F3E3B2;font-size:16px;padding:6px 12px;border-radius:8px;margin:16px 0 8px;break-after:avoid}ol{columns:2;column-gap:28px;margin:0;padding-right:22px;font-size:13.5px;line-height:1.9}li{break-inside:avoid}.c{color:#777;font-size:12px}.f{text-align:center;color:#777;font-size:11px;margin-top:18px}</style></head><body>
+      <h1>🤲 ذكرى الراحلين من أسرة آل شعيبي بالأحساء</h1><div class="sub">${D.length} من الآباء والأجداد والأمهات — رحمهم الله جميعاً</div>
+      <div class="dua">اللهم اغفر لهم وارحمهم، وعافهم واعفُ عنهم، وأكرم نُزُلهم، ووسّع مدخلهم، واغسلهم بالماء والثلج والبرد،<br>ونقّهم من الخطايا كما يُنقّى الثوب الأبيض من الدنس، واجمعنا بهم في جنات النعيم.</div>
+      ${order.map(b => `<h2>${E(b)} <span class="c" style="color:#E2C77E">(${G[b].length})</span></h2><ol>${G[b].sort((x, y) => (T.gen[x.id] || 0) - (T.gen[y.id] || 0)).map(p => `<li>${E(treeNasab(p.id, 3))}</li>`).join("")}</ol>`).join("")}
+      <div class="f">من مشجرة أسرة آل شعيبي بالأحساء — ${new Date().toLocaleDateString("ar-SA-u-ca-islamic-umalqura")}</div><script>setTimeout(()=>print(),500)<\/script></body></html>`); w.document.close();
+  };
+  // أحدث المواليد والإضافات (للصفحة الرئيسية وتبويب الإحصاءات)
+  const newList = () => T.data.people.filter(isNew).sort((a, b) => String(b.a0 || "").localeCompare(String(a.a0 || "")) || (Number(b.by) || 0) - (Number(a.by) || 0));
+  window.trNewborns = async () => { if (!T.data || !T.data.people) await load(); return newList().map(p => ({ id: p.id, n: p.n, f: isF(p), nasab: treeNasab(p.id, 3), by: p.by || "", a0: p.a0 || "" })); };
+  window.trOpenPerson = async id => { if (typeof switchView === "function") switchView("tree"); setTimeout(() => { if (T.by[id]) trPerson(id); }, 600); };
   // طلبات التسجيل وربط المساهمين انتقلت إلى «لوحة التحكم» (ليست من تبويبات المشجرة)
   window.trMembers = async t => {
     T.host = "admMemBody"; T.tab = t || T.memTab || "join"; T.memTab = T.tab;
@@ -178,11 +226,12 @@
       <div class="tr-path">${L.slice().reverse().map(a => `<button type="button" onclick="trPerson('${a.id}')" class="${a.id === id ? "on" : ""}">${E(a.n)}</button>`).join("<i>›</i>")}</div>
       ${f ? `<div class="evn-sub">الإخوة والأخوات (${sib.length})</div><div class="tr-chips">${sib.map(chip).join("") || '<span class="tl-muted">—</span>'}</div>` : ""}
       <div class="evn-sub">الأبناء (${K.filter(x => !isF(x)).length}) والبنات (${K.filter(isF).length})</div><div class="tr-chips">${K.map(chip).join("") || '<span class="tl-muted">لا يوجد مسجّل</span>'}</div>
-      ${D.length ? `<div class="evn-sub">الذرية المسجلة (${D.length})</div>${statCards(S)}` : ""}
+      ${D.length ? `<div class="evn-sub">الذرية المسجلة (${D.length})</div>${statCards(S)}<div class="tr-gens">${genCounts(id).map((n, i) => `<span><b>${n}</b>${GEN_LBL[i]}</span>`).join("")}</div>` : ""}
+      ${isNew(p) ? `<p style="margin:4px 0;"><span class="tr-badge" style="background:#E7F6DD;color:#24561F;">🌱 ${p.by && Number(p.by) >= HY - 1 ? "من المواليد الجدد" : "أُضيف حديثاً"}</span></p>` : ""}
       ${p.nt ? `<p class="tl-muted">📝 ${E(p.nt)}</p>` : ""}
       ${p.tel && p.telOk ? `<p style="margin:6px 0;">📞 <a href="tel:${E(p.tel)}" dir="ltr">${E(p.tel)}</a> · <a href="https://wa.me/${E(waNum(p.tel))}" target="_blank" rel="noopener">واتساب</a></p>` : ""}
       ${(p.ar || []).length ? `<div class="evn-sub">📜 الوثائق والصور (${p.ar.length})</div><div class="tr-chips">${p.ar.map((a, i) => `<button type="button" class="tr-chip" onclick="trArOpen('${id}',${i})">${/pdf/.test(a.mime || "") ? "📄" : "🖼️"} ${E(a.t)}</button>`).join("")}</div>` : ""}
-      <div class="evr-nm-a" style="margin-top:12px;"><button type="button" class="btn-action btn-outline" onclick="trSetMe('${id}')">📍 هذا أنا</button><button type="button" class="btn-action btn-gold" onclick="trKinFrom('${id}')">🔗 صلة القرابة بشخص آخر</button><button type="button" class="btn-action btn-outline" onclick="trClose();trTab('tree');setTimeout(()=>trGo('${id}'),50)">🌳 موقعه في الشجرة</button>
+      <div class="evr-nm-a" style="margin-top:12px;"><button type="button" class="btn-action btn-outline" onclick="trSetMe('${id}')">📍 هذا أنا</button><button type="button" class="btn-action btn-gold" onclick="trKinFrom('${id}')">🔗 صلة القرابة بشخص آخر</button><button type="button" class="btn-action btn-outline" onclick="trClose();trTab('tree');setTimeout(()=>trGo('${id}'),50)">🌳 موقعه في الشجرة</button>${D.length ? `<button type="button" class="btn-action btn-outline" onclick="trBranchHl('${id}')">🌿 تلوين ذريته</button>` : ""}<button type="button" class="btn-action btn-outline" onclick="trShare('${id}')">📤 مشاركة مكانه</button>
       ${T.edit ? `<button type="button" class="btn-action btn-outline" onclick="trDeadOne('${id}')">🤲 ${p.d ? "إلغاء الوفاة" : (isF(p) ? "متوفاة" : "متوفى")}</button><button type="button" class="btn-action btn-outline" onclick="trEdit('${id}')">✏️ تعديل</button><button type="button" class="btn-action btn-outline" onclick="trAddKid('${id}')">➕ إضافة ابن/بنت</button>${p.r ? `<button type="button" class="btn-action btn-outline" onclick="trUnmark('${id}')">↩️ إلغاء المراجعة</button>` : p.v ? "" : `<button type="button" class="btn-action btn-green" onclick="trMark('${id}')">✔️ تأكيد الاسم والنسب</button>`}${D.length ? `<button type="button" class="btn-action btn-outline" onclick="if(confirm('تأكيد مراجعة ${D.length + 1} اسماً (هو وذريته)؟'))trMark('${id}',1)">✔️ تأكيد ذريته كلها</button>` : ""}` : ""}${K.length ? `<button type="button" class="btn-action btn-outline" onclick="trChart('${id}')">🖼️ رسم الذرية</button>` : ""}<button type="button" class="btn-action btn-outline" onclick="trClose()">إغلاق</button></div>`, true);
   };
 
@@ -223,7 +272,8 @@
     box.innerHTML = `<div class="evn-sub">حسب الفروع</div><label class="tl-muted">الفرع = ذرية الجد في الجيل <select class="rec-input" style="width:auto;display:inline-block" onchange="TREE.lvl=Number(this.value);trTab('stats')">${[2, 3, 4, 5, 6].map(g => `<option ${g === lvl ? "selected" : ""}>${g}</option>`).join("")}</select></label>
       <div class="tl-tw"><table class="tl-t"><thead>${th}</thead><tbody>${heads.map(h => row(`<a href="#" onclick="trPerson('${h.id}');return false;">${E(treeNasab(h.id, 2))}</a>`, stats([h].concat(descList(h.id))))).join("")}</tbody></table></div>
       <div class="evn-sub">حسب الأجيال</div><div class="tl-tw"><table class="tl-t"><thead>${th}</thead><tbody>${Object.keys(byGen).sort((a, b) => a - b).map(g => row("الجيل " + g, stats(byGen[g]))).join("")}</tbody></table></div>
-      <div class="evr-nm-a" style="margin-top:10px;"><button type="button" class="btn-action btn-outline" onclick="trXlsxAsk()">📥 Excel بالأسماء والنسب</button></div>`;
+      <div class="evn-sub">🌱 أحدث المواليد والإضافات (آخر سنة)</div>${(() => { const N = newList(); return N.length ? `<div class="tr-chips">${N.slice(0, 60).map(p => `<button type="button" class="tr-chip ${isF(p) ? "f" : ""}" onclick="trPerson('${p.id}')">🌱 ${E(treeNasab(p.id, 3))}${p.by ? ` <small>${p.by}هـ</small>` : ""}</button>`).join("")}</div>` : '<p class="tl-muted">لا توجد إضافات خلال السنة الأخيرة.</p>'; })()}
+      <div class="evr-nm-a" style="margin-top:10px;"><button type="button" class="btn-action btn-outline" onclick="trXlsxAsk()">📥 Excel بالأسماء والنسب</button><button type="button" class="btn-action btn-gold" onclick="trDua()">🤲 قائمة المتوفين للدعاء (طباعة)</button></div>`;
   }
   function defLvl() { let g = 1; while (g < 6) { const L = T.data.people.filter(p => T.gen[p.id] === g && !isF(p) && T.desc[p.id] > 0); if (L.length >= 4) return g; g++; } return 3; }
   window.trXlsx = women => loadSheetJS(() => {
@@ -843,6 +893,7 @@
   .tr-chips{display:flex;flex-wrap:wrap;gap:5px}.tr-chip{border:1.5px solid #C9D8EA;background:#F4F8FD;color:#1D4F91;border-radius:999px;padding:3px 11px;font-family:inherit;font-weight:700;cursor:pointer}.tr-chip.f{border-color:#EBC7DA;background:#FCF3F8;color:#A23B72}.tr-chip.d{opacity:.75}
   .tr-picks{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tr-picked{display:flex;justify-content:space-between;gap:8px;align-items:center;border:1.5px solid #C9D8EA;background:#F4F8FD;border-radius:12px;padding:8px 10px;color:#1D4F91}.tr-picked.f{border-color:#EBC7DA;background:#FCF3F8;color:#A23B72}.tr-picked button{border:none;background:none;cursor:pointer;font-weight:900;color:#B42318}
   .tr-kin{margin-top:12px;border:2px solid #C9A646;border-radius:16px;padding:14px;background:#FFFDF6}.tr-kin-t{font-size:1.1rem;line-height:1.9}.tr-kin-t span{background:#2F5233;color:#FFF7DC;border-radius:8px;padding:1px 10px;font-weight:900}.tr-kin-t.sm{font-size:.92rem;margin-top:4px}.tr-kin-t.sm span{background:#EEF5EE;color:#1E6B3A}
+  .tr-gens{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tr-gens span{background:#F2F7EE;border:1px solid #D7E6CF;border-radius:10px;padding:4px 10px;font-size:.8rem;color:#2F5233}.tr-gens b{margin-left:5px;font-size:.95rem}
   .tr-badge{display:inline-block;font-size:.75rem;font-weight:800;border-radius:999px;padding:2px 10px;background:#F2F2EE;color:#667085;margin:2px}.tr-badge.ok{background:#E6F4EA;color:#1E6B3A}.tr-badge.warn{background:#FFF4E5;color:#B54708}.tr-fn{color:#A23B72}
   .tr-prog{height:14px;background:#EFE8D3;border-radius:999px;overflow:hidden;margin-top:8px}.tr-prog>div{height:100%;background:linear-gradient(90deg,#C9A646,#2F5233)}
   .tr-chart{direction:ltr;overflow:auto;max-height:65vh;border:1px solid #E7DDBF;border-radius:12px;background:#FBF7EC}.tr-chart svg{display:block}
@@ -1024,7 +1075,7 @@
       return `<path d="${d}" fill="${on ? "#C9A646" : "url(#bark)"}" stroke="${on ? "#9C7A1E" : "#5C4128"}" stroke-width="${on ? 1.6 : 0.8}"/>`; }).join("");
     // الأوراق: ورقة شجر حقيقية لكل فرد واسمه عليها
     const nd = L.nodes.map(n => { const p = n.p, f = isF(p), on = hl[p.id], isSel = p.id === sel, par = L.pos[p.p], bi = BC ? BC.of(p.id) : -1, old = !p.p || T.gen[p.id] <= 2;
-      const grad = isSel || on ? "lgH" : p.d ? "lgO" : bi >= 0 ? "lgB" + bi : old ? "lgO" : f ? "lgF" : "lgM";
+      const grad = isSel || on ? "lgH" : p.d ? "lgO" : bi >= 0 ? "lgB" + bi : old ? "lgO" : isNew(p) ? "lgNew" : f ? "lgF" : "lgM";
       const edge = isSel ? "#B42318" : on ? "#B8891F" : p.d ? "#8C6E2A" : bi >= 0 ? BCOL[bi][0] : f ? "#A85C82" : "#3F7A2B";
       let ang = par ? Math.atan2(n.cy - par.cy, n.cx - par.cx) * 180 / Math.PI : -90; const mir = ang > 90 || ang < -90; if (mir) ang = 180 - ang; if (ang > 180) ang -= 360;
       ang = Math.max(-38, Math.min(30, ang * 0.45));
@@ -1032,7 +1083,7 @@
       return `<g class="trd-n" data-id="${p.id}" transform="translate(${n.cx.toFixed(0)},${n.cy.toFixed(0)})" style="cursor:pointer">
         <g transform="${mir ? "scale(-1,1) " : ""}rotate(${ang.toFixed(0)}) scale(${sx.toFixed(2)},${sy})" filter="url(#lfSh)"><path d="M-34,0 L-44,1.5" stroke="#5C4128" stroke-width="3" stroke-linecap="round"/><path d="${LEAF}" fill="url(#${grad})" stroke="${edge}" stroke-width="${isSel || on ? 2.6 : 1.1}" stroke-linejoin="round"${p.d ? ' stroke-dasharray="4 3"' : ""}/><path d="${VEINS}" stroke="${edge}" stroke-width="0.9" fill="none" opacity=".45"/></g>
         <text y="6" text-anchor="middle" font-size="17" font-weight="700" fill="${f && !old ? "#5E1238" : "#14301A"}" paint-order="stroke" stroke="rgba(255,255,255,.85)" stroke-width="3.4" stroke-linejoin="round">${E(nm)}${p.d ? " ✦" : ""}</text></g>`; }).join("");
-    const defs = `<defs><linearGradient id="bark" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6B4C2E"/><stop offset=".45" stop-color="#9A7651"/><stop offset="1" stop-color="#6B4C2E"/></linearGradient><radialGradient id="crownG"><stop offset="0" stop-color="#8CC46B" stop-opacity=".55"/><stop offset="1" stop-color="#8CC46B" stop-opacity="0"/></radialGradient></defs>`;
+    const defs = `<defs><linearGradient id="bark" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6B4C2E"/><stop offset=".45" stop-color="#9A7651"/><stop offset="1" stop-color="#6B4C2E"/></linearGradient><linearGradient id="lgNew" x1="0" y1="1" x2="0.3" y2="0"><stop offset="0" stop-color="#B8E986"/><stop offset="1" stop-color="#F0FFD9"/></linearGradient><radialGradient id="crownG"><stop offset="0" stop-color="#8CC46B" stop-opacity=".55"/><stop offset="1" stop-color="#8CC46B" stop-opacity="0"/></radialGradient></defs>`;
     return `${LEAFDEFS}${BC ? BC.defs : ""}${defs}<g id="trdG"><rect x="-4000" y="-4000" width="${L.W + 8000}" height="${L.H + 8000}" fill="transparent"/><g fill="url(#crownG)">${crown}</g>${trunk}${ln}${nd}</g>`;
   }
   function dSvg(L) { return T.full ? wholeSvg(L) : dSvgN(L); }
@@ -1064,7 +1115,7 @@
         </g>
         <text x="${DW / 2}" y="${sub ? 27 : 33}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${f && !old ? "#5E1238" : txt}" paint-order="stroke" stroke="rgba(255,255,255,.82)" stroke-width="3.2" stroke-linejoin="round">${E(nm)}</text>
         ${sub ? `<text x="${DW / 2}" y="41" text-anchor="middle" font-size="10" fill="${p.d ? "#6E4F00" : "#2F3F30"}" paint-order="stroke" stroke="rgba(255,255,255,.8)" stroke-width="2.6">${E(sub)}</text>` : ""}
-        ${p.d ? `<text x="${DW / 2 - 26}" y="17" font-size="11" fill="#8A6A00">✦</text>` : ""}
+        ${p.d ? `<text x="${DW / 2 - 26}" y="17" font-size="11" fill="#8A6A00">✦</text>` : ""}${isNew(p) ? `<g transform="translate(10,8)"><circle r="9" fill="#E7F6DD" stroke="#4E9A3C" stroke-width="1.2"/><text y="4.5" text-anchor="middle" font-size="11">🌱</text></g>` : ""}
         ${p.ph ? `<clipPath id="cp_${p.id}"><circle cx="${DW - 12}" cy="${DH - 6}" r="13"/></clipPath><circle cx="${DW - 12}" cy="${DH - 6}" r="14.5" fill="#fff" stroke="${edge}" stroke-width="1.2"/><image href="${p.ph}" x="${DW - 25}" y="${DH - 19}" width="26" height="26" clip-path="url(#cp_${p.id})" preserveAspectRatio="xMidYMid slice"/>` : ""}
         ${unsure(p) && T.edit ? `<circle cx="${DW - 16}" cy="8" r="7" fill="#F79009"/><text x="${DW - 16}" y="12" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">؟</text>` : ""}
         ${K.length ? `<g class="trd-t" data-t="${p.id}" transform="translate(${DW / 2},-4)"><circle r="10" fill="${op ? "#fff" : "#2E5A2F"}" stroke="#2E5A2F" stroke-width="1.5"/><text y="5" text-anchor="middle" font-size="14" font-weight="700" fill="${op ? "#2E5A2F" : "#fff"}">${op ? "−" : "+"}</text></g>` : ""}
