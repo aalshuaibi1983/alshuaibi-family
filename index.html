@@ -4601,11 +4601,11 @@ ${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.open
     const accRows = st.accounts.map((a, i) => `<tr><td class="c">${i + 1}</td><td>${hEsc(a.name)}</td><td class="n">${fmtAcc(a.opening)}</td><td class="n">${fmtAcc(a.receipts)}</td><td class="n">${fmtAcc(a.payments)}</td>${adjTd(a.adjust)}<td class="n"><strong>${fmtAcc(a.closing)}</strong></td></tr>`).join("");
     const listRows = list => list.length ? list.map(x => `<tr><td>${hEsc(x.type)}</td><td>${hEsc(x.account)}</td><td class="c">${fmtInt(x.count)}</td><td class="n">${fmtAcc(x.amount)}</td></tr>`).join("") : `<tr><td colspan="4" class="c">لا توجد</td></tr>`;
     const monthRows = st.months.map(m => `<tr><td class="c">${m.index}</td><td>${m.label}</td><td class="c">${fmtInt(m.count)}</td><td class="n">${fmtAcc(m.receipts)}</td><td class="n">${fmtAcc(m.payments)}</td>${adjTd(m.adjust)}<td class="n">${fmtAcc(m.receipts - m.payments + m.adjust)}</td><td class="n"><strong>${fmtAcc(m.cumulative)}</strong></td></tr>`).join("");
-    let no = 0;
-    const N = () => `قائمة (${++no})`;
+    let no = o.__suppStart || 0;
+    const N = () => o.__supp ? `ملحق (${++no})` : `قائمة (${++no})`;
 
-    let html = `<style>${OFFICIAL_CSS}</style><div class="fr">`;
-    html += `<div class="fr-cover">
+    let html = o.__supp ? "" : `<style>${OFFICIAL_CSS}</style><div class="fr">`;
+    if (!o.__supp) html += `<div class="fr-cover">
       <img src="${LOGO_SRC}" alt="الشعار">
       <h1>${hEsc(o.ofEntity)}</h1>
       <h2>التقرير المالي والقوائم المالية<br>${L.periodLong}</h2>${L.yearsNote ? `<div style="font-size:0.85rem; color:#4A554B; margin:-6px 0 10px;">(${L.yearsNote.replace(/^،\s*/, "")})</div>` : ""}
@@ -4618,7 +4618,7 @@ ${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.open
       <div><span class="fr-status ${o.isDraft ? "draft" : "final"}">${o.isDraft ? "مسودة للمراجعة — غير مدققة" : "نسخة نهائية معتمدة"}</span></div>
     </div>`;
 
-    html += `<div class="fr-section">${secHead("ملخص", "الملخص التنفيذي", "أبرز الأرقام " + L.period)}
+    if (!o.__supp) html += `<div class="fr-section">${secHead("ملخص", "الملخص التنفيذي", "أبرز الأرقام " + L.period)}
       <table><tbody>
         <tr><td>${L.opening}</td><td class="n">${fmtAcc(st.tot.opening)}</td></tr>
         <tr><td>إجمالي المقبوضات ${L.within}</td><td class="n">${fmtAcc(st.tot.receipts)}</td></tr>
@@ -4628,7 +4628,7 @@ ${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.open
         <tr class="tot"><td>${L.closing}</td><td class="n">${fmtAcc(st.tot.closing)}</td></tr>
       </tbody></table>${draftNote}</div>`;
 
-    html += `<div class="fr-section fr-break">${secHead(N(), "قائمة الأرصدة النقدية بالحسابات", `${L.period} — بالريال السعودي`)}
+    html += `<div class="fr-section fr-break">${secHead(N(), o.__supp ? "الأرصدة النقدية بالحسابات البنكية (أساس نقدي)" : "قائمة الأرصدة النقدية بالحسابات", `${L.period} — بالريال السعودي`)}
       <table><thead><tr><th>م</th><th>الحساب</th><th>${L.opening}</th><th>المقبوضات</th><th>المدفوعات</th>${hasAdj ? "<th>تسويات الأرصدة</th>" : ""}<th>الرصيد في نهاية الفترة</th></tr></thead>
       <tbody>${accRows}<tr class="tot"><td colspan="2">الإجمالي</td><td class="n">${fmtAcc(st.tot.opening)}</td><td class="n">${fmtAcc(st.tot.receipts)}</td><td class="n">${fmtAcc(st.tot.payments)}</td>${adjTd(st.tot.adjust)}<td class="n">${fmtAcc(st.tot.closing)}</td></tr></tbody></table>${draftNote}</div>`;
 
@@ -4688,9 +4688,9 @@ ${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.open
       notes.push(`<li><strong>حركات بلا تاريخ صالح:</strong> ${fmtInt(st.undated.length)} حركة لم يمكن تحديد تاريخها فلم تدخل في هذه الفترة: ${st.undated.map(x => hEsc(x.t.desc)).join("؛ ")}.</li>`);
     }
     notes.push(`<li><strong>المراجعة:</strong> ${o.isDraft ? "هذه النسخة مسودة لأغراض المراجعة والمطابقة من قِبل محاسب قانوني مرخص، ولا تُعد نهائية قبل اعتمادها." : "تمت مطابقة هذه القوائم واعتمادها وفق ما هو موضح في خانة التوقيعات أدناه."}</li>`);
-    html += `<div class="fr-section fr-notes${o.ofRecon ? "" : " fr-break"}">${secHead("إيضاحات", "إيضاحات حول القوائم المالية", "تُقرأ هذه الإيضاحات مع القوائم المالية وتعد جزءاً منها")}<ol>${notes.join("")}</ol></div>`;
+    if (!o.__supp) html += `<div class="fr-section fr-notes${o.ofRecon ? "" : " fr-break"}">${secHead("إيضاحات", "إيضاحات حول القوائم المالية", "تُقرأ هذه الإيضاحات مع القوائم المالية وتعد جزءاً منها")}<ol>${notes.join("")}</ol></div>`;
 
-    html += `<div class="fr-section">${secHead("اعتماد", "الإقرار والتوقيعات", "")}
+    if (!o.__supp) html += `<div class="fr-section">${secHead("اعتماد", "الإقرار والتوقيعات", "")}
       <div class="fr-sign">
         <div><strong>إعداد</strong>${hEsc(o.ofPreparerRole || "أمين الصندوق")}<br>الاسم: ${hEsc(o.ofPreparer) || "...................................."}<br>التوقيع: ..............................<br>التاريخ: ....../....../..........</div>
         <div><strong>اعتماد</strong>${hEsc(o.ofApproverRole || "رئيس المجلس الإداري")}<br>الاسم: ${hEsc(o.ofApprover) || "...................................."}<br>التوقيع: ..............................<br>التاريخ: ....../....../..........</div>
@@ -4711,7 +4711,7 @@ ${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.open
       html += `</div>`;
     }
 
-    html += `<div class="fr-foot">${hEsc(o.ofEntity)} — التقرير المالي والقوائم المالية ${L.period} — صدر بتاريخ ${today}${o.isDraft ? " — مسودة غير مدققة" : ""}</div></div>`;
+    if (!o.__supp) html += `<div class="fr-foot">${hEsc(o.ofEntity)} — التقرير المالي والقوائم المالية ${L.period} — صدر بتاريخ ${today}${o.isDraft ? " — مسودة غير مدققة" : ""}</div></div>`;
     return { html, st };
   }
 
@@ -5991,7 +5991,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "20 ديسمبر — 19";
+  const APP_VERSION = "21 ديسمبر — 20";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -9841,12 +9841,13 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 </div>
 </div>
 </div>
-<script src="qr.js?v=1919"></script>
-<script src="dec.js?v=1919"></script>
-<script src="audit.js?v=1919"></script>
-<script src="evx.js?v=1919"></script>
-<script src="tools.js?v=1919"></script>
-<script src="plus.js?v=1919"></script>
-<script src="tree.js?v=1919"></script>
-<script src="ux.js?v=1919"></script>
+<script src="qr.js?v=1920"></script>
+<script src="dec.js?v=1920"></script>
+<script src="audit.js?v=1920"></script>
+<script src="evx.js?v=1920"></script>
+<script src="npo.js?v=1920"></script>
+<script src="tools.js?v=1920"></script>
+<script src="plus.js?v=1920"></script>
+<script src="tree.js?v=1920"></script>
+<script src="ux.js?v=1920"></script>
 </body></html>
