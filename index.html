@@ -1163,9 +1163,11 @@
 <button data-tab="log" onclick="adminTab('log')" type="button"><span>🛡️</span>السجل والنسخ</button>
 <button data-tab="tools" onclick="adminTab('tools')" type="button"><span>🧰</span>أدوات المراجعة</button>
 <button data-tab="members" onclick="adminTab('members')" type="button"><span>👪</span>الأعضاء والتسجيل</button>
+<button data-tab="audit" onclick="adminTab('audit')" type="button"><span>🏛️</span>المراجعة والإقفال</button>
 </div>
 <div class="admin-hint" id="adminHint">اختر قسماً من الأعلى لعرض أدواته. اضغط القسم المفتوح مرة أخرى لإغلاقه.</div>
 <div class="admin-grid">
+<div class="admin-box" style="grid-column: span 2;" id="hubBox"><h4>🏛️ المراجعة والإقفال والمشاريع</h4><div id="hubBody"><p style="color:var(--text-muted)">⏳ جارٍ التحميل…</p></div></div>
 <div class="admin-box" style="grid-column: span 2;" id="admMembersBox"><h4>👪 الأعضاء والتسجيل</h4><p style="margin:0 0 8px;color:var(--text-muted);font-size:.85rem;">طلبات تسجيل أفراد الأسرة وإعدادات صفحة التسجيل، وربط أسماء المساهمين بأسمائهم في المشجرة.</p><div class="au-tabs" id="admMemTabs"><button type="button" data-t="join" onclick="trMembers('join')">📝 طلبات التسجيل</button><button type="button" data-t="contrib" onclick="trMembers('contrib')">🔗 ربط المساهمين بالمشجرة</button></div><div id="admMemBody"></div></div>
 <!-- Box 1: Add Supporter -->
 <div class="admin-box" style="grid-column: span 2;">
@@ -5991,7 +5993,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "21 ديسمبر — 24";
+  const APP_VERSION = "21 ديسمبر — 25";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -8508,7 +8510,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   const ADMIN_TAB_MAP = [["إضافة داعم", "entry"], ["تحديث البيانات من ملف", "entry"], ["المزامنة التلقائية", "entry"], ["إدارة المساهمين", "entry"],
     ["التقرير المالي والقوائم", "reports"], ["التقارير الشهرية", "reports"], ["التقارير الدورية", "reports"],
     ["بنود المصروفات", "finance"], ["المطابقة البنكية", "finance"], ["بدء سنة مالية", "finance"],
-    ["قائمة غير المساهمين", "contrib"], ["حسابات المجلس ورؤساء اللجان", "users"], ["سجل التعديلات", "log"], ["النسخ الاحتياطي", "log"], ["أدوات المراجعة", "tools"], ["الأعضاء والتسجيل", "members"]];
+    ["قائمة غير المساهمين", "contrib"], ["حسابات المجلس ورؤساء اللجان", "users"], ["سجل التعديلات", "log"], ["النسخ الاحتياطي", "log"], ["أدوات المراجعة", "tools"], ["الأعضاء والتسجيل", "members"], ["المراجعة والإقفال", "audit"]];
   function initAdminTabs() {
     document.querySelectorAll("#adminPanel .admin-box").forEach(b => {
       const h = (b.querySelector("h4") || {}).textContent || "";
@@ -9841,13 +9843,14 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 </div>
 </div>
 </div>
-<script src="qr.js?v=1924"></script>
-<script src="dec.js?v=1924"></script>
-<script src="audit.js?v=1924"></script>
-<script src="evx.js?v=1924"></script>
-<script src="npo.js?v=1924"></script>
-<script src="tools.js?v=1924"></script>
-<script src="plus.js?v=1924"></script>
-<script src="tree.js?v=1924"></script>
-<script src="ux.js?v=1924"></script>
+<script src="qr.js?v=1925"></script>
+<script src="dec.js?v=1925"></script>
+<script src="audit.js?v=1925"></script>
+<script src="evx.js?v=1925"></script>
+<script src="npo.js?v=1925"></script>
+<script src="hub.js?v=1925"></script>
+<script src="tools.js?v=1925"></script>
+<script src="plus.js?v=1925"></script>
+<script src="tree.js?v=1925"></script>
+<script src="ux.js?v=1925"></script>
 </body></html>

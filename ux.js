@@ -455,7 +455,7 @@
     }
     /* لوحة التحكم */
     #adminPanel{border:1px solid #E1E8E1;border-top:4px solid var(--gold);box-shadow:0 6px 18px rgba(16,40,20,.06)}
-    #adminPanel .admin-tabs{grid-template-columns:repeat(8,minmax(0,1fr))}
+    #adminPanel .admin-tabs{grid-template-columns:repeat(9,minmax(0,1fr))}
     #adminPanel .admin-tabs button{border-bottom-width:1px;min-height:54px;flex-direction:column;gap:2px;font-weight:600}
     #adminPanel .admin-tabs button span{font-size:1.25rem}
     #adminPanel.has-tab .admin-grid{grid-template-columns:1fr}

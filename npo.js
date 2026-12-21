@@ -88,7 +88,7 @@
   }
   function corrUi(f) {
     let list = [];
-    try { const R = npoCompute({ range: { from: "1900-01-01", to: "2999-12-31" } }); list = R.xferList.filter(x => R.clsOf(x.from) !== R.clsOf(x.to)); } catch (e) { return ""; }
+    try { const dr = unifiedDateRange(); if (!dr.min) return ""; const R = npoCompute({ range: { from: dr.min, to: dr.max } }); list = R.xferList.filter(x => R.clsOf(x.from) !== R.clsOf(x.to)); } catch (e) { return ""; }
     if (!list.length) return "";
     const C = f.corrections || [];
     return `<div class="fi-note" style="margin-top:12px"><b>التحويلات بين حساب مقيد وحساب غير مقيد:</b> حدد طبيعة كل تحويل. «تصحيح إيداع بالخطأ»: مبلغ أُودع في الحساب الخطأ ثم نُقل لحسابه الصحيح. «تصحيح صرف بالخطأ»: مصروف دُفع من الحساب الخطأ ثم عُوّض. التصحيحات لا تظهر تحويلاً بين فئات صافي الأصول، بل يُعاد تصنيف الإيراد أو المصروف لفئته الصحيحة.</div>
@@ -153,6 +153,13 @@
       if (b) { kind[a.i] = "xferOut"; kind[b.i] = "xferIn"; used.add(a.i); used.add(b.i); pairOf[a.i] = b.i; pairOf[b.i] = a.i; }
     });
     const inR = e => e.g >= from && e.g <= to;
+    // مدفوعات المشاريع المرسملة (أعمال تحت التنفيذ) من سجل المشاريع
+    const PROJ = (window.hubProjects ? window.hubProjects() : []).filter(p => p.capitalize !== false && p.account);
+    const projOf = {};
+    E2.forEach(e => { if (kind[e.i] || !e.exp || e.rev) return; const p = PROJ.find(q => q.account === e.acc); if (p && !/رسوم تحويل|عموله/.test(normAr((e.t.type || "") + " " + (e.t.desc || "")))) { kind[e.i] = "capex"; projOf[e.i] = p; } });
+    const yrs = (a, b) => Math.max(0, (Date.parse(b) - Date.parse(a)) / (365.25 * 86400000));
+    const projAt = (p, date) => { const cost = r2(E2.filter(e => projOf[e.i] === p && e.g <= date).reduce((s2, e) => s2 + e.exp, 0)); const dep = p.completed && date >= p.completed ? r2(Math.min(cost, cost * (Number(p.depRate) || 0) / 100 * yrs(p.completed, date))) : 0; return { cost, dep, net: r2(cost - dep) }; };
+    const projs = PROJ.map(p => { const o0 = projAt(p, prevDay(from)), o1 = projAt(p, to); return { p, name: p.name, cls: clsOf(p.account), open: o0, close: o1, capex: r2(E2.filter(e => projOf[e.i] === p && inR(e)).reduce((s2, e) => s2 + e.exp, 0)), depP: r2(o1.dep - o0.dep), done: !!(p.completed && p.completed <= to) }; }).filter(x => x.open.cost || x.close.cost || x.capex);
     // السلف: الرصيد المتراكم؛ إن سُدد أكثر مما سُجل استلامه فالفرق سلف قائمة قبل بداية السجلات
     let run = 0, minRun = 0;
     E2.forEach(e => { if (kind[e.i] === "loanIn") run += e.rev; if (kind[e.i] === "loanOut") run -= e.exp; minRun = Math.min(minRun, run); });
@@ -246,6 +253,7 @@
         cr.__line = ly;
       }
     });
+    projs.forEach(x => { if (x.depP > 0.004) { const l = "استهلاك " + x.name; add(exp, l, x.cls, x.depP); expFn[l] = "ga"; } });
     invs.forEach(x => { gains[x.cls] = r2((gains[x.cls] || 0) + x.gain); });
     (st.adjInRange || []).forEach(a => { const c = clsOf(a.acc); adj[c] = r2((adj[c] || 0) + a.amount); });
     // صافي الأصول في بداية الفترة ونهايتها لكل فئة
@@ -253,6 +261,7 @@
     st.accounts.forEach(a => { const c = clsOf(a.name); cashOpen[c] = r2(cashOpen[c] + a.opening); cashClose[c] = r2(cashClose[c] + a.closing); });
     invs.forEach(x => { invOpen[x.cls] = r2(invOpen[x.cls] + x.open); invClose[x.cls] = r2(invClose[x.cls] + x.close); });
     { const hO = heldBal(prevDay(from)), hC = heldBal(to); Object.keys(hO).forEach(c => { cashOpen.U = r2(cashOpen.U - hO[c]); cashOpen[c] = r2(cashOpen[c] + hO[c]); }); Object.keys(hC).forEach(c => { cashClose.U = r2(cashClose.U - hC[c]); cashClose[c] = r2(cashClose[c] + hC[c]); }); }
+    projs.forEach(x => { invOpen[x.cls] = r2(invOpen[x.cls] + x.open.net); invClose[x.cls] = r2(invClose[x.cls] + x.close.net); });
     const naOpen = blank(), naClose = blank(), change = blank(), diff = blank();
     classes.forEach(c => {
       naOpen[c] = r2(cashOpen[c] + invOpen[c] - (c === "U" ? loansOpen : 0));
@@ -269,10 +278,11 @@
       invWd: r2(E2.filter(e => inR(e) && kind[e.i] === "invWd").reduce((s, e) => s + e.rev, 0)),
       loanIn: r2(loanMoves.filter(e => kind[e.i] === "loanIn").reduce((s, e) => s + e.rev, 0)),
       loanOut: r2(loanMoves.filter(e => kind[e.i] === "loanOut").reduce((s, e) => s + e.exp, 0)),
+      capex: r2(projs.reduce((s2, x) => s2 + x.capex, 0)),
       xferGross: r2(E2.filter(e => inR(e) && kind[e.i] === "xferIn").reduce((s, e) => s + e.rev, 0))
     };
     const xferList = E2.filter(e => inR(e) && kind[e.i] === "xferOut").map(a => ({ g: a.g, from: a.acc, amount: a.exp, to: (E2.find(b => kind[b.i] === "xferIn" && Math.abs(b.rev - a.exp) < 0.005 && Math.abs(dayDiff(b.g, a.g)) <= 1 && b.acc !== a.acc) || {}).acc || "", desc: a.t.desc || "" }));
-    return { corrList, earList, f, RST, classes, clsOf, st, range, from, to, invs, preLoans, loansOpen, loansClose, loanMoves, rev, exp, expFn, gains, adj, xfer, xferList, cashOpen, cashClose, invOpen, invClose, naOpen, naClose, change, diff, sumC, flows, kind, E2 };
+    return { projs, corrList, earList, f, RST, classes, clsOf, st, range, from, to, invs, preLoans, loansOpen, loansClose, loanMoves, rev, exp, expFn, gains, adj, xfer, xferList, cashOpen, cashClose, invOpen, invClose, naOpen, naClose, change, diff, sumC, flows, kind, E2 };
   }
   window.npoCompute = npoCompute;
 
@@ -300,10 +310,10 @@
     const rstKeys = cls.filter(c => c !== "U");
     const anyR = rstKeys.length > 0;
     const entity = f.legalName || o.ofEntity;
-    const totAssetsC = r2(st.tot.closing + R.invs.reduce((s, x) => s + x.close, 0)), totAssetsO = r2(st.tot.opening + R.invs.reduce((s, x) => s + x.open, 0));
+    const totAssetsC = r2(st.tot.closing + R.invs.reduce((s, x) => s + x.close, 0) + R.projs.reduce((s, x) => s + x.close.net, 0)), totAssetsO = r2(st.tot.opening + R.invs.reduce((s, x) => s + x.open, 0) + R.projs.reduce((s, x) => s + x.open.net, 0));
     const naTotC = R.sumC(R.naClose), naTotO = R.sumC(R.naOpen);
     let nNo = 0; const NT = {}; const nt = k => (NT[k] = NT[k] || ++nNo);
-    ["org", "basis", "policy", "cash", "inv", "loans", "na", "rev", "exp", "zakat", "xfer", "rp", "compl", "subs", "approve"].forEach(nt);
+    ["org", "basis", "policy", "cash", "inv"].concat(R.projs.length ? ["proj"] : []).concat(["loans", "na", "rev", "exp", "zakat", "xfer", "rp", "compl", "subs", "approve"]).forEach(nt);
     let html = `<style>${OFFICIAL_CSS}${CSS_EXTRA}</style><div class="fr">`;
     // الغلاف
     html += `<div class="fr-cover">
@@ -345,6 +355,7 @@
       <tr class="sec"><td colspan="4">الأصول</td></tr>
       <tr class="sub"><td>النقد لدى البنوك</td><td class="nt">${nt("cash")}</td><td class="n">${A(st.tot.closing)}</td><td class="n">${A(st.tot.opening)}</td></tr>${cashRows}
       ${R.invs.length ? `<tr class="sub"><td>الاستثمارات (محافظ استثمارية)</td><td class="nt">${nt("inv")}</td><td class="n">${A(R.invs.reduce((s, x) => s + x.close, 0))}</td><td class="n">${A(R.invs.reduce((s, x) => s + x.open, 0))}</td></tr>${invRows}` : ""}
+      ${R.projs.map(x => `<tr class="sub"><td>${x.done ? "مباني وتجهيزات" : "مشروعات تحت التنفيذ"} — ${E(x.name)}${x.close.dep ? " (بالصافي بعد الاستهلاك)" : ""}</td><td class="nt">${nt("proj")}</td><td class="n">${A(x.close.net)}</td><td class="n">${A(x.open.net)}</td></tr>`).join("")}
       <tr class="tot"><td>إجمالي الأصول</td><td></td><td class="n">${A(totAssetsC)}</td><td class="n">${A(totAssetsO)}</td></tr>
       <tr class="sec"><td colspan="4">الالتزامات</td></tr>
       <tr><td>سلف مستلمة من أطراف ذات علاقة (أفراد الأسرة) — بدون عوائد</td><td class="nt">${nt("loans")}</td><td class="n">${A(R.loansClose)}</td><td class="n">${A(R.loansOpen)}</td></tr>
@@ -393,7 +404,7 @@
 
     // (4) التدفقات النقدية — الطريقة المباشرة
     const F = R.flows;
-    const opNet = r2(F.opRec - F.opPay + F.adj), invNet = r2(F.invWd - F.invDep), finNet = r2(F.loanIn - F.loanOut), netCh = r2(opNet + invNet + finNet);
+    const opNet = r2(F.opRec - F.opPay + F.adj), invNet = r2(F.invWd - F.invDep - F.capex), finNet = r2(F.loanIn - F.loanOut), netCh = r2(opNet + invNet + finNet);
     const lines = obj => Object.keys(obj).sort((a, b) => obj[b] - obj[a]).map(l => `<tr><td style="padding-right:22px">${E(l)}</td><td class="n">${A(obj[l])}</td></tr>`).join("");
     const negLines = obj => Object.keys(obj).sort((a, b) => obj[b] - obj[a]).map(l => `<tr><td style="padding-right:22px">${E(l)}</td><td class="n">${A(-obj[l])}</td></tr>`).join("");
     html += `<div class="fr-section fr-break">${secHead("قائمة (4)", "قائمة التدفقات النقدية", `${periodTxt} — الطريقة المباشرة — بالريال السعودي`)}
@@ -406,6 +417,7 @@
       <tr class="sec"><td colspan="2">التدفقات النقدية من الأنشطة الاستثمارية</td></tr>
       <tr><td>المحوَّل إلى المحافظ الاستثمارية</td><td class="n">${A(-F.invDep)}</td></tr>
       <tr><td>المسترد من المحافظ الاستثمارية (أصل وأرباح)</td><td class="n">${A(F.invWd)}</td></tr>
+      ${R.projs.filter(x => x.capex).map(x => `<tr><td>مدفوعات ${E(x.name)} (أعمال تحت التنفيذ)</td><td class="n">${A(-x.capex)}</td></tr>`).join("")}
       <tr class="tot"><td>صافي النقد من الأنشطة الاستثمارية</td><td class="n">${A(invNet)}</td></tr>
       <tr class="sec"><td colspan="2">التدفقات النقدية من الأنشطة التمويلية</td></tr>
       <tr><td>سلف مستلمة من أطراف ذات علاقة</td><td class="n">${A(F.loanIn)}</td></tr>
@@ -434,7 +446,7 @@
       <li><b>المصروفات:</b> تُثبت عند تكبدها، وتُبوب حسب الوظيفة إلى مصروفات البرامج والأنشطة والمصروفات العمومية والإدارية. لم تُسجل مصروفات مستحقة غير مدفوعة في نهاية الفترة حسب علم الإدارة.</li>
       <li><b>الاستثمارات:</b> تُقاس المحافظ الاستثمارية بقيمتها كما في آخر كشف صادر من مدير المحفظة، ويُثبت الفرق بين القيمة والمبالغ المستثمرة أرباحاً أو خسائر استثمار في قائمة الأنشطة.</li>
       <li><b>النقد:</b> يتمثل في أرصدة الحسابات البنكية الجارية باسم الصندوق، ولا يحتفظ الصندوق بنقد في الصندوق (الخزينة).</li>
-      <li><b>الأصول الثابتة:</b> لا يملك الصندوق أصولاً ثابتة مسجلة باسمه في نهاية الفترة؛ وتُحمّل مشتريات الأدوات والتجهيزات منخفضة القيمة على المصروفات عند الشراء.</li>
+      ${R.projs.length ? `<li><b>المشروعات تحت التنفيذ والأصول الثابتة:</b> تُرسمل تكاليف إنشاء ${R.projs.map(x => E(x.name)).join("، ")} ضمن «مشروعات تحت التنفيذ» بالتكلفة، وتُحوَّل عند الاكتمال إلى «مباني وتجهيزات» وتُستهلك بطريقة القسط الثابت (${R.projs.map(x => (Number(x.p.depRate) || 0) + "% سنوياً").join("، ")}). وتُحمّل مشتريات الأدوات والتجهيزات منخفضة القيمة على المصروفات عند الشراء.</li>` : `<li><b>الأصول الثابتة:</b> لا يملك الصندوق أصولاً ثابتة مسجلة باسمه في نهاية الفترة؛ وتُحمّل مشتريات الأدوات والتجهيزات منخفضة القيمة على المصروفات عند الشراء.</li>`}
       <li><b>الزكاة الشرعية على الصندوق:</b> الصندوق منشأة غير هادفة للربح ولا تخضع أمواله لزكاة عروض التجارة.</li></ol>`;
     nts += N("cash", "النقد لدى البنوك") + `<table><thead><tr><th>الحساب</th><th>البنك</th><th>${E(fmtDateAr(R.to))}م</th><th>${E(fmtDateAr(prevDay(R.from)))}م</th><th>آخر مطابقة مع كشف البنك</th></tr></thead><tbody>
       ${st.accounts.filter(a => Math.abs(a.closing) > 0.004 || Math.abs(a.opening) > 0.004).map(a => { const b = bank[a.name]; return `<tr><td>${E(a.name)}${R.RST[a.name] != null ? " <small>(مقيد)</small>" : ""}</td><td class="c">${E((f.accBanks || {})[a.name] || "—")}</td><td class="n">${A(a.closing)}</td><td class="n">${A(a.opening)}</td><td class="c">${b && b.date ? `${E(fmtDateAr(b.date))}م — كشف البنك ${A(b.balance)}` : "—"}</td></tr>`; }).join("")}
@@ -443,6 +455,9 @@
     nts += N("inv", "الاستثمارات") + (R.invs.length ? `<table><thead><tr><th>المحفظة</th><th>الفئة</th><th>بداية الفترة</th><th>المحوَّل إليها</th><th>المسترد منها</th><th>الأرباح / (الخسائر)</th><th>نهاية الفترة</th><th>تاريخ آخر كشف</th></tr></thead><tbody>
       ${R.invs.map(x => `<tr><td>${E(x.name)}${x.iban ? `<br><small dir="ltr">${E(String(x.iban).replace(/^(.{4}).*(.{4})$/, "$1 •••• $2"))}</small>` : ""}</td><td class="c">${x.cls === "U" ? "غير مقيدة" : "مقيدة"}</td><td class="n">${A(x.open)}</td><td class="n">${A(x.dep)}</td><td class="n">${A(x.wd)}</td><td class="n">${A(x.gain)}</td><td class="n">${A(x.close)}</td><td class="c">${x.valDate ? E(fmtDateAr(x.valDate)) + "م" : "—"}</td></tr>`).join("")}
       </tbody></table><p class="fr-p">تُدار المحافظ لدى جهات استثمارية مرخصة باسم الصندوق، وتتبع أموال كل محفظة فئة الحساب الذي مُوّلت منه.</p>` : `<p class="fr-p">لا توجد استثمارات في نهاية الفترة.</p>`);
+    if (R.projs.length) nts += N("proj", "المشروعات تحت التنفيذ") + R.projs.map(x => { const p = x.p, ct = (p.contracts || []).reduce((s, c) => s + Number(c.value || 0), 0); return `<p class="fr-p"><b>${E(x.name)}:</b> الحالة ${E(p.status || "")}، ونسبة الإنجاز ${Number(p.progress || 0)}%${p.start ? `، وتاريخ البدء ${dAr(p.start)}` : ""}${p.end ? `، والانتهاء المتوقع ${dAr(p.end)}` : ""}${p.completed ? `، واكتمل وسُلّم بتاريخ ${dAr(p.completed)}` : ""}. الميزانية المعتمدة ${A(p.budget)} ر.س${ct ? `، وقيمة العقود المبرمة ${A(ct)} ر.س` : ""}. يُموَّل المشروع من حساب مستقل (${E(p.account)}) من تبرعات مخصصة له.</p>
+      <table><tbody><tr><td>التكلفة المتراكمة في بداية الفترة</td><td class="n">${A(x.open.cost)}</td></tr><tr><td>المدفوع خلال الفترة</td><td class="n">${A(x.capex)}</td></tr><tr class="tot"><td>التكلفة المتراكمة في نهاية الفترة</td><td class="n">${A(x.close.cost)}</td></tr>${x.close.dep ? `<tr><td>مجمع الاستهلاك</td><td class="n">${A(-x.close.dep)}</td></tr><tr class="tot"><td>صافي القيمة الدفترية</td><td class="n">${A(x.close.net)}</td></tr>` : ""}
+      ${ct && x.close.cost < ct ? `<tr><td>الارتباطات الرأسمالية المتبقية (عقود لم تُدفع بعد)</td><td class="n">${A(ct - x.close.cost)}</td></tr>` : ""}</tbody></table>`; }).join("");
     nts += N("loans", "سلف مستلمة من أطراف ذات علاقة") + `<p class="fr-p">تمثل مبالغ قدمها بعض أفراد الأسرة لتسيير أعمال الصندوق وأنشطته دون أي عوائد، وتُسدد من موارد الصندوق.</p>
       <table><tbody><tr><td>الرصيد في بداية الفترة</td><td class="n">${A(R.loansOpen)}</td></tr>
       ${R.loanMoves.map(e => `<tr><td style="padding-right:22px">${E(fmtDateAr(e.g))}م — ${E(e.t.desc || "")}</td><td class="n">${R.kind[e.i] === "loanIn" ? A(e.rev) : A(-e.exp)}</td></tr>`).join("")}
@@ -455,14 +470,19 @@
       <tr class="tot"><td>الإجمالي</td><td class="n">${A(rU(revTot))}</td>${anyR ? `<td class="n">${A(rR(revTot))}</td>` : ""}<td class="n">${A(rT(revTot))}</td></tr></tbody></table><p class="fr-p">جميع التبرعات والمساهمات نقدية ومن أفراد الأسرة${Object.keys(R.rev).some(l => /دعم|تبرع/.test(l)) ? "، وما ورد من خارج الأسرة — إن وجد — يخضع لترخيص جمع التبرعات من جهة الإشراف" : ""}، ولم يتلقَّ الصندوق تبرعات عينية خلال الفترة.</p>${R.earList.filter(x => x.g >= R.from && x.g <= R.to).map(x => `<p class="fr-p">تتضمن الإيرادات المقيدة تبرعاً مخصصاً منذ استلامه لـ«${E(x.c)}» بمبلغ ${A(x.amount)} ر.س بتاريخ ${E(fmtDateAr(x.g))}م (${E(x.desc)})، استُلم في حساب ${E(x.acc)}${x.xferDate ? ` ثم حُوّل إلى الحساب المستقل للمشروع بتاريخ ${E(fmtDateAr(x.xferDate))}م` : " ويُحتفظ به لحين تحويله إلى الحساب المستقل للمشروع"}، ولذلك أُثبت إيراداً مقيداً ولم يُعامل تحويله تحويلاً بين فئات صافي الأصول.</p>`).join("")}`;
     nts += N("exp", "المصروفات حسب الوظيفة") + `<table><thead><tr><th>البند</th><th>الوظيفة</th><th>المبلغ</th></tr></thead><tbody>${Object.keys(R.exp).map(l => `<tr><td>${E(l)}</td><td class="c">${R.expFn[l] === "ga" ? "عمومية وإدارية" : "برامج وأنشطة"}</td><td class="n">${A(rT(R.exp[l]))}</td></tr>`).join("")}
       <tr class="tot"><td colspan="2">الإجمالي</td><td class="n">${A(rT(expTot))}</td></tr></tbody></table><p class="fr-p">لا يتقاضى أعضاء المجلس أو اللجان أي مكافآت أو رواتب من الصندوق، ولا يوجد موظفون بأجر خلال الفترة.</p>`;
-    nts += N("zakat", "أموال الزكاة") + `<p class="fr-p">تُودع أموال الزكاة في حساب مستقل ولا تُخلط بغيرها، وتُصرف لمستحقيها وفق المصارف الشرعية بعد دراسة الحالات.</p><table><tbody>
+    const chr = R.E2.filter(e => e.g >= R.from && e.g <= R.to && !R.kind[e.i] && e.exp && /زكا|صدق/.test(normAr(e.acc)) && !/رسوم تحويل|عموله/.test(normAr((e.t.type || "") + " " + (e.t.desc || ""))));
+    const chrCase = chr.filter(e => e.t.case && e.t.case.id !== "general"), chrGen = chr.filter(e => e.t.case && e.t.case.id === "general"), chrNo = chr.filter(e => !e.t.case);
+    const sumE = L2 => A(L2.reduce((s2, e) => s2 + e.exp, 0));
+    nts += N("zakat", "أموال الزكاة والصدقات") + `<p class="fr-p">تُودع أموال الزكاة والصدقات في حسابات مستقلة ولا تُخلط بغيرها، وتُصرف لمستحقيها وفق المصارف الشرعية بعد دراسة الحالات من لجنة شؤون الأسرة واعتمادها، مع الحفاظ على سرية بيانات المستفيدين.</p>
+      ${chr.length ? `<table><thead><tr><th>عمليات الصرف من حسابي الزكاة والصدقات</th><th>العدد</th><th>المبلغ</th></tr></thead><tbody><tr><td>مرتبطة بحالات معتمدة (برقم الحالة)</td><td class="c">${chrCase.length}</td><td class="n">${sumE(chrCase)}</td></tr>${chrGen.length ? `<tr><td>صرف عام بقرار المجلس</td><td class="c">${chrGen.length}</td><td class="n">${sumE(chrGen)}</td></tr>` : ""}${chrNo.length ? `<tr><td>غير مرتبطة بحالة في السجلات</td><td class="c">${chrNo.length}</td><td class="n">${sumE(chrNo)}</td></tr>` : ""}<tr class="tot"><td>الإجمالي</td><td class="c">${chr.length}</td><td class="n">${sumE(chr)}</td></tr></tbody></table>` : ""}
+      <p class="fr-p"><b>حساب الزكاة:</b></p><table><tbody>
       <tr><td>رصيد الزكاة في بداية الفترة</td><td class="n">${A(zk.reduce((s, a) => s + a.opening, 0))}</td></tr><tr><td>الزكاة المحصّلة</td><td class="n">${A(zakatIn)}</td></tr><tr><td>الزكاة المصروفة لمستحقيها ورسومها البنكية</td><td class="n">${A(-zakatOut)}</td></tr>
       <tr><td>صافي التحويلات الداخلية وتسويات الأرصدة (إيضاح ${nt("xfer")})</td><td class="n">${A(zk.reduce((s, a) => s + a.closing - a.opening, 0) - zakatIn + zakatOut)}</td></tr>
       <tr class="tot"><td>رصيد الزكاة في نهاية الفترة</td><td class="n">${A(zk.reduce((s, a) => s + a.closing, 0))}</td></tr></tbody></table>`;
     nts += N("xfer", "التحويلات الداخلية بين الحسابات") + (R.xferList.length ? `<table><thead><tr><th>التاريخ</th><th>من حساب</th><th>إلى حساب</th><th>المبلغ</th><th>البيان</th></tr></thead><tbody>${R.xferList.map(x => `<tr><td class="c">${E(fmtDateAr(x.g))}م</td><td>${E(x.from)}</td><td>${E(x.to)}</td><td class="n">${A(x.amount)}</td><td>${E(x.desc)}</td></tr>`).join("")}</tbody></table><p class="fr-p">لا تُعد هذه التحويلات إيراداً أو مصروفاً، وما كان منها بين حساب غير مقيد وحساب مقيد يظهر في بند «تحويلات بين فئات صافي الأصول» ما لم يكن تصحيحاً لخطأ.</p>` : `<p class="fr-p">لا توجد تحويلات داخلية خلال الفترة.</p>`)
       + (R.corrList.filter(x => x.g >= R.from && x.g <= R.to).length ? `<p class="fr-p"><b>تصحيح أخطاء الإيداع والصرف:</b></p><ol>${R.corrList.filter(x => x.g >= R.from && x.g <= R.to).map(x => `<li>تحويل ${A(x.amount)} ر.س من حساب ${E(x.from)} إلى حساب ${E(x.to)} بتاريخ ${E(fmtDateAr(x.g))}م: ${E(x.note || (x.kind === "rev" ? "تصحيح إيداع في حساب خطأ" : "تصحيح صرف من حساب خطأ"))}. ${x.kind === "rev" ? `أُعيد تصنيف المبلغ إيراداً ضمن ${fam(R.clsOf(x.to))} بدلاً من ${fam(R.clsOf(x.from))}` : `أُعيد تصنيف المبلغ مصروفاً من ${fam(R.clsOf(x.from))} بدلاً من ${fam(R.clsOf(x.to))}${x.__line ? ` (بند «${E(x.__line)}»)` : ""}`}، ولم يُعامل التحويل تحويلاً بين فئات صافي الأصول.</li>`).join("")}</ol>` : "");
     nts += N("rp", "المعاملات مع الأطراف ذات العلاقة") + `<p class="fr-p">الأطراف ذات العلاقة هم أعضاء المجلس واللجان وأفراد الأسرة. تتمثل المعاملات معهم في المساهمات السنوية والتبرعات المقدمة منهم، والسلف الموضحة في إيضاح (${nt("loans")})، ومساعدات الأسر المحتاجة التي تُصرف وفق ضوابط المجلس. لا توجد معاملات بعوائد أو بشروط تفضيلية.</p>`;
-    nts += N("compl", "الالتزام بالأنظمة") + `<ol><li>جميع حسابات الصندوق البنكية والاستثمارية باسمه، ويتم الصرف بتوقيع مزدوج وفق صلاحيات المجلس.</li><li>يحتفظ الصندوق بالسجلات والمستندات المالية وصور هويات المتعاملين لمدة لا تقل عن عشر سنوات وفق القواعد المنظمة ونظام مكافحة غسل الأموال وتمويل الإرهاب.</li><li>لا يجمع الصندوق تبرعات من خارج الأسرة إلا بعد الحصول على الترخيص اللازم من جهة الإشراف.</li><li>الترخيص ساري المفعول حتى ${dAr(f.licenseExpiry)}.</li></ol>`;
+    nts += N("compl", "الالتزام بالأنظمة") + `<ol><li>جميع حسابات الصندوق البنكية والاستثمارية باسمه، ويتم الصرف بتوقيع مزدوج وفق صلاحيات المجلس.</li><li>يحتفظ الصندوق بالسجلات والمستندات المالية وصور هويات المتعاملين لمدة لا تقل عن عشر سنوات وفق القواعد المنظمة ونظام مكافحة غسل الأموال وتمويل الإرهاب.</li><li>لا يجمع الصندوق تبرعات من خارج الأسرة إلا بعد الحصول على الترخيص اللازم من جهة الإشراف.</li><li>الترخيص ساري المفعول حتى ${dAr(f.licenseExpiry)}.</li>${(() => { if (!window.hubDocStats) return ""; const D = window.hubDocStats(R.from, R.to); return D.all.length ? `<li>المصروفات المؤيدة بمستندات مرفقة في سجلات الصندوق: ${D.has.length} من ${D.all.length} عملية، وتمثل ${D.amt ? Math.round(D.amtHas / D.amt * 100) : 100}% من إجمالي مبالغ المصروفات.</li>` : ""; })()}${window.hubLockTo && window.hubLockTo() ? `<li>سجلات الصندوق مقفلة ضد التعديل حتى ${dAr(window.hubLockTo())} بعد اعتماد القوائم المالية لتلك الفترة.</li>` : ""}</ol>`;
     nts += N("subs", "الأحداث اللاحقة") + `<p class="fr-p">لم تقع — حسب علم المجلس — أحداث لاحقة لتاريخ ${dAr(R.to)} تتطلب تعديل هذه القوائم أو الإفصاح عنها.</p>`;
     nts += N("approve", "اعتماد القوائم المالية") + `<p class="fr-p">اعتمد ${E(f.governing)} هذه القوائم المالية بتاريخ ${dAr(f.approveDate)}.</p>`;
     nts += `${draftNote}</div>`;
@@ -514,7 +534,8 @@
       line("النقد لدى البنوك", [st.tot.closing, st.tot.opening]);
       st.accounts.forEach(a => { if (a.closing || a.opening) line("   " + a.name, [a.closing, a.opening]); });
       line("الاستثمارات", [R.invs.reduce((s, x) => s + x.close, 0), R.invs.reduce((s, x) => s + x.open, 0)]);
-      line("إجمالي الأصول", [st.tot.closing + R.invs.reduce((s, x) => s + x.close, 0), st.tot.opening + R.invs.reduce((s, x) => s + x.open, 0)], true);
+      R.projs.forEach(x => line((x.done ? "مباني وتجهيزات — " : "مشروعات تحت التنفيذ — ") + x.name, [x.close.net, x.open.net]));
+      line("إجمالي الأصول", [st.tot.closing + R.invs.reduce((s, x) => s + x.close, 0) + R.projs.reduce((s, x) => s + x.close.net, 0), st.tot.opening + R.invs.reduce((s, x) => s + x.open, 0) + R.projs.reduce((s, x) => s + x.open.net, 0)], true);
       line("سلف مستلمة من أطراف ذات علاقة", [R.loansClose, R.loansOpen]);
       cls.forEach(c => line("صافي الأصول " + (c === "U" ? "غير المقيدة" : "المقيدة — " + c), [R.naClose[c], R.naOpen[c]]));
       line("إجمالي صافي الأصول", [R.sumC(R.naClose), R.sumC(R.naOpen)], true);
@@ -531,7 +552,7 @@
       rows.push([]);
       H("قائمة التدفقات النقدية");
       const Fl = R.flows;
-      [["مقبوضات تشغيلية", Fl.opRec], ["مدفوعات تشغيلية", -Fl.opPay], ["تسويات أرصدة", Fl.adj], ["المحوَّل إلى المحافظ الاستثمارية", -Fl.invDep], ["المسترد من المحافظ", Fl.invWd], ["سلف مستلمة", Fl.loanIn], ["سداد سلف", -Fl.loanOut]].forEach(([l, v]) => line(l, [v]));
+      [["مقبوضات تشغيلية", Fl.opRec], ["مدفوعات تشغيلية", -Fl.opPay], ["تسويات أرصدة", Fl.adj], ["المحوَّل إلى المحافظ الاستثمارية", -Fl.invDep], ["المسترد من المحافظ", Fl.invWd], ["مدفوعات المشاريع (أعمال تحت التنفيذ)", -Fl.capex], ["سلف مستلمة", Fl.loanIn], ["سداد سلف", -Fl.loanOut]].forEach(([l, v]) => line(l, [v]));
       line("النقد في بداية الفترة", [st.tot.opening]); line("النقد في نهاية الفترة", [st.tot.closing], true);
       const sheet = { name: "القوائم الرسمية", cols: [46].concat(Array(W - 1).fill(18)), rows, heights: t.heights, merges: t.merges };
       const sheets = [sheet, sheetSummary(st, ent, "قائمة الأرصدة النقدية بالحسابات"), sheetReceiptsPayments(st, ent), sheetMonthly(st, ent, "الحركة الشهرية")];
