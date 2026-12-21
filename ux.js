@@ -440,7 +440,8 @@
     .btn-action:focus-visible,.nav-tab:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(201,162,39,.45);outline-offset:1px}
     .rec-input,.tx-field input,.tx-field select,.toolbar input,.toolbar select{border-radius:10px}
     /* الترويسة والتنقل */
-    .nav-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.nav-tabs::-webkit-scrollbar{display:none}
+    html,body{overflow-x:clip;max-width:100%}.header-actions{max-width:100%;min-width:0}
+    .nav-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%;min-width:0}.nav-tabs::-webkit-scrollbar{display:none}
     .nav-tab{white-space:nowrap;font-weight:600}
     .update-banner{font-size:.82rem}
     @media (max-width:760px){
