@@ -19,6 +19,10 @@
     governing: "المجلس الإداري للصندوق",
     chair: "",
     banks: "مصرف الراجحي (حسابات المساهمات والدعم والزكاة والصدقات)، وبنك الرياض (حساب مشروع مجلس الأسرة الجديد)",
+    corrections: [
+      { from: "الزكاة", to: "المساهمات و الدعم", amount: 600, kind: "rev", note: "مساهمة سنوية أودعها أحد أفراد الأسرة في حساب الزكاة بالخطأ، فحُوّلت إلى حساب المساهمات والدعم" },
+      { from: "الصدقات", to: "المساهمات و الدعم", amount: 10900, kind: "exp", note: "صدقات صُرفت من حساب المساهمات والدعم بالخطأ، فعُوّض حساب المساهمات من حساب الصدقات" }
+    ],
     accBanks: { "المساهمات و الدعم": "مصرف الراجحي", "الزكاة": "مصرف الراجحي", "الصدقات": "مصرف الراجحي", "مشروع مجلس الأسرة": "بنك الرياض" },
     addr: "محافظة الأحساء — المملكة العربية السعودية",
     approveDate: "",
@@ -45,6 +49,7 @@
     const o = Object.assign({}, DEF, loc, srv);
     if (!o.banks) o.banks = DEF.banks;
     o.accBanks = Object.assign({}, DEF.accBanks, o.accBanks || {});
+    if (!Array.isArray(o.corrections)) o.corrections = DEF.corrections;
     return o;
   }
   const dAr = g => (g ? fmtDateAr(g) + "م" : "....../....../..........");
@@ -62,7 +67,7 @@
     const st = document.createElement("style");
     st.textContent = `.of-fund{margin:10px 0;border:1px solid #D7E6CF;border-radius:12px;padding:8px 12px;background:#F8FBF6}.of-fund summary{cursor:pointer;font-weight:800;color:var(--primary-dark)}.of-fund small{font-weight:400;color:var(--text-muted)}
       .of-fund .fi-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.of-fund label{font-size:.8rem;font-weight:700;display:block}.of-fund input,.of-fund textarea{width:100%;margin-top:3px;padding:7px 9px;border:1px solid #CFDCCB;border-radius:8px;font:inherit;font-size:.85rem}.of-fund .w{grid-column:1/-1}
-      .of-fund .fi-acc{display:grid;grid-template-columns:auto 1fr 2fr 1fr;gap:6px 8px;align-items:center;font-size:.82rem;margin-top:6px}.of-fund .fi-note{font-size:.78rem;color:var(--text-muted);margin:8px 0}
+      .of-fund .fi-acc{display:grid;grid-template-columns:auto 1fr 2fr 1fr;gap:6px 8px;align-items:center;font-size:.82rem;margin-top:6px}.of-fund .fi-cor>div{border:1px solid #E1EADD;border-radius:8px;padding:8px;margin:6px 0;font-size:.8rem;display:grid;gap:6px}.of-fund select{padding:6px;border:1px solid #CFDCCB;border-radius:8px;font:inherit;font-size:.82rem}.of-fund .fi-note{font-size:.78rem;color:var(--text-muted);margin:8px 0}
       @media(max-width:560px){.of-fund .fi-g{grid-template-columns:1fr}.of-fund .fi-acc{grid-template-columns:auto 1fr}.of-fund .fi-acc input[type=text]{grid-column:1/-1}}`;
     document.head.appendChild(st);
   }
@@ -78,7 +83,18 @@
     box.innerHTML = `<div class="fi-g">${FIELDS.map(([k, l, ty]) => `<label class="${ty === "area" ? "w" : ""}">${l}${ty === "area" ? `<textarea id="fi_${k}" rows="2">${E(f[k] || "")}</textarea>` : `<input id="fi_${k}" type="${ty || "text"}" value="${E(f[k] || "")}">`}</label>`).join("")}</div>
       <div class="fi-note"><b>الحسابات:</b> اكتب البنك لكل حساب. <b>الحسابات المقيدة:</b> ضع علامة على كل حساب أمواله مقيدة بغرض محدد (كالزكاة والصدقات والمشاريع المخصصة)، واكتب وجه التقييد. الحسابات الأخرى تُعرض صافي أصول غير مقيدة.</div>
       <div class="fi-acc">${accList().map((a, i) => `<input type="checkbox" id="fiR${i}" data-acc="${E(a)}" ${R[a] != null ? "checked" : ""}><label for="fiR${i}" style="font-weight:700">${E(a)}</label><input type="text" id="fiRT${i}" placeholder="وجه التقييد" value="${E(R[a] || "")}"><input type="text" id="fiB${i}" data-accb="${E(a)}" placeholder="البنك" value="${E((f.accBanks || {})[a] || "")}">`).join("")}</div>
+      ${corrUi(f)}
       <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-action btn-gold" onclick="npoSaveFund()">💾 حفظ بيانات الصندوق</button><span class="fi-note" id="fiSaved"></span></div>`;
+  }
+  function corrUi(f) {
+    let list = [];
+    try { const R = npoCompute({ range: { from: "1900-01-01", to: "2999-12-31" } }); list = R.xferList.filter(x => R.clsOf(x.from) !== R.clsOf(x.to)); } catch (e) { return ""; }
+    if (!list.length) return "";
+    const C = f.corrections || [];
+    return `<div class="fi-note" style="margin-top:12px"><b>التحويلات بين حساب مقيد وحساب غير مقيد:</b> حدد طبيعة كل تحويل. «تصحيح إيداع بالخطأ»: مبلغ أُودع في الحساب الخطأ ثم نُقل لحسابه الصحيح. «تصحيح صرف بالخطأ»: مصروف دُفع من الحساب الخطأ ثم عُوّض. التصحيحات لا تظهر تحويلاً بين فئات صافي الأصول، بل يُعاد تصنيف الإيراد أو المصروف لفئته الصحيحة.</div>
+      <div class="fi-cor">${list.map((x, i) => { const c = C.find(k => k.from === x.from && k.to === x.to && Math.abs(Number(k.amount) - x.amount) < 0.005) || {}; return `<div><b>${E(fmtDateAr(x.g))}م</b> — من «${E(x.from)}» إلى «${E(x.to)}» — ${fmtNum(x.amount)} ر.س
+        <select id="fiC${i}" data-from="${E(x.from)}" data-to="${E(x.to)}" data-amount="${x.amount}"><option value="">تحويل فعلي بين الفئات</option><option value="rev" ${c.kind === "rev" ? "selected" : ""}>تصحيح إيداع بالخطأ</option><option value="exp" ${c.kind === "exp" ? "selected" : ""}>تصحيح صرف بالخطأ</option></select>
+        <input type="text" id="fiCN${i}" placeholder="شرح مختصر يظهر في الإيضاحات" value="${E(c.note || "")}"></div>`; }).join("")}</div>`;
   }
   function readFund() {
     const f = {};
@@ -88,6 +104,8 @@
     f.restricted = R;
     const B = {}; document.querySelectorAll("#ofFundBody input[data-accb]").forEach(x => { if (x.value.trim()) B[x.dataset.accb] = x.value.trim(); });
     f.accBanks = B;
+    f.corrections = [];
+    document.querySelectorAll("#ofFundBody select[id^=fiC]").forEach(sel => { if (!sel.value) return; const i = sel.id.slice(3); f.corrections.push({ from: sel.dataset.from, to: sel.dataset.to, amount: Number(sel.dataset.amount), kind: sel.value, note: ((document.getElementById("fiCN" + i) || {}).value || "").trim() }); });
     return f;
   }
   window.npoSaveFund = () => {
@@ -194,16 +212,39 @@
       }
     });
     const heldBal = date => { const o2 = {}; heldEv.forEach(h => { if (h.g <= date) o2[h.c] = (o2[h.c] || 0) + h.d; }); return o2; };
+    const corrMap = {}, corrList = [];
+    (f.corrections || []).forEach(cr => {
+      const a3 = E2.find(e => kind[e.i] === "xferOut" && corrMap[e.i] == null && e.acc === cr.from && pairOf[e.i] != null && E2[pairOf[e.i]].acc === cr.to && Math.abs(e.exp - Number(cr.amount)) < 0.005);
+      if (a3) { corrMap[a3.i] = cr; corrMap[pairOf[a3.i]] = cr; corrList.push(Object.assign({ g: a3.g }, cr)); }
+    });
     let opRec = 0, opPay = 0; const opRecLines = {}, opPayLines = {};
+    const pendCorr = [];
     E2.forEach(e => {
       if (!inR(e)) return;
       const k = kind[e.i], c = clsOf(e.acc);
+      if ((k === "xferOut" || k === "xferIn") && corrMap[e.i]) { if (k === "xferOut") pendCorr.push(corrMap[e.i]); return; }
       if (k === "xferOut") { xfer[c] = r2(xfer[c] - e.exp + ((earInfo[e.i] || {}).use || 0)); return; }
       if (k === "xferIn") { xfer[c] = r2(xfer[c] + e.rev - ((earInfo[e.i] || {}).use || 0)); return; }
       if (k) return;
       if (e.rev && earInfo[e.i]) { const tc = earInfo[e.i].c, l = "تبرعات مخصصة — " + tc; add(rev, l, tc, e.rev); opRec += e.rev; opRecLines[l] = r2((opRecLines[l] || 0) + e.rev); return; }
       if (e.rev) { const l = revLine(e); add(rev, l, c, e.rev); opRec += e.rev; opRecLines[l] = r2((opRecLines[l] || 0) + e.rev); }
       if (e.exp) { const [l, fn] = expLine(e); add(exp, l, c, e.exp); expFn[l] = fn; opPay += e.exp; opPayLines[l] = r2((opPayLines[l] || 0) + e.exp); }
+    });
+    // تصحيح الأخطاء: يُعاد تصنيف الإيراد أو المصروف إلى فئته الصحيحة بدلاً من إظهار تحويل بين الفئات
+    pendCorr.forEach(cr => {
+      const X = clsOf(cr.from), Y = clsOf(cr.to), A2 = Number(cr.amount);
+      if (cr.kind === "rev") {
+        const lx = revLine({ acc: cr.from, t: { type: "", desc: "" } }), ly = Y === "U" ? "المساهمات السنوية" : revLine({ acc: cr.to, t: { type: "", desc: "" } });
+        add(rev, lx, X, -A2); add(rev, ly, Y, A2);
+        opRecLines[lx] = r2((opRecLines[lx] || 0) - A2); opRecLines[ly] = r2((opRecLines[ly] || 0) + A2);
+      } else {
+        const lines = Object.keys(exp).filter(l => (exp[l][Y] || 0) >= A2 - 0.005);
+        const ly = lines.find(l => /مساعدات|محتاج/.test(l)) || lines.sort((p, q) => (exp[q][Y] || 0) - (exp[p][Y] || 0))[0] || "مصروفات أخرى";
+        const [lx] = expLine({ acc: cr.from, t: { type: "", desc: "" } });
+        add(exp, ly, Y, -A2); add(exp, lx, X, A2); expFn[lx] = expFn[lx] || "prog"; expFn[ly] = expFn[ly] || "prog";
+        opPayLines[ly] = r2((opPayLines[ly] || 0) - A2); opPayLines[lx] = r2((opPayLines[lx] || 0) + A2);
+        cr.__line = ly;
+      }
     });
     invs.forEach(x => { gains[x.cls] = r2((gains[x.cls] || 0) + x.gain); });
     (st.adjInRange || []).forEach(a => { const c = clsOf(a.acc); adj[c] = r2((adj[c] || 0) + a.amount); });
@@ -231,7 +272,7 @@
       xferGross: r2(E2.filter(e => inR(e) && kind[e.i] === "xferIn").reduce((s, e) => s + e.rev, 0))
     };
     const xferList = E2.filter(e => inR(e) && kind[e.i] === "xferOut").map(a => ({ g: a.g, from: a.acc, amount: a.exp, to: (E2.find(b => kind[b.i] === "xferIn" && Math.abs(b.rev - a.exp) < 0.005 && Math.abs(dayDiff(b.g, a.g)) <= 1 && b.acc !== a.acc) || {}).acc || "", desc: a.t.desc || "" }));
-    return { earList, f, RST, classes, clsOf, st, range, from, to, invs, preLoans, loansOpen, loansClose, loanMoves, rev, exp, expFn, gains, adj, xfer, xferList, cashOpen, cashClose, invOpen, invClose, naOpen, naClose, change, diff, sumC, flows, kind, E2 };
+    return { corrList, earList, f, RST, classes, clsOf, st, range, from, to, invs, preLoans, loansOpen, loansClose, loanMoves, rev, exp, expFn, gains, adj, xfer, xferList, cashOpen, cashClose, invOpen, invClose, naOpen, naClose, change, diff, sumC, flows, kind, E2 };
   }
   window.npoCompute = npoCompute;
 
@@ -255,6 +296,7 @@
     const periodTxt = `للفترة من ${dAr(R.from)} إلى ${dAr(R.to)}`;
     const asAt = `كما في ${dAr(R.to)}`, asOpen = `كما في ${dAr(prevDay(R.from))}`;
     const clsName = c => (c === "U" ? "غير مقيدة" : "مقيدة — " + c);
+    const fam = c => (c === "U" ? "صافي الأصول غير المقيدة" : `صافي الأصول المقيدة (${E(c)})`);
     const rstKeys = cls.filter(c => c !== "U");
     const anyR = rstKeys.length > 0;
     const entity = f.legalName || o.ofEntity;
@@ -335,7 +377,7 @@
       ${gaLines.length ? `<tr class="sub"><td colspan="${anyR ? 5 : 4}">المصروفات العمومية والإدارية</td></tr>${gaLines.map(l => row(E(l), R.exp[l], "exp")).join("")}` : ""}
       ${row("إجمالي المصروفات", expTot, null, true)}
       ${row("التغير في صافي الأصول قبل التحويلات", (() => { const o2 = {}; cls.forEach(c => { o2[c] = revAll[c] - expTot[c]; }); return o2; })(), null)}
-      ${anyR ? row("تحويلات بين فئات صافي الأصول", R.xfer, "xfer") : ""}
+      ${anyR && cls.some(c => Math.abs(R.xfer[c] || 0) > 0.004) ? row("تحويلات بين فئات صافي الأصول", R.xfer, "xfer") : ""}
       ${row("التغير في صافي الأصول", chg, null, true)}
       </tbody></table>${draftNote}</div>`;
 
@@ -344,7 +386,7 @@
       <table><thead><tr><th>البيان</th>${cls.map(c => `<th>${c === "U" ? "غير مقيدة" : E(c)}</th>`).join("")}<th>الإجمالي</th></tr></thead><tbody>
       <tr><td>صافي الأصول في بداية الفترة</td>${cls.map(c => `<td class="n">${A(R.naOpen[c])}</td>`).join("")}<td class="n">${A(naTotO)}</td></tr>
       <tr><td>التغير في صافي الأصول قبل التحويلات</td>${cls.map(c => `<td class="n">${A(chg[c] - (R.xfer[c] || 0))}</td>`).join("")}<td class="n">${A(R.sumC(chg) - R.sumC(R.xfer))}</td></tr>
-      ${anyR ? `<tr><td>تحويلات بين فئات صافي الأصول</td>${cls.map(c => `<td class="n">${A(R.xfer[c])}</td>`).join("")}<td class="n">${A(R.sumC(R.xfer))}</td></tr>` : ""}
+      ${anyR && cls.some(c => Math.abs(R.xfer[c] || 0) > 0.004) ? `<tr><td>تحويلات بين فئات صافي الأصول</td>${cls.map(c => `<td class="n">${A(R.xfer[c])}</td>`).join("")}<td class="n">${A(R.sumC(R.xfer))}</td></tr>` : ""}
       ${cls.some(c => Math.abs(R.diff[c]) > 0.5) ? `<tr><td>فروقات غير مصنفة (تحتاج مراجعة)</td>${cls.map(c => `<td class="n">${A(R.diff[c])}</td>`).join("")}<td class="n">${A(R.sumC(R.diff))}</td></tr>` : ""}
       <tr class="tot"><td>صافي الأصول في نهاية الفترة</td>${cls.map(c => `<td class="n">${A(R.naClose[c])}</td>`).join("")}<td class="n">${A(naTotC)}</td></tr>
       </tbody></table>${cls.some(c => Math.abs(R.diff[c]) > 0.5) ? `<div class="fr-warn">⚠️ يوجد فرق بين التغير المحسوب من القيود والتغير في صافي الأصول؛ راجع تصنيف القيود قبل الاعتماد.</div>` : ""}${draftNote}</div>`;
@@ -417,7 +459,8 @@
       <tr><td>رصيد الزكاة في بداية الفترة</td><td class="n">${A(zk.reduce((s, a) => s + a.opening, 0))}</td></tr><tr><td>الزكاة المحصّلة</td><td class="n">${A(zakatIn)}</td></tr><tr><td>الزكاة المصروفة لمستحقيها ورسومها البنكية</td><td class="n">${A(-zakatOut)}</td></tr>
       <tr><td>صافي التحويلات الداخلية وتسويات الأرصدة (إيضاح ${nt("xfer")})</td><td class="n">${A(zk.reduce((s, a) => s + a.closing - a.opening, 0) - zakatIn + zakatOut)}</td></tr>
       <tr class="tot"><td>رصيد الزكاة في نهاية الفترة</td><td class="n">${A(zk.reduce((s, a) => s + a.closing, 0))}</td></tr></tbody></table>`;
-    nts += N("xfer", "التحويلات الداخلية بين الحسابات") + (R.xferList.length ? `<table><thead><tr><th>التاريخ</th><th>من حساب</th><th>إلى حساب</th><th>المبلغ</th><th>البيان</th></tr></thead><tbody>${R.xferList.map(x => `<tr><td class="c">${E(fmtDateAr(x.g))}م</td><td>${E(x.from)}</td><td>${E(x.to)}</td><td class="n">${A(x.amount)}</td><td>${E(x.desc)}</td></tr>`).join("")}</tbody></table><p class="fr-p">لا تُعد هذه التحويلات إيراداً أو مصروفاً، وما كان منها بين حساب غير مقيد وحساب مقيد يظهر في بند «تحويلات بين فئات صافي الأصول».</p>` : `<p class="fr-p">لا توجد تحويلات داخلية خلال الفترة.</p>`);
+    nts += N("xfer", "التحويلات الداخلية بين الحسابات") + (R.xferList.length ? `<table><thead><tr><th>التاريخ</th><th>من حساب</th><th>إلى حساب</th><th>المبلغ</th><th>البيان</th></tr></thead><tbody>${R.xferList.map(x => `<tr><td class="c">${E(fmtDateAr(x.g))}م</td><td>${E(x.from)}</td><td>${E(x.to)}</td><td class="n">${A(x.amount)}</td><td>${E(x.desc)}</td></tr>`).join("")}</tbody></table><p class="fr-p">لا تُعد هذه التحويلات إيراداً أو مصروفاً، وما كان منها بين حساب غير مقيد وحساب مقيد يظهر في بند «تحويلات بين فئات صافي الأصول» ما لم يكن تصحيحاً لخطأ.</p>` : `<p class="fr-p">لا توجد تحويلات داخلية خلال الفترة.</p>`)
+      + (R.corrList.filter(x => x.g >= R.from && x.g <= R.to).length ? `<p class="fr-p"><b>تصحيح أخطاء الإيداع والصرف:</b></p><ol>${R.corrList.filter(x => x.g >= R.from && x.g <= R.to).map(x => `<li>تحويل ${A(x.amount)} ر.س من حساب ${E(x.from)} إلى حساب ${E(x.to)} بتاريخ ${E(fmtDateAr(x.g))}م: ${E(x.note || (x.kind === "rev" ? "تصحيح إيداع في حساب خطأ" : "تصحيح صرف من حساب خطأ"))}. ${x.kind === "rev" ? `أُعيد تصنيف المبلغ إيراداً ضمن ${fam(R.clsOf(x.to))} بدلاً من ${fam(R.clsOf(x.from))}` : `أُعيد تصنيف المبلغ مصروفاً من ${fam(R.clsOf(x.from))} بدلاً من ${fam(R.clsOf(x.to))}${x.__line ? ` (بند «${E(x.__line)}»)` : ""}`}، ولم يُعامل التحويل تحويلاً بين فئات صافي الأصول.</li>`).join("")}</ol>` : "");
     nts += N("rp", "المعاملات مع الأطراف ذات العلاقة") + `<p class="fr-p">الأطراف ذات العلاقة هم أعضاء المجلس واللجان وأفراد الأسرة. تتمثل المعاملات معهم في المساهمات السنوية والتبرعات المقدمة منهم، والسلف الموضحة في إيضاح (${nt("loans")})، ومساعدات الأسر المحتاجة التي تُصرف وفق ضوابط المجلس. لا توجد معاملات بعوائد أو بشروط تفضيلية.</p>`;
     nts += N("compl", "الالتزام بالأنظمة") + `<ol><li>جميع حسابات الصندوق البنكية والاستثمارية باسمه، ويتم الصرف بتوقيع مزدوج وفق صلاحيات المجلس.</li><li>يحتفظ الصندوق بالسجلات والمستندات المالية وصور هويات المتعاملين لمدة لا تقل عن عشر سنوات وفق القواعد المنظمة ونظام مكافحة غسل الأموال وتمويل الإرهاب.</li><li>لا يجمع الصندوق تبرعات من خارج الأسرة إلا بعد الحصول على الترخيص اللازم من جهة الإشراف.</li><li>الترخيص ساري المفعول حتى ${dAr(f.licenseExpiry)}.</li></ol>`;
     nts += N("subs", "الأحداث اللاحقة") + `<p class="fr-p">لم تقع — حسب علم المجلس — أحداث لاحقة لتاريخ ${dAr(R.to)} تتطلب تعديل هذه القوائم أو الإفصاح عنها.</p>`;
