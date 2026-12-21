@@ -18,7 +18,8 @@
     purpose: "تعزيز صلة الرحم، وبث روح التكافل والتآلف بين أفراد الأسرة، ومساعدة المحتاجين منهم، وتنظيم أنشطة الأسرة ومناسباتها، والإسهام في تعليم أفرادها وتطويرهم",
     governing: "المجلس الإداري للصندوق",
     chair: "",
-    banks: "",
+    banks: "مصرف الراجحي (حسابات المساهمات والدعم والزكاة والصدقات)، وبنك الرياض (حساب مشروع مجلس الأسرة الجديد)",
+    accBanks: { "المساهمات و الدعم": "مصرف الراجحي", "الزكاة": "مصرف الراجحي", "الصدقات": "مصرف الراجحي", "مشروع مجلس الأسرة": "بنك الرياض" },
     addr: "محافظة الأحساء — المملكة العربية السعودية",
     approveDate: "",
     restricted: {
@@ -41,7 +42,10 @@
     let loc = {};
     try { loc = JSON.parse(localStorage.getItem("shuaibi_fund_info") || "{}"); } catch (e) {}
     const srv = SET().fundInfo || {};
-    return Object.assign({}, DEF, loc, srv);
+    const o = Object.assign({}, DEF, loc, srv);
+    if (!o.banks) o.banks = DEF.banks;
+    o.accBanks = Object.assign({}, DEF.accBanks, o.accBanks || {});
+    return o;
   }
   const dAr = g => (g ? fmtDateAr(g) + "م" : "....../....../..........");
   const prevDay = g => { const d = new Date(g + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
@@ -58,7 +62,7 @@
     const st = document.createElement("style");
     st.textContent = `.of-fund{margin:10px 0;border:1px solid #D7E6CF;border-radius:12px;padding:8px 12px;background:#F8FBF6}.of-fund summary{cursor:pointer;font-weight:800;color:var(--primary-dark)}.of-fund small{font-weight:400;color:var(--text-muted)}
       .of-fund .fi-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.of-fund label{font-size:.8rem;font-weight:700;display:block}.of-fund input,.of-fund textarea{width:100%;margin-top:3px;padding:7px 9px;border:1px solid #CFDCCB;border-radius:8px;font:inherit;font-size:.85rem}.of-fund .w{grid-column:1/-1}
-      .of-fund .fi-acc{display:grid;grid-template-columns:auto 1fr 2fr;gap:6px 8px;align-items:center;font-size:.82rem;margin-top:6px}.of-fund .fi-note{font-size:.78rem;color:var(--text-muted);margin:8px 0}
+      .of-fund .fi-acc{display:grid;grid-template-columns:auto 1fr 2fr 1fr;gap:6px 8px;align-items:center;font-size:.82rem;margin-top:6px}.of-fund .fi-note{font-size:.78rem;color:var(--text-muted);margin:8px 0}
       @media(max-width:560px){.of-fund .fi-g{grid-template-columns:1fr}.of-fund .fi-acc{grid-template-columns:auto 1fr}.of-fund .fi-acc input[type=text]{grid-column:1/-1}}`;
     document.head.appendChild(st);
   }
@@ -72,8 +76,8 @@
     const box = document.getElementById("ofFundBody"); if (!box) return;
     const f = FI(), R = f.restricted || {};
     box.innerHTML = `<div class="fi-g">${FIELDS.map(([k, l, ty]) => `<label class="${ty === "area" ? "w" : ""}">${l}${ty === "area" ? `<textarea id="fi_${k}" rows="2">${E(f[k] || "")}</textarea>` : `<input id="fi_${k}" type="${ty || "text"}" value="${E(f[k] || "")}">`}</label>`).join("")}</div>
-      <div class="fi-note"><b>الحسابات المقيدة:</b> ضع علامة على كل حساب أمواله مقيدة بغرض محدد (كالزكاة والصدقات والمشاريع المخصصة)، واكتب وجه التقييد. الحسابات الأخرى تُعرض صافي أصول غير مقيدة.</div>
-      <div class="fi-acc">${accList().map((a, i) => `<input type="checkbox" id="fiR${i}" data-acc="${E(a)}" ${R[a] != null ? "checked" : ""}><label for="fiR${i}" style="font-weight:700">${E(a)}</label><input type="text" id="fiRT${i}" placeholder="وجه التقييد" value="${E(R[a] || "")}">`).join("")}</div>
+      <div class="fi-note"><b>الحسابات:</b> اكتب البنك لكل حساب. <b>الحسابات المقيدة:</b> ضع علامة على كل حساب أمواله مقيدة بغرض محدد (كالزكاة والصدقات والمشاريع المخصصة)، واكتب وجه التقييد. الحسابات الأخرى تُعرض صافي أصول غير مقيدة.</div>
+      <div class="fi-acc">${accList().map((a, i) => `<input type="checkbox" id="fiR${i}" data-acc="${E(a)}" ${R[a] != null ? "checked" : ""}><label for="fiR${i}" style="font-weight:700">${E(a)}</label><input type="text" id="fiRT${i}" placeholder="وجه التقييد" value="${E(R[a] || "")}"><input type="text" id="fiB${i}" data-accb="${E(a)}" placeholder="البنك" value="${E((f.accBanks || {})[a] || "")}">`).join("")}</div>
       <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-action btn-gold" onclick="npoSaveFund()">💾 حفظ بيانات الصندوق</button><span class="fi-note" id="fiSaved"></span></div>`;
   }
   function readFund() {
@@ -82,6 +86,8 @@
     const R = {};
     document.querySelectorAll("#ofFundBody input[type=checkbox][data-acc]").forEach((c, i) => { if (c.checked) R[c.dataset.acc] = ((document.getElementById("fiRT" + i) || {}).value || "").trim() || "مقيدة بغرض محدد"; });
     f.restricted = R;
+    const B = {}; document.querySelectorAll("#ofFundBody input[data-accb]").forEach(x => { if (x.value.trim()) B[x.dataset.accb] = x.value.trim(); });
+    f.accBanks = B;
     return f;
   }
   window.npoSaveFund = () => {
@@ -363,10 +369,10 @@
       <li><b>النقد:</b> يتمثل في أرصدة الحسابات البنكية الجارية باسم الصندوق، ولا يحتفظ الصندوق بنقد في الصندوق (الخزينة).</li>
       <li><b>الأصول الثابتة:</b> لا يملك الصندوق أصولاً ثابتة مسجلة باسمه في نهاية الفترة؛ وتُحمّل مشتريات الأدوات والتجهيزات منخفضة القيمة على المصروفات عند الشراء.</li>
       <li><b>الزكاة الشرعية على الصندوق:</b> الصندوق منشأة غير هادفة للربح ولا تخضع أمواله لزكاة عروض التجارة.</li></ol>`;
-    nts += N("cash", "النقد لدى البنوك") + `<table><thead><tr><th>الحساب</th><th>${E(fmtDateAr(R.to))}م</th><th>${E(fmtDateAr(prevDay(R.from)))}م</th><th>آخر مطابقة مع كشف البنك</th></tr></thead><tbody>
-      ${st.accounts.filter(a => Math.abs(a.closing) > 0.004 || Math.abs(a.opening) > 0.004).map(a => { const b = bank[a.name]; return `<tr><td>${E(a.name)}${R.RST[a.name] != null ? " <small>(مقيد)</small>" : ""}</td><td class="n">${A(a.closing)}</td><td class="n">${A(a.opening)}</td><td class="c">${b && b.date ? `${E(fmtDateAr(b.date))}م — كشف البنك ${A(b.balance)}` : "—"}</td></tr>`; }).join("")}
-      <tr class="tot"><td>الإجمالي</td><td class="n">${A(st.tot.closing)}</td><td class="n">${A(st.tot.opening)}</td><td></td></tr></tbody></table>
-      ${f.banks ? `<p class="fr-p">الحسابات مفتوحة باسم الصندوق لدى: ${E(f.banks)}.</p>` : ""}${Math.abs(st.tot.adjust) > 0.004 ? `<p class="fr-p">تتضمن الحركة تسويات أرصدة بين السنوات المالية بمبلغ ${A(st.tot.adjust)} ر.س نتجت عن مطابقة الأرصدة الافتتاحية مع كشوف البنوك (انظر الملاحق).</p>` : ""}`;
+    nts += N("cash", "النقد لدى البنوك") + `<table><thead><tr><th>الحساب</th><th>البنك</th><th>${E(fmtDateAr(R.to))}م</th><th>${E(fmtDateAr(prevDay(R.from)))}م</th><th>آخر مطابقة مع كشف البنك</th></tr></thead><tbody>
+      ${st.accounts.filter(a => Math.abs(a.closing) > 0.004 || Math.abs(a.opening) > 0.004).map(a => { const b = bank[a.name]; return `<tr><td>${E(a.name)}${R.RST[a.name] != null ? " <small>(مقيد)</small>" : ""}</td><td class="c">${E((f.accBanks || {})[a.name] || "—")}</td><td class="n">${A(a.closing)}</td><td class="n">${A(a.opening)}</td><td class="c">${b && b.date ? `${E(fmtDateAr(b.date))}م — كشف البنك ${A(b.balance)}` : "—"}</td></tr>`; }).join("")}
+      <tr class="tot"><td colspan="2">الإجمالي</td><td class="n">${A(st.tot.closing)}</td><td class="n">${A(st.tot.opening)}</td><td></td></tr></tbody></table>
+      ${f.banks ? `<p class="fr-p">جميع الحسابات مفتوحة باسم الصندوق لدى: ${E(f.banks)}.</p>` : ""}${Math.abs(st.tot.adjust) > 0.004 ? `<p class="fr-p">تتضمن الحركة تسويات أرصدة بين السنوات المالية بمبلغ ${A(st.tot.adjust)} ر.س نتجت عن مطابقة الأرصدة الافتتاحية مع كشوف البنوك (انظر الملاحق).</p>` : ""}`;
     nts += N("inv", "الاستثمارات") + (R.invs.length ? `<table><thead><tr><th>المحفظة</th><th>الفئة</th><th>بداية الفترة</th><th>المحوَّل إليها</th><th>المسترد منها</th><th>الأرباح / (الخسائر)</th><th>نهاية الفترة</th><th>تاريخ آخر كشف</th></tr></thead><tbody>
       ${R.invs.map(x => `<tr><td>${E(x.name)}${x.iban ? `<br><small dir="ltr">${E(String(x.iban).replace(/^(.{4}).*(.{4})$/, "$1 •••• $2"))}</small>` : ""}</td><td class="c">${x.cls === "U" ? "غير مقيدة" : "مقيدة"}</td><td class="n">${A(x.open)}</td><td class="n">${A(x.dep)}</td><td class="n">${A(x.wd)}</td><td class="n">${A(x.gain)}</td><td class="n">${A(x.close)}</td><td class="c">${x.valDate ? E(fmtDateAr(x.valDate)) + "م" : "—"}</td></tr>`).join("")}
       </tbody></table><p class="fr-p">تُدار المحافظ لدى جهات استثمارية مرخصة باسم الصندوق، وتتبع أموال كل محفظة فئة الحساب الذي مُوّلت منه.</p>` : `<p class="fr-p">لا توجد استثمارات في نهاية الفترة.</p>`);
