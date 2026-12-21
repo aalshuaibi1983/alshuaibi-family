@@ -128,11 +128,11 @@
       if (e.exp && /سلف/.test(d) && /سداد/.test(ty + " " + d) && !/رسوم|عموله/.test(ty + " " + d.split("سداد")[0])) { kind[e.i] = "loanOut"; return; }
     });
     const hint = e => /تحويل|نقل|مشروع/.test(normAr((e.t.type || "") + " " + (e.t.desc || "")));
-    const used = new Set();
+    const used = new Set(), pairOf = {};
     E2.forEach(a => {
       if (kind[a.i] || used.has(a.i) || !a.exp || a.rev) return;
       const b = E2.find(x => !kind[x.i] && !used.has(x.i) && x.i !== a.i && x.rev && !x.exp && x.acc !== a.acc && Math.abs(x.rev - a.exp) < 0.005 && Math.abs(dayDiff(x.g, a.g)) <= 1 && (hint(a) || hint(x)));
-      if (b) { kind[a.i] = "xferOut"; kind[b.i] = "xferIn"; used.add(a.i); used.add(b.i); }
+      if (b) { kind[a.i] = "xferOut"; kind[b.i] = "xferIn"; used.add(a.i); used.add(b.i); pairOf[a.i] = b.i; pairOf[b.i] = a.i; }
     });
     const inR = e => e.g >= from && e.g <= to;
     // السلف: الرصيد المتراكم؛ إن سُدد أكثر مما سُجل استلامه فالفرق سلف قائمة قبل بداية السجلات
@@ -171,13 +171,37 @@
       let c = catOf(e.t); if (c === CAT_TRANSFER) c = "مصروفات أخرى"; if (c === "أخرى") c = "مصروفات أخرى"; if (c === "سداد سلف") c = "مصروفات أخرى";
       return [c, /رسوم ومصروفات اداريه|مجلس الاسره \(تشغيل|تشغيل وصيانه/.test(normAr(c)) ? "ga" : "prog"];
     };
+    // تبرعات مخصصة لغرض حساب مقيد (مثل مشروع مجلس الأسرة) استُلمت أولاً في حساب غير مقيد ثم حُوّلت لحسابها:
+    // تُثبت إيراداً مقيداً عند استلامها، ولا يُعد تحويلها لاحقاً تحويلاً بين فئات صافي الأصول
+    const words = c => normAr(c).split(/\s+/).filter(w => w.length > 2);
+    const earMark = {};
+    // (أ) تبرع يذكر بيانه اسم الحساب المقيد (للحسابات المخصصة متعددة الكلمات مثل «مشروع مجلس الأسرة»)
+    E2.forEach(e => { if (kind[e.i] || !e.rev || clsOf(e.acc) !== "U") return; const d = normAr(e.t.desc || ""); const c = e.t.earmark || Object.keys(RST).find(c2 => { const w = words(c2); return w.length >= 2 && w.every(x => d.includes(x)); }); if (c && RST[c] != null) earMark[e.i] = c; });
+    // (ب) تبرع حُوّل مبلغه كاملاً من حساب غير مقيد إلى حساب مقيد مخصص
+    E2.forEach(a2 => {
+      if (kind[a2.i] !== "xferOut" || clsOf(a2.acc) !== "U" || pairOf[a2.i] == null) return;
+      const tc = clsOf(E2[pairOf[a2.i]].acc); if (tc === "U" || words(tc).length < 2) return;
+      const cand = E2.filter(e => !kind[e.i] && earMark[e.i] == null && e.rev && !e.exp && clsOf(e.acc) === "U" && e.g <= a2.g && Math.abs(e.rev - a2.exp) < 0.005).pop();
+      if (cand) earMark[cand.i] = tc;
+    });
+    const earInfo = {}, heldEv = [], earList = [], held = {};
+    E2.forEach(e => {
+      const c = earMark[e.i];
+      if (c) { earInfo[e.i] = { c }; held[c] = (held[c] || 0) + e.rev; heldEv.push({ g: e.g, c, d: e.rev }); earList.push({ g: e.g, c, amount: e.rev, desc: e.t.desc || "", acc: e.acc }); return; }
+      if (kind[e.i] === "xferOut" && clsOf(e.acc) === "U" && pairOf[e.i] != null) {
+        const b2 = E2[pairOf[e.i]], tc = clsOf(b2.acc);
+        if (tc !== "U" && (held[tc] || 0) > 0.004) { const use = Math.min(held[tc], e.exp); held[tc] -= use; earInfo[e.i] = { c: tc, use }; earInfo[b2.i] = { c: tc, use }; heldEv.push({ g: e.g, c: tc, d: -use }); const L = earList.filter(x => x.c === tc).pop(); if (L) L.xferDate = e.g; }
+      }
+    });
+    const heldBal = date => { const o2 = {}; heldEv.forEach(h => { if (h.g <= date) o2[h.c] = (o2[h.c] || 0) + h.d; }); return o2; };
     let opRec = 0, opPay = 0; const opRecLines = {}, opPayLines = {};
     E2.forEach(e => {
       if (!inR(e)) return;
       const k = kind[e.i], c = clsOf(e.acc);
-      if (k === "xferOut") { xfer[c] = r2(xfer[c] - e.exp); return; }
-      if (k === "xferIn") { xfer[c] = r2(xfer[c] + e.rev); return; }
+      if (k === "xferOut") { xfer[c] = r2(xfer[c] - e.exp + ((earInfo[e.i] || {}).use || 0)); return; }
+      if (k === "xferIn") { xfer[c] = r2(xfer[c] + e.rev - ((earInfo[e.i] || {}).use || 0)); return; }
       if (k) return;
+      if (e.rev && earInfo[e.i]) { const tc = earInfo[e.i].c, l = "تبرعات مخصصة — " + tc; add(rev, l, tc, e.rev); opRec += e.rev; opRecLines[l] = r2((opRecLines[l] || 0) + e.rev); return; }
       if (e.rev) { const l = revLine(e); add(rev, l, c, e.rev); opRec += e.rev; opRecLines[l] = r2((opRecLines[l] || 0) + e.rev); }
       if (e.exp) { const [l, fn] = expLine(e); add(exp, l, c, e.exp); expFn[l] = fn; opPay += e.exp; opPayLines[l] = r2((opPayLines[l] || 0) + e.exp); }
     });
@@ -187,6 +211,7 @@
     const cashOpen = blank(), cashClose = blank(), invOpen = blank(), invClose = blank();
     st.accounts.forEach(a => { const c = clsOf(a.name); cashOpen[c] = r2(cashOpen[c] + a.opening); cashClose[c] = r2(cashClose[c] + a.closing); });
     invs.forEach(x => { invOpen[x.cls] = r2(invOpen[x.cls] + x.open); invClose[x.cls] = r2(invClose[x.cls] + x.close); });
+    { const hO = heldBal(prevDay(from)), hC = heldBal(to); Object.keys(hO).forEach(c => { cashOpen.U = r2(cashOpen.U - hO[c]); cashOpen[c] = r2(cashOpen[c] + hO[c]); }); Object.keys(hC).forEach(c => { cashClose.U = r2(cashClose.U - hC[c]); cashClose[c] = r2(cashClose[c] + hC[c]); }); }
     const naOpen = blank(), naClose = blank(), change = blank(), diff = blank();
     classes.forEach(c => {
       naOpen[c] = r2(cashOpen[c] + invOpen[c] - (c === "U" ? loansOpen : 0));
@@ -206,7 +231,7 @@
       xferGross: r2(E2.filter(e => inR(e) && kind[e.i] === "xferIn").reduce((s, e) => s + e.rev, 0))
     };
     const xferList = E2.filter(e => inR(e) && kind[e.i] === "xferOut").map(a => ({ g: a.g, from: a.acc, amount: a.exp, to: (E2.find(b => kind[b.i] === "xferIn" && Math.abs(b.rev - a.exp) < 0.005 && Math.abs(dayDiff(b.g, a.g)) <= 1 && b.acc !== a.acc) || {}).acc || "", desc: a.t.desc || "" }));
-    return { f, RST, classes, clsOf, st, range, from, to, invs, preLoans, loansOpen, loansClose, loanMoves, rev, exp, expFn, gains, adj, xfer, xferList, cashOpen, cashClose, invOpen, invClose, naOpen, naClose, change, diff, sumC, flows, kind, E2 };
+    return { earList, f, RST, classes, clsOf, st, range, from, to, invs, preLoans, loansOpen, loansClose, loanMoves, rev, exp, expFn, gains, adj, xfer, xferList, cashOpen, cashClose, invOpen, invClose, naOpen, naClose, change, diff, sumC, flows, kind, E2 };
   }
   window.npoCompute = npoCompute;
 
@@ -380,12 +405,12 @@
       <table><tbody><tr><td>الرصيد في بداية الفترة</td><td class="n">${A(R.loansOpen)}</td></tr>
       ${R.loanMoves.map(e => `<tr><td style="padding-right:22px">${E(fmtDateAr(e.g))}م — ${E(e.t.desc || "")}</td><td class="n">${R.kind[e.i] === "loanIn" ? A(e.rev) : A(-e.exp)}</td></tr>`).join("")}
       <tr class="tot"><td>الرصيد في نهاية الفترة</td><td class="n">${A(R.loansClose)}</td></tr></tbody></table>
-      ${R.preLoans > 0.004 ? `<p class="fr-p">يتضمن الرصيد مبلغ ${A(R.preLoans)} ر.س سلفاً قُدمت قبل بداية السجلات المالية للصندوق، واستُدل عليها من سدادها اللاحق.</p>` : ""}`;
+      ${R.preLoans > 0.004 ? `<p class="fr-p">يتضمن الرصيد مبلغ ${A(R.preLoans)} ر.س سلفاً قدمها أفراد من الأسرة قبل بداية السجلات المالية للصندوق لتسيير أعماله، وقد أكد المجلس صحتها، وسُددت للمقرضين كما هو موضح أعلاه.</p>` : ""}`;
     nts += N("na", "صافي الأصول") + `<table><thead><tr><th>الفئة</th><th>وجه التقييد</th><th>نهاية الفترة</th><th>بداية الفترة</th></tr></thead><tbody>
       ${cls.map(c => `<tr><td>${c === "U" ? "غير مقيدة" : E(c)}</td><td>${c === "U" ? "تُصرف في أغراض الصندوق العامة وفق قرارات المجلس" : E(R.RST[c])}</td><td class="n">${A(R.naClose[c])}</td><td class="n">${A(R.naOpen[c])}</td></tr>`).join("")}
       <tr class="tot"><td colspan="2">الإجمالي</td><td class="n">${A(naTotC)}</td><td class="n">${A(naTotO)}</td></tr></tbody></table>`;
     nts += N("rev", "الإيرادات") + `<table><thead><tr><th>البند</th><th>غير مقيدة</th>${anyR ? "<th>مقيدة</th>" : ""}<th>الإجمالي</th></tr></thead><tbody>${Object.keys(R.rev).map(l => `<tr><td>${E(l)}</td><td class="n">${A(rU(R.rev[l]))}</td>${anyR ? `<td class="n">${A(rR(R.rev[l]))}</td>` : ""}<td class="n">${A(rT(R.rev[l]))}</td></tr>`).join("")}
-      <tr class="tot"><td>الإجمالي</td><td class="n">${A(rU(revTot))}</td>${anyR ? `<td class="n">${A(rR(revTot))}</td>` : ""}<td class="n">${A(rT(revTot))}</td></tr></tbody></table><p class="fr-p">جميع التبرعات والمساهمات نقدية ومن أفراد الأسرة${Object.keys(R.rev).some(l => /دعم|تبرع/.test(l)) ? "، وما ورد من خارج الأسرة — إن وجد — يخضع لترخيص جمع التبرعات من جهة الإشراف" : ""}، ولم يتلقَّ الصندوق تبرعات عينية خلال الفترة.</p>`;
+      <tr class="tot"><td>الإجمالي</td><td class="n">${A(rU(revTot))}</td>${anyR ? `<td class="n">${A(rR(revTot))}</td>` : ""}<td class="n">${A(rT(revTot))}</td></tr></tbody></table><p class="fr-p">جميع التبرعات والمساهمات نقدية ومن أفراد الأسرة${Object.keys(R.rev).some(l => /دعم|تبرع/.test(l)) ? "، وما ورد من خارج الأسرة — إن وجد — يخضع لترخيص جمع التبرعات من جهة الإشراف" : ""}، ولم يتلقَّ الصندوق تبرعات عينية خلال الفترة.</p>${R.earList.filter(x => x.g >= R.from && x.g <= R.to).map(x => `<p class="fr-p">تتضمن الإيرادات المقيدة تبرعاً مخصصاً منذ استلامه لـ«${E(x.c)}» بمبلغ ${A(x.amount)} ر.س بتاريخ ${E(fmtDateAr(x.g))}م (${E(x.desc)})، استُلم في حساب ${E(x.acc)}${x.xferDate ? ` ثم حُوّل إلى الحساب المستقل للمشروع بتاريخ ${E(fmtDateAr(x.xferDate))}م` : " ويُحتفظ به لحين تحويله إلى الحساب المستقل للمشروع"}، ولذلك أُثبت إيراداً مقيداً ولم يُعامل تحويله تحويلاً بين فئات صافي الأصول.</p>`).join("")}`;
     nts += N("exp", "المصروفات حسب الوظيفة") + `<table><thead><tr><th>البند</th><th>الوظيفة</th><th>المبلغ</th></tr></thead><tbody>${Object.keys(R.exp).map(l => `<tr><td>${E(l)}</td><td class="c">${R.expFn[l] === "ga" ? "عمومية وإدارية" : "برامج وأنشطة"}</td><td class="n">${A(rT(R.exp[l]))}</td></tr>`).join("")}
       <tr class="tot"><td colspan="2">الإجمالي</td><td class="n">${A(rT(expTot))}</td></tr></tbody></table><p class="fr-p">لا يتقاضى أعضاء المجلس أو اللجان أي مكافآت أو رواتب من الصندوق، ولا يوجد موظفون بأجر خلال الفترة.</p>`;
     nts += N("zakat", "أموال الزكاة") + `<p class="fr-p">تُودع أموال الزكاة في حساب مستقل ولا تُخلط بغيرها، وتُصرف لمستحقيها وفق المصارف الشرعية بعد دراسة الحالات.</p><table><tbody>
