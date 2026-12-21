@@ -1,5 +1,5 @@
 // tpl.js — قوالب المناسبات بهوية الأسرة (صور جاهزة للواتساب ووسائل التواصل والطباعة)
-// للجنة شؤون الأسرة، ولجنة العلاقات العامة والأنشطة المجتمعية، وأمين المجلس، والمدير.
+// للجنة شؤون الأسرة، ولجنة العلاقات العامة والتواصل المجتمعي، وأمين المجلس، والمدير.
 (function () {
   "use strict";
   const $ = id => document.getElementById(id);
@@ -26,17 +26,17 @@
   const OCC = [["appoint", "الثقة الملكية بالتعيين"], ["renew", "تجديد الثقة الملكية"], ["ramadan", "حلول شهر رمضان"], ["fitr", "عيد الفطر"], ["adha", "عيد الأضحى"], ["national", "اليوم الوطني"], ["founding", "يوم التأسيس"], ["other", "مناسبة أخرى"]];
   const occLine = (o, p, custom) => ({ appoint: `بمناسبة صدور الثقة الملكية الكريمة بتعيين سموه ${p.title}`, renew: `بمناسبة تجديد الثقة الملكية الكريمة لسموه ${p.title}`, ramadan: "بمناسبة حلول شهر رمضان المبارك", fitr: "بمناسبة عيد الفطر المبارك", adha: "بمناسبة عيد الأضحى المبارك", national: "بمناسبة اليوم الوطني للمملكة العربية السعودية", founding: "بمناسبة ذكرى يوم التأسيس", other: custom || "" }[o] || custom || "");
   const occClose = o => ({ appoint: "سائلين الله لسموه التوفيق والسداد، وأن يعينه على حمل الأمانة", renew: "سائلين الله لسموه دوام التوفيق والسداد", ramadan: "أعاده الله على سموه وعلى الجميع بالخير واليمن والبركات", fitr: "وكل عام وسموكم بخير", adha: "وكل عام وسموكم بخير", national: "دام عزك يا وطن", founding: "يوم بدينا" }[o] || "سائلين الله لسموه دوام التوفيق والسداد");
-  const regional = (id, ic, pk) => ({ id, ic, name: "مباركة " + PEOPLE[pk].label, theme: "royal", issuer: "لجنة العلاقات العامة والأنشطة المجتمعية", photos: () => [pk],
+  const regional = (id, ic, pk) => ({ id, ic, name: "مباركة " + PEOPLE[pk].label, theme: "royal", issuer: "لجنة العلاقات العامة والتواصل المجتمعي", photos: () => [pk],
     fields: [["ph_" + pk, "صورة " + PEOPLE[pk].label, "photo", pk], ["occ", "المناسبة", "sel", "appoint", OCC], ["pname", "الاسم", "", PEOPLE[pk].name], ["ptitle", "المنصب", "", PEOPLE[pk].title], ["custom", "نص المناسبة (لـ«مناسبة أخرى»)", "", ""], ["close", "عبارة الختام (اختياري)", "", ""]],
     blocks: f => { const p = { name: f.pname, title: f.ptitle }; return [["text", `يتشرف مجلس ${FAM} وأفرادها بأن يرفعوا أسمى آيات التهاني والتبريكات إلى`], ["big2", f.pname], ["small", f.ptitle], ["text", occLine(f.occ, p, f.custom)], ["title", f.close || occClose(f.occ)]]; } });
-  const ISSUERS = ["", "لجنة شؤون الأسرة", "لجنة العلاقات العامة والأنشطة المجتمعية", "أمين المجلس الإداري", "المجلس الإداري"];
+  const ISSUERS = ["", "لجنة شؤون الأسرة", "لجنة العلاقات العامة والتواصل المجتمعي", "أمين المجلس الإداري", "المجلس الإداري"];
   const g = (f, m, w) => (f.gender === "f" ? w : m);
   // كل قالب: حقول + سمة + محتوى (كتل نصية) + نص للنسخ
   const T = [
     { id: "death", ic: "🕊️", name: "نعي وفاة من الأسرة", theme: "mourn", issuer: "لجنة شؤون الأسرة",
       fields: [["gender", "المتوفى", "sel", "m", [["m", "رجل"], ["f", "امرأة"]]], ["name", "اسم المتوفى/المتوفاة", "", "فلان بن فلان الشعيبي"], ["rel", "صلة القرابة (اختياري)", "", "والد كلٍّ من: فلان وفلان"], ["pray", "الصلاة عليه", "", "بعد صلاة العصر في جامع ......"], ["burial", "الدفن", "", "مقبرة ......"], ["aza", "العزاء", "area", "للرجال: ...... — للنساء: ......\nلمدة ثلاثة أيام"]],
       blocks: f => [["verse", "﴿ يَا أَيَّتُهَا النَّفْسُ الْمُطْمَئِنَّةُ ارْجِعِي إِلَى رَبِّكِ رَاضِيَةً مَرْضِيَّةً ﴾"], ["small", "بقلوب مؤمنة بقضاء الله وقدره"], ["text", `تنعى ${FAM} ${g(f, "فقيدها", "فقيدتها")}`], ["big", f.name], f.rel && ["text", f.rel], ["text", g(f, "الذي انتقل إلى رحمة الله تعالى", "التي انتقلت إلى رحمة الله تعالى")], f.pray && ["info", "الصلاة عليه: " + f.pray], f.burial && ["info", "الدفن: " + f.burial], f.aza && ["info", "العزاء: " + f.aza], ["title", "إنا لله وإنا إليه راجعون"]] },
-    { id: "condol", ic: "🤲", name: "تعزية للأسر القريبة والصديقة", theme: "mourn", issuer: "لجنة العلاقات العامة والأنشطة المجتمعية",
+    { id: "condol", ic: "🤲", name: "تعزية للأسر القريبة والصديقة", theme: "mourn", issuer: "لجنة العلاقات العامة والتواصل المجتمعي",
       fields: [["family", "الأسرة المعزّاة", "", "آل ......"], ["gender", "المتوفى", "sel", "m", [["m", "رجل"], ["f", "امرأة"]]], ["name", "اسم المتوفى/المتوفاة", "", "فلان بن فلان"], ["extra", "سطر إضافي (اختياري)", "", ""]],
       blocks: f => [["verse", "﴿ وَبَشِّرِ الصَّابِرِينَ الَّذِينَ إِذَا أَصَابَتْهُم مُّصِيبَةٌ قَالُوا إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ ﴾"], ["text", `يتقدم مجلس ${FAM} وأفرادها بخالص العزاء وصادق المواساة`], ["text", "إلى"], ["big", "أسرة " + f.family.replace(/^أسرة\s*/, "")], ["text", `في وفاة ${g(f, "فقيدهم", "فقيدتهم")}`], ["big2", f.name], f.extra && ["text", f.extra], ["text", `سائلين الله أن ${g(f, "يتغمده", "يتغمدها")} بواسع رحمته، ${g(f, "ويسكنه", "ويسكنها")} فسيح جناته، ويلهم أهله وذويه الصبر والسلوان`], ["title", "إنا لله وإنا إليه راجعون"]] },
     { id: "wed", ic: "💍", name: "تهنئة زواج", theme: "joy", issuer: "لجنة شؤون الأسرة",
@@ -52,10 +52,10 @@
     { id: "bayah_cp", ic: "🤝", name: "مبايعة سمو ولي العهد", theme: "royal", issuer: "المجلس الإداري", photos: () => ["cp"],
       fields: [["ph_cp", "صورة سمو ولي العهد", "photo", "cp"], ["cp", "اسم ولي العهد", "", CP]],
       blocks: f => [["small", "بسم الله الرحمن الرحيم"], ["title", "بيعة ووفاء"], ["text", `يتشرف ${FAM} — مجلساً وأفراداً — بمبايعة`], ["big", f.cp], ["text", "ولياً للعهد، على كتاب الله وسنة رسوله ﷺ، وعلى السمع والطاعة في المنشط والمكره"], ["text", "سائلين الله أن يوفقه ويسدد خطاه لما فيه خير البلاد والعباد"]] },
-    { id: "national", ic: "🇸🇦", name: "تهنئة القيادة باليوم الوطني", theme: "national", issuer: "لجنة العلاقات العامة والأنشطة المجتمعية", photos: () => ["king", "cp"],
+    { id: "national", ic: "🇸🇦", name: "تهنئة القيادة باليوم الوطني", theme: "national", issuer: "لجنة العلاقات العامة والتواصل المجتمعي", photos: () => ["king", "cp"],
       fields: [["ph_king", "صورة خادم الحرمين الشريفين", "photo", "king"], ["ph_cp", "صورة سمو ولي العهد", "photo", "cp"], ["no", "رقم اليوم الوطني", "num", String(now.getFullYear() - 1930)], ["king", "اسم الملك", "", KING], ["cp", "اسم ولي العهد", "", CP], ["slogan", "شعار المناسبة (اختياري)", "", ""]],
       blocks: f => [["title", `اليوم الوطني ${toAr(f.no)}`], f.slogan && ["big2", f.slogan], ["text", `يرفع ${FAM} أسمى آيات التهاني والتبريكات إلى مقام`], ["big2", f.king], ["text", "وإلى"], ["big2", f.cp], ["text", "وإلى الشعب السعودي الكريم بمناسبة اليوم الوطني للمملكة العربية السعودية"], ["title", "دام عزك يا وطن"]] },
-    { id: "founding", ic: "🏰", name: "تهنئة القيادة بيوم التأسيس", theme: "founding", issuer: "لجنة العلاقات العامة والأنشطة المجتمعية", photos: () => ["king", "cp"],
+    { id: "founding", ic: "🏰", name: "تهنئة القيادة بيوم التأسيس", theme: "founding", issuer: "لجنة العلاقات العامة والتواصل المجتمعي", photos: () => ["king", "cp"],
       fields: [["ph_king", "صورة خادم الحرمين الشريفين", "photo", "king"], ["ph_cp", "صورة سمو ولي العهد", "photo", "cp"], ["no", "عدد السنوات منذ التأسيس (1727م)", "num", String((now.getMonth() >= 2 ? now.getFullYear() + 1 : now.getFullYear()) - 1727)], ["king", "اسم الملك", "", KING], ["cp", "اسم ولي العهد", "", CP]],
       blocks: f => [["title", "يوم التأسيس"], ["big2", `ذكرى مرور ${toAr(f.no)} عام على تأسيس الدولة السعودية`], ["text", `يرفع ${FAM} أسمى آيات التهاني والتبريكات إلى مقام`], ["big2", f.king], ["text", "وإلى"], ["big2", f.cp], ["text", "بمناسبة ذكرى يوم التأسيس، اعتزازاً بالجذور الراسخة لهذه الدولة المباركة"], ["title", "يوم بدينا"]] },
     { id: "ramadan", ic: "🌙", name: "تهنئة بشهر رمضان", theme: "ramadan", issuer: "المجلس الإداري",
@@ -166,7 +166,7 @@
     const me = typeof reqMe !== "undefined" ? reqMe : null; if (!me) return false;
     if (me.board === "secretary" || me.board === "chair" || me.board === "vice") return true;
     const c = (typeof normAr === "function" ? normAr : x => x)(String(me.committee || ""));
-    return /ش[ؤئو]ون ?ال?اسر|العلاقات العام|الانشطه|الأنشطة|المجتمعي/.test(c);
+    return /ش[ؤئو]ون ?ال?اسر|العلاقات العام|التواصل المجتمعي|الانشطه|المجتمعي/.test(c);
   }
   function btnVis() { const b = $("tabTplBtn"); if (b) b.style.display = canUse() ? "" : "none"; }
   function ensureFonts() {
@@ -176,7 +176,7 @@
   function loadLogo() { return new Promise(res => { if (logoImg || typeof LOGO_SRC === "undefined") return res(); const i = new Image(); i.onload = () => { logoImg = i; res(); }; i.onerror = () => res(); i.src = LOGO_SRC; }); }
   function view() {
     const box = $("tplView"); if (!box) return;
-    if (!canUse()) { box.innerHTML = `<div class="section-card"><p>هذه الصفحة متاحة للجنة شؤون الأسرة ولجنة العلاقات العامة والأنشطة المجتمعية وأمين المجلس.</p></div>`; return; }
+    if (!canUse()) { box.innerHTML = `<div class="section-card"><p>هذه الصفحة متاحة للجنة شؤون الأسرة ولجنة العلاقات العامة والتواصل المجتمعي وأمين المجلس.</p></div>`; return; }
     const f = Object.assign({}, defaults(cur), vals);
     box.innerHTML = `<div class="section-card tp"><div class="section-title"><span>🎨 قوالب المناسبات بهوية الأسرة</span></div>
       <div class="tp-list">${T.map(t => `<button type="button" class="${t.id === cur.id ? "on" : ""}" onclick="tplPick('${t.id}')"><span>${t.ic}</span>${E(t.name)}</button>`).join("")}</div>
