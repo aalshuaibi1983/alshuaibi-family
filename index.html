@@ -5993,7 +5993,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "22 ديسمبر — 29";
+  const APP_VERSION = "22 ديسمبر — 30";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -6529,6 +6529,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       reqData = out.list || reqData; renderRequests();
     } catch (e) { alert(reqErr(e)); }
   }
+  // لا تُعرض «نيابةً» إذا قدّم رئيس اللجنة المالية طلباً للجنته نفسها، أو كان المقدّم هو صاحب الطلب
+  function reqSelfBehalf(r) { const ob = normAr(r.onBehalf || ""), by = normAr(r.byName || ""); return ob === by || (/الماليه/.test(normAr(r.committee || "")) && /رئيس اللجنه الماليه/.test(ob)); }
   function renderRequests() {
     reqBadge();
     try { renderBudgets(); reqBudgetHint(); } catch (e) { console.warn("budgets", e); }
@@ -6564,7 +6566,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
       acts.push(`<button type="button" class="btn-action btn-outline" onclick="reqPrint('${r.id}')">🖨️ النموذج</button>`);
       const amt = r.approvedAmount && r.approvedAmount !== r.amount ? `${fmtNum(r.approvedAmount)} <small style="text-decoration:line-through; color:var(--muted);">${fmtNum(r.amount)}</small>` : fmtNum(r.amount);
       return `<div class="req-card st-${r.status}"><div class="req-top"><div><h4>طلب رقم ${r.no} — ${escHtml(r.purpose)}</h4>
-        <div class="req-meta"><span>🏛️ ${escHtml(r.committee)}</span><span>👤 ${escHtml(r.byName)}${r.onBehalf ? ` <small>(قدّمه ${escHtml(r.onBehalf)} نيابةً)</small>` : ""}</span><span>📅 ${d(r.at)}</span>${r.account ? `<span>🏦 ${escHtml(r.account)}</span>` : ""}${r.beneficiary ? `<span>🎯 ${escHtml(r.beneficiary)}</span>` : ""}${r.needBy ? `<span>⏰ قبل ${escHtml(r.needBy)}</span>` : ""}</div></div>
+        <div class="req-meta"><span>🏛️ ${escHtml(r.committee)}</span><span>👤 ${escHtml(r.byName)}${r.onBehalf && !reqSelfBehalf(r) ? ` <small>(قدّمه ${escHtml(r.onBehalf)} نيابةً)</small>` : ""}</span><span>📅 ${d(r.at)}</span>${r.account ? `<span>🏦 ${escHtml(r.account)}</span>` : ""}${r.beneficiary ? `<span>🎯 ${escHtml(r.beneficiary)}</span>` : ""}${r.needBy ? `<span>⏰ قبل ${escHtml(r.needBy)}</span>` : ""}</div></div>
         <div style="text-align:left;"><div class="req-amt">${amt} ر.س</div><span class="req-st ${reqView(r).key === "late" ? "late" : reqView(r).key === "settle" ? "settle" : reqView(r).key === "settled" ? "settled" : r.status}">${reqView(r).label}</span></div></div>
         ${r.notes ? `<div style="margin-top:6px; font-size:0.86rem;">${escHtml(r.notes)}</div>` : ""}
         ${(() => { const bud = comBudget(r.committee, reqYearOf(r)); if (!bud || !reqCanSeeAll() || r.status === "rejected") return ""; const u = comUsage(r.committee, reqYearOf(r), r.status === "pending" ? r.id : null); const rem = bud - u.used; const over = r.status === "pending" && Number(r.amount) > rem;
@@ -9843,15 +9845,15 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 </div>
 </div>
 </div>
-<script src="qr.js?v=1929"></script>
-<script src="dec.js?v=1929"></script>
-<script src="audit.js?v=1929"></script>
-<script src="evx.js?v=1929"></script>
-<script src="npo.js?v=1929"></script>
-<script src="hub.js?v=1929"></script>
+<script src="qr.js?v=1930"></script>
+<script src="dec.js?v=1930"></script>
+<script src="audit.js?v=1930"></script>
+<script src="evx.js?v=1930"></script>
+<script src="npo.js?v=1930"></script>
+<script src="hub.js?v=1930"></script>
 <script src="tpl.js?v=1928"></script>
-<script src="tools.js?v=1929"></script>
-<script src="plus.js?v=1929"></script>
-<script src="tree.js?v=1929"></script>
-<script src="ux.js?v=1929"></script>
+<script src="tools.js?v=1930"></script>
+<script src="plus.js?v=1930"></script>
+<script src="tree.js?v=1930"></script>
+<script src="ux.js?v=1930"></script>
 </body></html>
