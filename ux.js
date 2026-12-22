@@ -472,7 +472,7 @@
       #adminPanel .admin-tabs button:last-child{grid-column:auto}
     }
     body:not(.adm-view) #adminPanel{display:none!important}
-    body.adm-view .container>*:not(#adminPanel){display:none!important}
+    body.adm-view .container>*:not(#adminPanel):not(.modal-bg){display:none!important}
     html[data-theme=dark] body{background:#F3F6F2}
     `;
     document.head.appendChild(st);
