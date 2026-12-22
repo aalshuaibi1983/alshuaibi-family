@@ -428,7 +428,7 @@
     .section-title::before{content:"";position:absolute;inset-inline-start:0;top:4px;bottom:14px;width:4px;border-radius:4px;background:var(--gold)}
     /* الجداول */
     .table-wrap{border-radius:12px;border:1px solid #E1E8E1;max-height:70vh}
-    .table-wrap thead th{position:sticky;top:0;z-index:1}
+    .table-wrap thead th{position:sticky;top:0;z-index:1}.evr-auto{display:none!important}.table-wrap.mcards{max-height:none}@media(max-width:700px){.mcards{overflow-x:hidden!important;overflow-y:visible!important;touch-action:pan-y}.mcards tr{max-width:100%;min-width:0;overflow:hidden}.mcards td{flex-wrap:wrap;min-width:0}.mcards td>*{max-width:100%;min-width:0}.mcards select,.mcards .rec-input{max-width:100%!important}.mcards td,.mcards td *{word-break:break-word}}
     thead th{font-weight:600;font-size:.84rem;padding:10px 8px}
     .tl-t th{color:#1E3821!important}
     #admMemTabs{margin-top:4px}
