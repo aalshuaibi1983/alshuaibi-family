@@ -23,6 +23,10 @@
       { from: "الزكاة", to: "المساهمات و الدعم", amount: 600, kind: "rev", note: "مساهمة سنوية أودعها أحد أفراد الأسرة في حساب الزكاة بالخطأ، فحُوّلت إلى حساب المساهمات والدعم" },
       { from: "الصدقات", to: "المساهمات و الدعم", amount: 10900, kind: "exp", note: "صدقات صُرفت من حساب المساهمات والدعم بالخطأ، فعُوّض حساب المساهمات من حساب الصدقات" }
     ],
+    loanGifts: [
+      { match: "عبدالله بن عثمان العثمان", amount: 5000 },
+      { match: "محمد بن عبدالله بن ابراهيم العبدالله", amount: 20000 }
+    ],
     zakatAdv: { acc: "الزكاة", to: "المساهمات و الدعم", amount: 41600, settled: "2026-06-16", note: "زكاة صُرفت لمستحقيها قبل تفعيل الحسابات البنكية الرسمية للصندوق بتمويل من سلفة قدمها أحد أفراد الأسرة، وسُددت السلفة من حساب المساهمات والدعم، ثم عُوّض حساب المساهمات والدعم من حساب الزكاة عند تفعيل الحسابات" },
     accBanks: { "المساهمات و الدعم": "مصرف الراجحي", "الزكاة": "مصرف الراجحي", "الصدقات": "مصرف الراجحي", "مشروع مجلس الأسرة": "بنك الرياض" },
     addr: "محافظة الأحساء — المملكة العربية السعودية",
@@ -143,7 +147,11 @@
     E2.forEach(e => {
       const t = e.t, ty = normAr(t.type || ""), d = normAr(t.desc || "");
       if (t.invest || (/محفظه/.test(d) && /تحويل|استثمار|سحب|ارباح/.test(ty + " " + d))) { kind[e.i] = e.exp ? "invDep" : "invWd"; return; }
-      if (/سلفه/.test(ty) && e.rev) { kind[e.i] = "loanIn"; return; }
+      if (/سلفه/.test(ty) && e.rev) {
+        const lg = (f.loanGifts || []).find(x => normAr(t.desc || "").includes(normAr(x.match)) && Math.abs(Number(x.amount) - e.rev) < 0.005);
+        if (lg) { e.gift = true; return; }
+        kind[e.i] = "loanIn"; return;
+      }
       if (e.exp && /سلف/.test(d) && /سداد/.test(ty + " " + d) && !/رسوم|عموله/.test(ty + " " + d.split("سداد")[0])) { kind[e.i] = "loanOut"; return; }
     });
     const hint = e => /تحويل|نقل|مشروع/.test(normAr((e.t.type || "") + " " + (e.t.desc || "")));
@@ -162,10 +170,13 @@
     const projAt = (p, date) => { const cost = r2(E2.filter(e => projOf[e.i] === p && e.g <= date).reduce((s2, e) => s2 + e.exp, 0)); const dep = p.completed && date >= p.completed ? r2(Math.min(cost, cost * (Number(p.depRate) || 0) / 100 * yrs(p.completed, date))) : 0; return { cost, dep, net: r2(cost - dep) }; };
     const projs = PROJ.map(p => { const o0 = projAt(p, prevDay(from)), o1 = projAt(p, to); return { p, name: p.name, cls: clsOf(p.account), open: o0, close: o1, capex: r2(E2.filter(e => projOf[e.i] === p && inR(e)).reduce((s2, e) => s2 + e.exp, 0)), depP: r2(o1.dep - o0.dep), done: !!(p.completed && p.completed <= to) }; }).filter(x => x.open.cost || x.close.cost || x.capex);
     // السلف: الرصيد المتراكم؛ إن سُدد أكثر مما سُجل استلامه فالفرق سلف قائمة قبل بداية السجلات
+    // سداد سلفة يزيد على مبلغها المستلم بفرق صغير (رسوم التحويل البنكية): يُفصل الفرق مصروفاً بنكياً
+    E2.forEach(e => { if (kind[e.i] !== "loanOut") return; const x = E2.find(y => kind[y.i] === "loanIn" && e.exp - y.rev > 0.004 && e.exp - y.rev < 5 && y.g <= e.g); if (x) { e.lp = x.rev; e.fee = r2(e.exp - x.rev); } });
+    const la = e => (e.lp != null ? e.lp : e.exp);
     let run = 0, minRun = 0;
-    E2.forEach(e => { if (kind[e.i] === "loanIn") run += e.rev; if (kind[e.i] === "loanOut") run -= e.exp; minRun = Math.min(minRun, run); });
+    E2.forEach(e => { if (kind[e.i] === "loanIn") run += e.rev; if (kind[e.i] === "loanOut") run -= la(e); minRun = Math.min(minRun, run); });
     const preLoans = r2(-minRun);
-    const loanBal = date => r2(preLoans + E2.filter(e => e.g <= date).reduce((s, e) => s + (kind[e.i] === "loanIn" ? e.rev : kind[e.i] === "loanOut" ? -e.exp : 0), 0));
+    const loanBal = date => r2(preLoans + E2.filter(e => e.g <= date).reduce((s, e) => s + (kind[e.i] === "loanIn" ? e.rev : kind[e.i] === "loanOut" ? -la(e) : 0), 0));
     const loansOpen = loanBal(prevDay(from)), loansClose = loanBal(to);
     const loanMoves = E2.filter(e => inR(e) && (kind[e.i] === "loanIn" || kind[e.i] === "loanOut"));
     // الاستثمارات بالقيمة الدفترية/العادلة كما في كشوف المحافظ
@@ -188,7 +199,7 @@
     const rev = {}, exp = {}, xfer = blank(), adj = blank(), gains = blank();
     const expFn = {};
     const add = (store, line, c, v) => { (store[line] = store[line] || blank()); store[line][c] = r2((store[line][c] || 0) + v); };
-    const revLine = (e) => { const a = e.acc, ty = normAr(e.t.type || ""); if (/زكا/.test(normAr(a))) return "الزكاة المحصّلة"; if (/صدق/.test(normAr(a))) return "الصدقات المحصّلة"; let c = revCatOf(e.t); if (c === CAT_TRANSFER) c = "إيرادات أخرى"; if (c === CAT_PROJECT) c = "تبرعات مخصصة لمشروع مجلس الأسرة"; if (c === "أخرى") c = "إيرادات أخرى"; if (c === "السلف المستلمة") c = "إيرادات أخرى"; return c; };
+    const revLine = (e) => { if (e.gift) return "الدعم والتبرعات"; const a = e.acc, ty = normAr(e.t.type || ""); if (/زكا/.test(normAr(a))) return "الزكاة المحصّلة"; if (/صدق/.test(normAr(a))) return "الصدقات المحصّلة"; let c = revCatOf(e.t); if (c === CAT_TRANSFER) c = "إيرادات أخرى"; if (c === CAT_PROJECT) c = "تبرعات مخصصة لمشروع مجلس الأسرة"; if (c === "أخرى") c = "إيرادات أخرى"; if (c === "السلف المستلمة") c = "إيرادات أخرى"; return c; };
     const expLine = (e) => {
       const a = normAr(e.acc), d = normAr((e.t.type || "") + " " + (e.t.desc || ""));
       if (/رسوم تحويل|عموله|رسوم بنكيه/.test(d) || /^رسوم تحويل/.test(normAr(e.t.desc || ""))) return ["رسوم ومصروفات بنكية", "ga"];
@@ -233,6 +244,7 @@
       if ((k === "xferOut" || k === "xferIn") && corrMap[e.i]) { if (k === "xferOut") pendCorr.push(corrMap[e.i]); return; }
       if (k === "xferOut") { xfer[c] = r2(xfer[c] - e.exp + ((earInfo[e.i] || {}).use || 0)); return; }
       if (k === "xferIn") { xfer[c] = r2(xfer[c] + e.rev - ((earInfo[e.i] || {}).use || 0)); return; }
+      if (k === "loanOut" && e.fee) { add(exp, "رسوم ومصروفات بنكية", c, e.fee); expFn["رسوم ومصروفات بنكية"] = "ga"; opPay += e.fee; opPayLines["رسوم ومصروفات بنكية"] = r2((opPayLines["رسوم ومصروفات بنكية"] || 0) + e.fee); return; }
       if (k) return;
       if (e.rev && earInfo[e.i]) { const tc = earInfo[e.i].c, l = "تبرعات مخصصة — " + tc; add(rev, l, tc, e.rev); opRec += e.rev; opRecLines[l] = r2((opRecLines[l] || 0) + e.rev); return; }
       if (e.rev) { const l = revLine(e); add(rev, l, c, e.rev); opRec += e.rev; opRecLines[l] = r2((opRecLines[l] || 0) + e.rev); }
@@ -286,12 +298,12 @@
       invDep: r2(E2.filter(e => inR(e) && kind[e.i] === "invDep").reduce((s, e) => s + e.exp, 0)),
       invWd: r2(E2.filter(e => inR(e) && kind[e.i] === "invWd").reduce((s, e) => s + e.rev, 0)),
       loanIn: r2(loanMoves.filter(e => kind[e.i] === "loanIn").reduce((s, e) => s + e.rev, 0)),
-      loanOut: r2(loanMoves.filter(e => kind[e.i] === "loanOut").reduce((s, e) => s + e.exp, 0)),
+      loanOut: r2(loanMoves.filter(e => kind[e.i] === "loanOut").reduce((s, e) => s + la(e), 0)),
       capex: r2(projs.reduce((s2, x) => s2 + x.capex, 0)),
       xferGross: r2(E2.filter(e => inR(e) && kind[e.i] === "xferIn").reduce((s, e) => s + e.rev, 0))
     };
     const xferList = E2.filter(e => inR(e) && kind[e.i] === "xferOut").map(a => ({ g: a.g, from: a.acc, amount: a.exp, to: (E2.find(b => kind[b.i] === "xferIn" && Math.abs(b.rev - a.exp) < 0.005 && Math.abs(dayDiff(b.g, a.g)) <= 1 && b.acc !== a.acc) || {}).acc || "", desc: a.t.desc || "" }));
-    return { ZA, zaBal, zaSettle, projs, corrList, earList, f, RST, classes, clsOf, st, range, from, to, invs, preLoans, loansOpen, loansClose, loanMoves, rev, exp, expFn, gains, adj, xfer, xferList, cashOpen, cashClose, invOpen, invClose, naOpen, naClose, change, diff, sumC, flows, kind, E2 };
+    return { gifts: E2.filter(e => e.gift), ZA, zaBal, zaSettle, projs, corrList, earList, f, RST, classes, clsOf, st, range, from, to, invs, preLoans, loansOpen, loansClose, loanMoves, rev, exp, expFn, gains, adj, xfer, xferList, cashOpen, cashClose, invOpen, invClose, naOpen, naClose, change, diff, sumC, flows, kind, E2 };
   }
   window.npoCompute = npoCompute;
 
@@ -473,8 +485,9 @@
       ${ct && x.close.cost < ct ? `<tr><td>الارتباطات الرأسمالية المتبقية (عقود لم تُدفع بعد)</td><td class="n">${A(ct - x.close.cost)}</td></tr>` : ""}</tbody></table>`; }).join("");
     nts += N("loans", "سلف مستلمة من أطراف ذات علاقة") + `<p class="fr-p">تمثل مبالغ قدمها بعض أفراد الأسرة لتسيير أعمال الصندوق وأنشطته دون أي عوائد، وتُسدد من موارد الصندوق.</p>
       <table><tbody><tr><td>الرصيد في بداية الفترة</td><td class="n">${A(R.loansOpen)}</td></tr>
-      ${R.loanMoves.map(e => `<tr><td style="padding-right:22px">${E(fmtDateAr(e.g))}م — ${E(e.t.desc || "")}</td><td class="n">${R.kind[e.i] === "loanIn" ? A(e.rev) : A(-e.exp)}</td></tr>`).join("")}
+      ${R.loanMoves.map(e => `<tr><td style="padding-right:22px">${E(fmtDateAr(e.g))}م — ${E(e.t.desc || "")}</td><td class="n">${R.kind[e.i] === "loanIn" ? A(e.rev) : A(-(e.lp != null ? e.lp : e.exp))}${e.fee ? ` <small>(دُفع ${A(e.exp)} شاملاً رسوم تحويل ${A(e.fee)} حُمّلت على المصروفات البنكية)</small>` : ""}</td></tr>`).join("")}
       <tr class="tot"><td>الرصيد في نهاية الفترة</td><td class="n">${A(R.loansClose)}</td></tr></tbody></table>
+      ${R.gifts.length ? `<p class="fr-p">تنازل كلٌّ من ${R.gifts.map(e => `صاحب السلفة المستلمة بتاريخ ${E(fmtDateAr(e.g))}م بمبلغ ${A(e.rev)} ر.س`).join("، و")} عن سلفته للصندوق، فأُثبتت تبرعاً غير مقيد ضمن «الدعم والتبرعات» منذ استلامها، ولا تظهر ضمن السلف (إجمالي ${A(R.gifts.reduce((s2, e) => s2 + e.rev, 0))} ر.س).</p>` : ""}
       ${R.preLoans > 0.004 ? `<p class="fr-p">يتضمن الرصيد مبلغ ${A(R.preLoans)} ر.س سلفاً قدمها أفراد من الأسرة قبل بداية السجلات المالية للصندوق لتسيير أعماله، وقد أكد المجلس صحتها، وسُددت للمقرضين كما هو موضح أعلاه.</p>` : ""}`;
     nts += N("na", "صافي الأصول") + `<table><thead><tr><th>الفئة</th><th>وجه التقييد</th><th>نهاية الفترة</th><th>بداية الفترة</th></tr></thead><tbody>
       ${cls.map(c => `<tr><td>${c === "U" ? "غير مقيدة" : E(c)}</td><td>${c === "U" ? "تُصرف في أغراض الصندوق العامة وفق قرارات المجلس" : E(R.RST[c])}</td><td class="n">${A(R.naClose[c])}</td><td class="n">${A(R.naOpen[c])}</td></tr>`).join("")}
