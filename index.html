@@ -4661,9 +4661,9 @@ ${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.open
     }
 
     if (o.ofRecon) {
-      html += `<div class="fr-section fr-break">${secHead("نموذج", "نموذج مطابقة الأرصدة البنكية", `كما في ${st.range ? fmtDateAr(st.range.to) + "م" : "نهاية السنة المالية " + Y + "هـ"} — يُعبأ من قِبل المحاسب القانوني`)}
+      html += `<div class="fr-section fr-break">${secHead("نموذج", "نموذج مطابقة الأرصدة البنكية", `كما في ${st.range ? fmtDateAr(st.range.to) + "م" : "نهاية السنة المالية " + Y + "هـ"} — ${o.ofKind === "npo_mgmt" ? "مطابقة أمين الصندوق مع آخر كشف لكل حساب" : "يُعبأ من قِبل المحاسب القانوني"}`)}
         <table><thead><tr><th>الحساب</th><th>الرصيد حسب السجلات</th><th>الرصيد حسب كشف البنك</th><th>الفرق</th><th>ملاحظات المطابقة</th></tr></thead><tbody>
-        ${st.accounts.map(a => `<tr><td>${hEsc(a.name)}</td><td class="n">${fmtAcc(a.closing)}</td><td style="height:30px;"></td><td></td><td></td></tr>`).join("")}
+        ${st.accounts.map(a => { const br = o.ofKind === "npo_mgmt" && typeof bankRec === "object" && bankRec ? bankRec[a.name] : null; if (br && br.date) { const df = Math.round((a.closing - Number(br.balance || 0)) * 100) / 100; return `<tr><td>${hEsc(a.name)}</td><td class="n">${fmtAcc(a.closing)}</td><td class="n">${fmtAcc(Number(br.balance || 0))}</td><td class="n">${fmtAcc(df)}</td><td>كشف بتاريخ ${hEsc(fmtDateAr(br.date))}م${Math.abs(df) < 0.005 ? " — مطابق" : " — يوجد فرق"}</td></tr>`; } return `<tr><td>${hEsc(a.name)}</td><td class="n">${fmtAcc(a.closing)}</td><td style="height:30px;"></td><td></td><td></td></tr>`; }).join("")}
         <tr class="tot"><td>الإجمالي</td><td class="n">${fmtAcc(st.tot.closing)}</td><td></td><td></td><td></td></tr>
         </tbody></table></div>`;
     }
@@ -5993,7 +5993,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "23 ديسمبر — 36";
+  const APP_VERSION = "23 ديسمبر — 37";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
