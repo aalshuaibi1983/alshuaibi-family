@@ -35,7 +35,7 @@
   const FIELDS = [
     ["legalName", "اسم المنظمة كما في شهادة الترخيص"], ["serves", "الأسرة التي يخدمها الصندوق"], ["orgType", "نوع المنظمة"], ["office", "المقر"],
     ["licenseNo", "رقم الترخيص"], ["unn", "الرقم الوطني الموحد"], ["licenseDate", "تاريخ الترخيص", "date"], ["licenseExpiry", "سريان الترخيص حتى", "date"],
-    ["supervisor", "جهة الإشراف"], ["scope", "نطاق الخدمات"], ["governing", "الجهة المسؤولة عن إدارة الصندوق"], ["chair", "رئيس المجلس (الاسم)"],
+    ["supervisor", "جهة الإشراف"], ["scope", "نطاق الخدمات"], ["governing", "الجهة المسؤولة عن إدارة الصندوق"], ["chair", "رئيس الصندوق (الاسم)"], ["viceChair", "نائب رئيس الصندوق (الاسم)"], ["treasurer", "أمين الصندوق (الاسم)"],
     ["banks", "البنوك التي لدى الصندوق حسابات فيها"], ["addr", "العنوان"], ["approveDate", "تاريخ اعتماد المجلس للقوائم", "date"],
     ["basis", "الأساس النظامي", "area"], ["purpose", "أهداف الصندوق (من اللائحة الأساسية)", "area"]
   ];
@@ -61,7 +61,7 @@
     const grid = document.querySelector("#officialReportModal .of-grid");
     if (!grid) return;
     grid.insertAdjacentHTML("afterbegin", `<label class="of-full">نوع التقرير
-      <select id="ofKind"><option value="npo">التقرير الرسمي للجهات المختصة — القوائم وفق معيار المنشآت غير الهادفة للربح (موصى به)</option><option value="cash">التقرير الداخلي — أساس نقدي (المقبوضات والمدفوعات)</option></select></label>`);
+      <select id="ofKind"><option value="npo">التقرير الرسمي للجهات المختصة — القوائم وفق معيار المنشآت غير الهادفة للربح (موصى به)</option><option value="npo_mgmt">التقرير الرسمي للجهات المختصة — معتمد من رئيس الصندوق ونائبه وأمين الصندوق (بدون مكتب محاسب قانوني)</option><option value="cash">التقرير الداخلي — أساس نقدي (المقبوضات والمدفوعات)</option></select></label>`);
     if (Array.isArray(OFFICIAL_FIELDS) && !OFFICIAL_FIELDS.includes("ofKind")) OFFICIAL_FIELDS.push("ofKind");
     grid.insertAdjacentHTML("afterend", `<details id="ofFund" class="of-fund"><summary>🏛️ بيانات الصندوق والترخيص والحسابات المقيدة <small>(تظهر في التقرير الرسمي)</small></summary><div id="ofFundBody"></div></details>`);
     const st = document.createElement("style");
@@ -299,6 +299,10 @@
   `;
   function buildNpoHtml(o) {
     const R = npoCompute(o), f = R.f, st = R.st, L = st.L, cls = R.classes;
+    const MG = o.ofKind === "npo_mgmt";
+    const BD = SET().board || {}, finHead = ((((SET().committees || []).find(c => c.id === "finance") || {}).members || []).find(m => /رئيس/.test(m.role || "")) || {}).name || "";
+    const mgNames = { ch: f.chair || BD.chair || "", vc: f.viceChair || BD.vice || "", tr: f.treasurer || o.ofPreparer || finHead };
+    const recAll = (() => { const b = (typeof bankRec === "object" && bankRec) || {}; const ac = st.accounts.filter(a => Math.abs(a.closing) > 0.004); return ac.length && ac.every(a => b[a.name] && b[a.name].date && Math.abs(Number(b[a.name].balance) - a.closing) < 0.5); })();
     const A = v => fmtAcc(v);
     const today = formatGregorianToday();
     const draftNote = o.isDraft ? `<div class="fr-draftnote">مسودة لأغراض المراجعة — غير مدققة ولا يُعتمد عليها قبل مراجعتها واعتمادها</div>` : "";
@@ -332,20 +336,20 @@
         <tr><td>العملة</td><td>الريال السعودي</td></tr>
       </tbody></table>
       <div class="fr-to">مقدمة إلى: ${E(f.supervisor)}</div>
-      <div><span class="fr-status ${o.isDraft ? "draft" : "final"}">${o.isDraft ? "مسودة للمراجعة — غير مدققة" : "نسخة نهائية معتمدة"}</span></div>
+      <div><span class="fr-status ${o.isDraft ? "draft" : "final"}">${o.isDraft ? "مسودة للمراجعة — غير مدققة" : MG ? "نسخة نهائية معتمدة من إدارة الصندوق" : "نسخة نهائية معتمدة"}</span></div>
     </div>`;
     // الفهرس
-    const idx = [["تقرير مراجع الحسابات المستقل", "—"], ["إقرار المجلس بالمسؤولية عن القوائم المالية", "—"], ["قائمة المركز المالي", "قائمة (1)"], ["قائمة الأنشطة", "قائمة (2)"], ["قائمة التغيرات في صافي الأصول", "قائمة (3)"], ["قائمة التدفقات النقدية", "قائمة (4)"], ["الإيضاحات المتممة للقوائم المالية", `(1) — (${nNo})`], ["الملاحق التفصيلية", "ملاحق"]];
+    const idx = [].concat(MG ? [["إقرار إدارة الصندوق بالمسؤولية عن القوائم المالية واعتمادها", "—"]] : [["تقرير مراجع الحسابات المستقل", "—"], ["إقرار المجلس بالمسؤولية عن القوائم المالية", "—"]]).concat([ ["قائمة المركز المالي", "قائمة (1)"], ["قائمة الأنشطة", "قائمة (2)"], ["قائمة التغيرات في صافي الأصول", "قائمة (3)"], ["قائمة التدفقات النقدية", "قائمة (4)"], ["الإيضاحات المتممة للقوائم المالية", `(1) — (${nNo})`], ["الملاحق التفصيلية", "ملاحق"]]);
     html += `<div class="fr-section">${secHead("الفهرس", "فهرس المحتويات", "")}<table class="fr-idx"><tbody>${idx.map((x, i) => `<tr><td class="c" style="width:40px">${i + 1}</td><td>${x[0]}</td><td class="c">${x[1]}</td></tr>`).join("")}</tbody></table></div>`;
     // تقرير المراجع (يُدرج من المكتب)
-    html += `<div class="fr-section fr-break">${secHead("المراجع", "تقرير مراجع الحسابات المستقل", `إلى السادة أعضاء ${E(f.governing)} — ${E(entity)}`)}
+    if (!MG) html += `<div class="fr-section fr-break">${secHead("المراجع", "تقرير مراجع الحسابات المستقل", `إلى السادة أعضاء ${E(f.governing)} — ${E(entity)}`)}
       <div class="fr-box">${o.ofAuditor ? `مكتب المراجعة: <b>${E(o.ofAuditor)}</b>${o.ofAuditorLicense ? ` — ترخيص رقم <b>${E(o.ofAuditorLicense)}</b>` : ""}<br>` : ""}
       تُدرج في هذه الصفحة نسخة تقرير المراجع المستقل الصادر من مكتب المحاسب القانوني المرخص، متضمناً رأيه في القوائم المالية ${periodTxt}، وفقاً لمعايير المراجعة المعتمدة في المملكة العربية السعودية.<br><br>
       التوقيع: ..................................... &nbsp;&nbsp; الختم: .......................... &nbsp;&nbsp; التاريخ: ....../....../..........</div></div>`;
     // إقرار المجلس
-    html += `<div class="fr-section">${secHead("إقرار", "إقرار المجلس بالمسؤولية عن القوائم المالية", "")}
-      <p class="fr-p">يقر ${E(f.governing)} لـ${E(entity)} (رقم الترخيص ${E(f.licenseNo)}، الرقم الوطني الموحد ${E(f.unn)}) بأنه مسؤول عن إعداد القوائم المالية المرفقة ${periodTxt} وعرضها بعدل وفقاً لمعيار المحاسبة للمنشآت غير الهادفة للربح المعتمد من الهيئة السعودية للمراجعين والمحاسبين، وعن نظام الرقابة الداخلية الذي يراه ضرورياً لإعداد قوائم مالية خالية من التحريف الجوهري، سواء بسبب غش أو خطأ.</p>
-      <p class="fr-p">ويقر المجلس بأن جميع حسابات الصندوق مفتوحة باسمه لدى بنوك محلية، وأن جميع المقبوضات والمدفوعات ${periodTxt} قد سُجلت في سجلات الصندوق، وأن أموال الزكاة والصدقات والأموال المخصصة لأغراض محددة تُدار في حسابات مستقلة وتُصرف في أوجهها، وأنه لا توجد — حسب علمه — التزامات أو ارتباطات أو أحداث لاحقة جوهرية غير مفصح عنها في هذه القوائم.</p>${draftNote}</div>`;
+    html += `<div class="fr-section${MG ? " fr-break" : ""}">${secHead("إقرار", MG ? "إقرار إدارة الصندوق بالمسؤولية عن القوائم المالية واعتمادها" : "إقرار المجلس بالمسؤولية عن القوائم المالية", "")}
+      <p class="fr-p">${MG ? `يقر رئيس الصندوق ونائبه وأمين الصندوق في «${E(entity)}» (رقم الترخيص ${E(f.licenseNo)}، الرقم الوطني الموحد ${E(f.unn)}) بأنهم مسؤولون عن` : `يقر ${E(f.governing)} لـ${E(entity)} (رقم الترخيص ${E(f.licenseNo)}، الرقم الوطني الموحد ${E(f.unn)}) بأنه مسؤول عن`} إعداد القوائم المالية المرفقة ${periodTxt} وعرضها بعدل وفقاً لمعيار المحاسبة للمنشآت غير الهادفة للربح المعتمد من الهيئة السعودية للمراجعين والمحاسبين، وعن نظام الرقابة الداخلية الذي ${MG ? "يرونه" : "يراه"} ضرورياً لإعداد قوائم مالية خالية من التحريف الجوهري، سواء بسبب غش أو خطأ.</p>
+      <p class="fr-p">${MG ? "ويقرون" : "ويقر المجلس"} بأن جميع حسابات الصندوق مفتوحة باسمه لدى بنوك محلية، وأن جميع المقبوضات والمدفوعات ${periodTxt} قد سُجلت في سجلات الصندوق، وأن أموال الزكاة والصدقات والأموال المخصصة لأغراض محددة تُدار في حسابات مستقلة وتُصرف في أوجهها، وأنه لا توجد — حسب ${MG ? "علمهم" : "علمه"} — التزامات أو ارتباطات أو أحداث لاحقة جوهرية غير مفصح عنها في هذه القوائم.</p>${MG ? `<p class="fr-p">أعدّ أمين الصندوق هذه القوائم من سجلات الصندوق ومستنداته${recAll ? "، وطوبقت أرصدة النقد في نهاية الفترة مع كشوف الحسابات البنكية" : ""}، وراجعها رئيس الصندوق ونائبه واعتمدوها ثلاثتهم بتوقيعاتهم أدناه. ولم تخضع هذه القوائم لمراجعة أو فحص من مراجع حسابات خارجي، ويتحمل الموقعون المسؤولية عن صحة ما ورد فيها، وتبقى سجلات الصندوق ومستنداته متاحة لجهة الإشراف للاطلاع والتحقق عند الطلب.</p>` : ""}${draftNote}</div>`;
 
     // (1) المركز المالي
     const cashRows = st.accounts.filter(a => Math.abs(a.closing) > 0.004 || Math.abs(a.opening) > 0.004).map(a => `<tr><td style="padding-right:22px">${E(a.name)}</td><td class="nt"></td><td class="n">${A(a.closing)}</td><td class="n">${A(a.opening)}</td></tr>`).join("");
@@ -381,7 +385,7 @@
       <tr class="sec"><td colspan="${anyR ? 5 : 4}">الإيرادات والمكاسب</td></tr>
       ${Object.keys(R.rev).sort((a, b) => rT(R.rev[b]) - rT(R.rev[a])).map(l => row(E(l), R.rev[l], "rev")).join("")}
       ${R.invs.length ? row("أرباح ومكاسب الاستثمار (محققة وغير محققة)", R.gains, "inv") : ""}
-      ${Math.abs(R.sumC(R.adj)) > 0.004 ? row("تسويات أرصدة بين السنوات المالية", R.adj, "cash") : ""}
+      ${Object.values(R.adj).some(v => Math.abs(v) > 0.004) ? row("تسويات أرصدة بين السنوات المالية", R.adj, "cash") : ""}
       ${row("إجمالي الإيرادات والمكاسب", revAll, null, true)}
       <tr class="sec"><td colspan="${anyR ? 5 : 4}">المصروفات</td></tr>
       ${progLines.length ? `<tr class="sub"><td colspan="${anyR ? 5 : 4}">مصروفات البرامج والأنشطة</td></tr>${progLines.map(l => row(E(l), R.exp[l], "exp")).join("")}` : ""}
@@ -483,28 +487,31 @@
       + (R.corrList.filter(x => x.g >= R.from && x.g <= R.to).length ? `<p class="fr-p"><b>تصحيح أخطاء الإيداع والصرف:</b></p><ol>${R.corrList.filter(x => x.g >= R.from && x.g <= R.to).map(x => `<li>تحويل ${A(x.amount)} ر.س من حساب ${E(x.from)} إلى حساب ${E(x.to)} بتاريخ ${E(fmtDateAr(x.g))}م: ${E(x.note || (x.kind === "rev" ? "تصحيح إيداع في حساب خطأ" : "تصحيح صرف من حساب خطأ"))}. ${x.kind === "rev" ? `أُعيد تصنيف المبلغ إيراداً ضمن ${fam(R.clsOf(x.to))} بدلاً من ${fam(R.clsOf(x.from))}` : `أُعيد تصنيف المبلغ مصروفاً من ${fam(R.clsOf(x.from))} بدلاً من ${fam(R.clsOf(x.to))}${x.__line ? ` (بند «${E(x.__line)}»)` : ""}`}، ولم يُعامل التحويل تحويلاً بين فئات صافي الأصول.</li>`).join("")}</ol>` : "");
     nts += N("rp", "المعاملات مع الأطراف ذات العلاقة") + `<p class="fr-p">الأطراف ذات العلاقة هم أعضاء المجلس واللجان وأفراد الأسرة. تتمثل المعاملات معهم في المساهمات السنوية والتبرعات المقدمة منهم، والسلف الموضحة في إيضاح (${nt("loans")})، ومساعدات الأسر المحتاجة التي تُصرف وفق ضوابط المجلس. لا توجد معاملات بعوائد أو بشروط تفضيلية.</p>`;
     nts += N("compl", "الالتزام بالأنظمة") + `<ol><li>جميع حسابات الصندوق البنكية والاستثمارية باسمه، ويتم الصرف بتوقيع مزدوج وفق صلاحيات المجلس.</li><li>يحتفظ الصندوق بالسجلات والمستندات المالية وصور هويات المتعاملين لمدة لا تقل عن عشر سنوات وفق القواعد المنظمة ونظام مكافحة غسل الأموال وتمويل الإرهاب.</li><li>لا يجمع الصندوق تبرعات من خارج الأسرة إلا بعد الحصول على الترخيص اللازم من جهة الإشراف.</li><li>الترخيص ساري المفعول حتى ${dAr(f.licenseExpiry)}.</li>${(() => { if (!window.hubDocStats) return ""; const D = window.hubDocStats(R.from, R.to); return D.all.length ? `<li>المصروفات المؤيدة بمستندات مرفقة في سجلات الصندوق: ${D.has.length} من ${D.all.length} عملية، وتمثل ${D.amt ? Math.round(D.amtHas / D.amt * 100) : 100}% من إجمالي مبالغ المصروفات.</li>` : ""; })()}${window.hubLockTo && window.hubLockTo() ? `<li>سجلات الصندوق مقفلة ضد التعديل حتى ${dAr(window.hubLockTo())} بعد اعتماد القوائم المالية لتلك الفترة.</li>` : ""}</ol>`;
-    nts += N("subs", "الأحداث اللاحقة") + `<p class="fr-p">لم تقع — حسب علم المجلس — أحداث لاحقة لتاريخ ${dAr(R.to)} تتطلب تعديل هذه القوائم أو الإفصاح عنها.</p>`;
-    nts += N("approve", "اعتماد القوائم المالية") + `<p class="fr-p">اعتمد ${E(f.governing)} هذه القوائم المالية بتاريخ ${dAr(f.approveDate)}.</p>`;
+    nts += N("subs", "الأحداث اللاحقة") + `<p class="fr-p">لم تقع — حسب علم ${MG ? "إدارة الصندوق" : "المجلس"} — أحداث لاحقة لتاريخ ${dAr(R.to)} تتطلب تعديل هذه القوائم أو الإفصاح عنها.</p>`;
+    nts += N("approve", "اعتماد القوائم المالية") + `<p class="fr-p">${MG ? `اعتمد رئيس الصندوق${mgNames.ch ? ` (${E(mgNames.ch)})` : ""} ونائبه${mgNames.vc ? ` (${E(mgNames.vc)})` : ""} وأمين الصندوق${mgNames.tr ? ` (${E(mgNames.tr)})` : ""} هذه القوائم المالية` : `اعتمد ${E(f.governing)} هذه القوائم المالية`}${f.approveDate ? ` بتاريخ ${dAr(f.approveDate)}` : ""}.</p>`;
     nts += `${draftNote}</div>`;
     html += nts;
     // التوقيعات
     html += `<div class="fr-section">${secHead("اعتماد", "الإقرار والتوقيعات", "")}
       <div class="fr-sign">
+      ${MG ? `<div><strong>إعداد</strong>أمين الصندوق<br>الاسم: ${E(mgNames.tr) || "...................................."}<br>التوقيع: ..............................<br>التاريخ: ....../....../..........</div>
+        <div><strong>اعتماد</strong>نائب رئيس الصندوق<br>الاسم: ${E(mgNames.vc) || "...................................."}<br>التوقيع: ..............................<br>التاريخ: ....../....../..........</div>
+        <div><strong>اعتماد</strong>رئيس الصندوق<br>الاسم: ${E(mgNames.ch) || "...................................."}<br>التوقيع: ..............................<br>التاريخ: ....../....../..........</div>` : `
         <div><strong>إعداد</strong>${E(o.ofPreparerRole || "أمين الصندوق")}<br>الاسم: ${E(o.ofPreparer) || "...................................."}<br>التوقيع: ..............................<br>التاريخ: ....../....../..........</div>
         <div><strong>اعتماد</strong>${E(o.ofApproverRole || "رئيس المجلس الإداري")}<br>الاسم: ${E(o.ofApprover || f.chair) || "...................................."}<br>التوقيع: ..............................<br>التاريخ: ....../....../..........</div>
-        <div><strong>المراجعة</strong>المحاسب القانوني<br>المكتب: ${E(o.ofAuditor) || "...................................."}<br>رقم الترخيص: ${E(o.ofAuditorLicense) || "......................"}<br>التوقيع والختم:</div>
+        <div><strong>المراجعة</strong>المحاسب القانوني<br>المكتب: ${E(o.ofAuditor) || "...................................."}<br>رقم الترخيص: ${E(o.ofAuditorLicense) || "......................"}<br>التوقيع والختم:</div>`}
       </div></div>`;
     // الملاحق التفصيلية (الأساس النقدي)
     const supp = buildOfficialReportHtml.__orig(Object.assign({}, o, { range: R.range, __supp: true }));
     html += `<div class="fr-section fr-break">${secHead("الملاحق", "الملاحق التفصيلية", "معلومات إضافية لا تعد جزءاً من القوائم المالية الأساسية — مُعدة من سجل الحركات (أساس نقدي)")}</div>` + supp.html;
-    html += `<div class="fr-foot">${E(entity)} — ترخيص ${E(f.licenseNo)} — القوائم المالية ${periodTxt} — صدر بتاريخ ${today}${o.isDraft ? " — مسودة غير مدققة" : ""}</div></div>`;
+    html += `<div class="fr-foot">${E(entity)} — ترخيص ${E(f.licenseNo)} — القوائم المالية ${periodTxt} — صدر بتاريخ ${today}${o.isDraft ? " — مسودة غير مدققة" : MG ? " — معتمدة من إدارة الصندوق" : ""}</div></div>`;
     return { html, st, R };
   }
   window.buildNpoHtml = buildNpoHtml;
 
   const origBuild = window.buildOfficialReportHtml;
   const wrapped = function (o) {
-    if (o && !o.__supp && (o.ofKind || "npo") === "npo") {
+    if (o && !o.__supp && /^npo/.test(o.ofKind || "npo")) {
       const r = buildNpoHtml(o);
       return { html: r.html, st: r.st };
     }
@@ -519,7 +526,7 @@
   window.exportOfficialExcel = function () {
     let kind = "npo";
     try { kind = (document.getElementById("ofKind") || {}).value || "npo"; } catch (e) {}
-    if (kind !== "npo") return origXls();
+    if (!/^npo/.test(kind)) return origXls();
     try {
       const o = readOfficialOptions(); if (!o) return;
       const R = npoCompute(o), st = R.st, f = R.f, cls = R.classes;
@@ -545,7 +552,7 @@
       const tl = (lbl, x, tot) => line(lbl, cls.map(c => x[c] || 0).concat([cls.reduce((s, c) => s + (x[c] || 0), 0)]), tot);
       Object.keys(R.rev).forEach(l => tl(l, R.rev[l]));
       if (R.invs.length) tl("أرباح ومكاسب الاستثمار", R.gains);
-      if (Math.abs(R.sumC(R.adj)) > 0.004) tl("تسويات أرصدة بين السنوات", R.adj);
+      if (Object.values(R.adj).some(v => Math.abs(v) > 0.004)) tl("تسويات أرصدة بين السنوات", R.adj);
       Object.keys(R.exp).forEach(l => { const x = {}; cls.forEach(c => { x[c] = -(R.exp[l][c] || 0); }); tl("(مصروف) " + l, x); });
       tl("تحويلات بين فئات صافي الأصول", R.xfer);
       tl("التغير في صافي الأصول", R.change, true);
