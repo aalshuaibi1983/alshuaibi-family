@@ -147,6 +147,7 @@
     E2.forEach(e => {
       const t = e.t, ty = normAr(t.type || ""), d = normAr(t.desc || "");
       if (t.invest || (/محفظه/.test(d) && /تحويل|استثمار|سحب|ارباح/.test(ty + " " + d))) { kind[e.i] = e.exp ? "invDep" : "invWd"; return; }
+      if (e.rev && !e.exp && /المتبقي من السلف/.test(d)) { kind[e.i] = "loanIn"; e.loanRem = true; return; }
       if (/سلفه/.test(ty) && e.rev) {
         const lg = (f.loanGifts || []).find(x => normAr(t.desc || "").includes(normAr(x.match)) && Math.abs(Number(x.amount) - e.rev) < 0.005);
         if (lg) { e.gift = true; return; }
@@ -321,8 +322,7 @@
   function buildNpoHtml(o) {
     const R = npoCompute(o), f = R.f, st = R.st, L = st.L, cls = R.classes;
     const MG = o.ofKind === "npo_mgmt";
-    const finHead = ((((SET().committees || []).find(c => c.id === "finance") || {}).members || []).find(m => /رئيس/.test(m.role || "")) || {}).name || "";
-    const mgNames = { ch: f.chair || "", vc: f.viceChair || "", tr: f.treasurer || o.ofPreparer || finHead };
+        const mgNames = { ch: f.chair || "", vc: f.viceChair || "", tr: f.treasurer || "" };
     const recAll = (() => { const b = (typeof bankRec === "object" && bankRec) || {}; const ac = st.accounts.filter(a => Math.abs(a.closing) > 0.004); return ac.length && ac.every(a => b[a.name] && b[a.name].date && Math.abs(Number(b[a.name].balance) - a.closing) < 0.5); })();
     const A = v => fmtAcc(v);
     const today = formatGregorianToday();
@@ -488,6 +488,7 @@
       ${R.loanMoves.map(e => `<tr><td style="padding-right:22px">${E(fmtDateAr(e.g))}م — ${E(e.t.desc || "")}</td><td class="n">${R.kind[e.i] === "loanIn" ? A(e.rev) : A(-(e.lp != null ? e.lp : e.exp))}${e.fee ? ` <small>(دُفع ${A(e.exp)} شاملاً رسوم تحويل ${A(e.fee)} حُمّلت على المصروفات البنكية)</small>` : ""}</td></tr>`).join("")}
       <tr class="tot"><td>الرصيد في نهاية الفترة</td><td class="n">${A(R.loansClose)}</td></tr></tbody></table>
       ${R.gifts.length ? `<p class="fr-p">تنازل كلٌّ من ${R.gifts.map(e => `صاحب السلفة المستلمة بتاريخ ${E(fmtDateAr(e.g))}م بمبلغ ${A(e.rev)} ر.س`).join("، و")} عن سلفته للصندوق، فأُثبتت تبرعاً غير مقيد ضمن «الدعم والتبرعات» منذ استلامها، ولا تظهر ضمن السلف (إجمالي ${A(R.gifts.reduce((s2, e) => s2 + e.rev, 0))} ر.س).</p>` : ""}
+      ${R.loanMoves.filter(e => e.loanRem).map(e => `<p class="fr-p">المبلغ المودع بتاريخ ${E(fmtDateAr(e.g))}م (${A(e.rev)} ر.س) هو المتبقي من السلف الخارجية التي قُدمت قبل تفعيل الحسابات البنكية للصندوق، أُودع في حساب المساهمات والدعم ليُسدد للمقرضين مع باقي مبالغ السلف، ولذلك لا يُعد إيراداً.</p>`).join("")}
       ${R.preLoans > 0.004 ? `<p class="fr-p">يتضمن الرصيد مبلغ ${A(R.preLoans)} ر.س سلفاً قدمها أفراد من الأسرة قبل بداية السجلات المالية للصندوق لتسيير أعماله، وقد أكد المجلس صحتها، وسُددت للمقرضين كما هو موضح أعلاه.</p>` : ""}`;
     nts += N("na", "صافي الأصول") + `<table><thead><tr><th>الفئة</th><th>وجه التقييد</th><th>نهاية الفترة</th><th>بداية الفترة</th></tr></thead><tbody>
       ${cls.map(c => `<tr><td>${c === "U" ? "غير مقيدة" : E(c)}</td><td>${c === "U" ? "تُصرف في أغراض الصندوق العامة وفق قرارات المجلس" : E(R.RST[c])}</td><td class="n">${A(R.naClose[c])}</td><td class="n">${A(R.naOpen[c])}</td></tr>`).join("")}
