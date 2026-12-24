@@ -27,7 +27,7 @@
       { match: "عبدالله بن عثمان العثمان", amount: 5000 },
       { match: "محمد بن عبدالله بن ابراهيم العبدالله", amount: 20000 }
     ],
-    zakatAdv: { acc: "الزكاة", to: "المساهمات و الدعم", amount: 41600, settled: "2026-06-16", note: "زكاة صُرفت لمستحقيها قبل تفعيل الحسابات البنكية الرسمية للصندوق بتمويل من سلفة قدمها أحد أفراد الأسرة، وسُددت السلفة من حساب المساهمات والدعم، ثم عُوّض حساب المساهمات والدعم من حساب الزكاة عند تفعيل الحسابات" },
+    zakatLoan: { amount: 41600, fixMatch: "زكاة مودعة في حساب المساهمات والدعم", payMatch: "مساعدة العوائل المحتاجة", loanDate: "2026-10-29", payDate: "2026-10-30", settleFrom: "الزكاة", settleTo: "المساهمات و الدعم", bookDate: "2026-06-16" },
     accBanks: { "المساهمات و الدعم": "مصرف الراجحي", "الزكاة": "مصرف الراجحي", "الصدقات": "مصرف الراجحي", "مشروع مجلس الأسرة": "بنك الرياض" },
     addr: "محافظة الأحساء — المملكة العربية السعودية",
     approveDate: "",
@@ -143,10 +143,13 @@
     const E2 = u.entries.map((e, i) => Object.assign({ i }, e));
     // تحويلات داخلية: قيد صادر وقيد وارد بالمبلغ نفسه وفي اليوم نفسه بين حسابين، وأحدهما يدل على تحويل أو مشروع
     const kind = {};
+    const ZL = f.zakatLoan && Number(f.zakatLoan.amount) ? f.zakatLoan : null;
     const PF = (typeof investData === "object" && investData && investData.portfolios) || [];
     E2.forEach(e => {
       const t = e.t, ty = normAr(t.type || ""), d = normAr(t.desc || "");
       if (t.invest || (/محفظه/.test(d) && /تحويل|استثمار|سحب|ارباح/.test(ty + " " + d))) { kind[e.i] = e.exp ? "invDep" : "invWd"; return; }
+      if (ZL && e.rev && !e.exp && /زكا/.test(normAr(e.acc)) && Math.abs(e.rev - ZL.amount) < 0.005 && d.includes(normAr(ZL.fixMatch))) { kind[e.i] = "bookFix"; return; }
+      if (ZL && e.exp && !e.rev && /زكا/.test(normAr(e.acc)) && e.g === ZL.payDate && Math.abs(e.exp - ZL.amount) < 0.005 && d.includes(normAr(ZL.payMatch))) { e.viaLoan = true; }
       if (e.rev && !e.exp && /المتبقي من السلف/.test(d)) { kind[e.i] = "loanIn"; e.loanRem = true; return; }
       if (/سلفه/.test(ty) && e.rev) {
         const lg = (f.loanGifts || []).find(x => normAr(t.desc || "").includes(normAr(x.match)) && Math.abs(Number(x.amount) - e.rev) < 0.005);
@@ -174,10 +177,12 @@
     // سداد سلفة يزيد على مبلغها المستلم بفرق صغير (رسوم التحويل البنكية): يُفصل الفرق مصروفاً بنكياً
     E2.forEach(e => { if (kind[e.i] !== "loanOut") return; const x = E2.find(y => kind[y.i] === "loanIn" && e.exp - y.rev > 0.004 && e.exp - y.rev < 5 && y.g <= e.g); if (x) { e.lp = x.rev; e.fee = r2(e.exp - x.rev); } });
     const la = e => (e.lp != null ? e.lp : e.exp);
-    let run = 0, minRun = 0;
-    E2.forEach(e => { if (kind[e.i] === "loanIn") run += e.rev; if (kind[e.i] === "loanOut") run -= la(e); minRun = Math.min(minRun, run); });
+    // سلفة غير نقدية: صرفها المُقرض مباشرة لمستحقي الزكاة أثناء إيقاف الحسابات، وسُددت مع باقي السلف
+    const ZLs = ZL && E2.some(e => e.viaLoan) ? { g: ZL.loanDate, amount: Number(ZL.amount) } : null;
+    let run = 0, minRun = 0, zlDone = false;
+    E2.forEach(e => { if (ZLs && !zlDone && e.g >= ZLs.g) { run += ZLs.amount; zlDone = true; } if (kind[e.i] === "loanIn") run += e.rev; if (kind[e.i] === "loanOut") run -= la(e); minRun = Math.min(minRun, run); });
     const preLoans = r2(-minRun);
-    const loanBal = date => r2(preLoans + E2.filter(e => e.g <= date).reduce((s, e) => s + (kind[e.i] === "loanIn" ? e.rev : kind[e.i] === "loanOut" ? -la(e) : 0), 0));
+    const loanBal = date => r2(preLoans + (ZLs && ZLs.g <= date ? ZLs.amount : 0) + E2.filter(e => e.g <= date).reduce((s, e) => s + (kind[e.i] === "loanIn" ? e.rev : kind[e.i] === "loanOut" ? -la(e) : 0), 0));
     const loansOpen = loanBal(prevDay(from)), loansClose = loanBal(to);
     const loanMoves = E2.filter(e => inR(e) && (kind[e.i] === "loanIn" || kind[e.i] === "loanOut"));
     // الاستثمارات بالقيمة الدفترية/العادلة كما في كشوف المحافظ
@@ -249,6 +254,7 @@
       if (k) return;
       if (e.rev && earInfo[e.i]) { const tc = earInfo[e.i].c, l = "تبرعات مخصصة — " + tc; add(rev, l, tc, e.rev); opRec += e.rev; opRecLines[l] = r2((opRecLines[l] || 0) + e.rev); return; }
       if (e.rev) { const l = revLine(e); add(rev, l, c, e.rev); opRec += e.rev; opRecLines[l] = r2((opRecLines[l] || 0) + e.rev); }
+      if (e.exp && e.viaLoan) { const [l, fn] = expLine(e); add(exp, l, c, e.exp); expFn[l] = fn; return; }
       if (e.exp) { const [l, fn] = expLine(e); add(exp, l, c, e.exp); expFn[l] = fn; opPay += e.exp; opPayLines[l] = r2((opPayLines[l] || 0) + e.exp); }
     });
     // تصحيح الأخطاء: يُعاد تصنيف الإيراد أو المصروف إلى فئته الصحيحة بدلاً من إظهار تحويل بين الفئات
@@ -270,10 +276,11 @@
     projs.forEach(x => { if (x.depP > 0.004) { const l = "استهلاك " + x.name; add(exp, l, x.cls, x.depP); expFn[l] = "ga"; } });
     invs.forEach(x => { gains[x.cls] = r2((gains[x.cls] || 0) + x.gain); });
     // زكاة صُرفت مقدماً بتمويل غير مقيد: رصيد مستحق من فئة الزكاة للفئة غير المقيدة حتى تسويته بنكياً
-    const ZA = f.zakatAdv && Number(f.zakatAdv.amount) ? f.zakatAdv : null;
+    const ZA = null;
     const zaBal = d => (ZA && d < ZA.settled ? Number(ZA.amount) : 0);
     const zaSettle = !!(ZA && ZA.settled >= from && ZA.settled <= to);
     (st.adjInRange || []).forEach(a => {
+      if (ZLs && a.g === ZL.bookDate && ((a.acc === ZL.settleFrom && Math.abs(a.amount + ZLs.amount) < 0.005) || (a.acc === ZL.settleTo && Math.abs(a.amount - ZLs.amount) < 0.005))) return;
       if (ZA && a.g === ZA.settled && ((a.acc === ZA.acc && Math.abs(a.amount + Number(ZA.amount)) < 0.005) || (a.acc === ZA.to && Math.abs(a.amount - Number(ZA.amount)) < 0.005))) return;
       const c = clsOf(a.acc); adj[c] = r2((adj[c] || 0) + a.amount);
     });
@@ -304,7 +311,7 @@
       xferGross: r2(E2.filter(e => inR(e) && kind[e.i] === "xferIn").reduce((s, e) => s + e.rev, 0))
     };
     const xferList = E2.filter(e => inR(e) && kind[e.i] === "xferOut").map(a => ({ g: a.g, from: a.acc, amount: a.exp, to: (E2.find(b => kind[b.i] === "xferIn" && Math.abs(b.rev - a.exp) < 0.005 && Math.abs(dayDiff(b.g, a.g)) <= 1 && b.acc !== a.acc) || {}).acc || "", desc: a.t.desc || "" }));
-    return { gifts: E2.filter(e => e.gift), ZA, zaBal, zaSettle, projs, corrList, earList, f, RST, classes, clsOf, st, range, from, to, invs, preLoans, loansOpen, loansClose, loanMoves, rev, exp, expFn, gains, adj, xfer, xferList, cashOpen, cashClose, invOpen, invClose, naOpen, naClose, change, diff, sumC, flows, kind, E2 };
+    return { ZL, ZLs, gifts: E2.filter(e => e.gift), ZA, zaBal, zaSettle, projs, corrList, earList, f, RST, classes, clsOf, st, range, from, to, invs, preLoans, loansOpen, loansClose, loanMoves, rev, exp, expFn, gains, adj, xfer, xferList, cashOpen, cashClose, invOpen, invClose, naOpen, naClose, change, diff, sumC, flows, kind, E2 };
   }
   window.npoCompute = npoCompute;
 
@@ -452,6 +459,7 @@
       <tr><td>النقد لدى البنوك في بداية الفترة</td><td class="n">${A(st.tot.opening)}</td></tr>
       <tr class="tot"><td>النقد لدى البنوك في نهاية الفترة</td><td class="n">${A(st.tot.opening + netCh)}</td></tr>
       </tbody></table>
+      ${R.ZLs && R.ZLs.g >= R.from && R.ZLs.g <= R.to ? `<div class="fr-sub"><b>معاملة غير نقدية:</b> سلفة بمبلغ ${A(R.ZLs.amount)} ر.س صرفها المُقرض مباشرة لمستحقي الزكاة أثناء إيقاف الحسابات البنكية، فلم تمر بحسابات الصندوق ولا تظهر في هذه القائمة إلا عند سدادها.</div>` : ""}
       ${F.xferGross ? `<div class="fr-sub">لا تتضمن القائمة التحويلات الداخلية بين حسابات الصندوق البنكية (${A(F.xferGross)} ر.س) لأنها لا تغير النقد الإجمالي — إيضاح (${nt("xfer")}).</div>` : ""}
       ${Math.abs(st.tot.opening + netCh - st.tot.closing) > 0.5 ? `<div class="fr-warn">⚠️ رصيد النقد المحسوب لا يطابق رصيد الحسابات (${A(st.tot.closing)})؛ راجع تصنيف القيود.</div>` : ""}${draftNote}</div>`;
 
@@ -486,6 +494,7 @@
     nts += N("loans", "سلف مستلمة من أطراف ذات علاقة") + `<p class="fr-p">تمثل مبالغ قدمها بعض أفراد الأسرة لتسيير أعمال الصندوق وأنشطته دون أي عوائد، وتُسدد من موارد الصندوق.</p>
       <table><tbody><tr><td>الرصيد في بداية الفترة</td><td class="n">${A(R.loansOpen)}</td></tr>
       ${R.loanMoves.map(e => `<tr><td style="padding-right:22px">${E(fmtDateAr(e.g))}م — ${E(e.t.desc || "")}</td><td class="n">${R.kind[e.i] === "loanIn" ? A(e.rev) : A(-(e.lp != null ? e.lp : e.exp))}${e.fee ? ` <small>(دُفع ${A(e.exp)} شاملاً رسوم تحويل ${A(e.fee)} حُمّلت على المصروفات البنكية)</small>` : ""}</td></tr>`).join("")}
+      ${R.ZLs && R.ZLs.g >= R.from && R.ZLs.g <= R.to ? `<tr><td style="padding-right:22px">سلفة غير نقدية — زكاة صرفها المُقرض مباشرة لمستحقيها أثناء إيقاف الحسابات البنكية (انظر إيضاح ${nt("zakat")})</td><td class="n">${A(R.ZLs.amount)}</td></tr>` : ""}
       <tr class="tot"><td>الرصيد في نهاية الفترة</td><td class="n">${A(R.loansClose)}</td></tr></tbody></table>
       ${R.gifts.length ? `<p class="fr-p">تنازل كلٌّ من ${R.gifts.map(e => `صاحب السلفة المستلمة بتاريخ ${E(fmtDateAr(e.g))}م بمبلغ ${A(e.rev)} ر.س`).join("، و")} عن سلفته للصندوق، فأُثبتت تبرعاً غير مقيد ضمن «الدعم والتبرعات» منذ استلامها، ولا تظهر ضمن السلف (إجمالي ${A(R.gifts.reduce((s2, e) => s2 + e.rev, 0))} ر.س).</p>` : ""}
       ${R.loanMoves.filter(e => e.loanRem).map(e => `<p class="fr-p">المبلغ المودع بتاريخ ${E(fmtDateAr(e.g))}م (${A(e.rev)} ر.س) هو المتبقي من السلف الخارجية التي قُدمت قبل تفعيل الحسابات البنكية للصندوق، أُودع في حساب المساهمات والدعم ليُسدد للمقرضين مع باقي مبالغ السلف، ولذلك لا يُعد إيراداً.</p>`).join("")}
@@ -507,6 +516,7 @@
       ${R.zaSettle ? `<tr><td>تعويض حساب المساهمات والدعم عن زكاة صُرفت مقدماً قبل تفعيل الحسابات (انظر أدناه)</td><td class="n">${A(-Number(R.ZA.amount))}</td></tr>` : ""}
       <tr><td>صافي التحويلات الداخلية وتسويات الأرصدة (إيضاح ${nt("xfer")})</td><td class="n">${A(zk.reduce((s, a) => s + a.closing - a.opening, 0) - zakatIn + zakatOut + (R.zaSettle ? Number(R.ZA.amount) : 0))}</td></tr>
       <tr class="tot"><td>رصيد الزكاة في نهاية الفترة</td><td class="n">${A(zk.reduce((s, a) => s + a.closing, 0))}</td></tr></tbody></table>
+      ${R.ZLs ? `<p class="fr-p"><b>زكاة صُرفت أثناء إيقاف الحسابات البنكية:</b> أُوقفت حسابات الصندوق البنكية مؤقتاً لتحديث بياناتها، فصرف أحد أفراد الأسرة سلفةً للصندوق مبلغ ${A(R.ZLs.amount)} ر.س لمستحقي الزكاة مباشرة، وأُثبت ضمن الزكاة المصروفة لمستحقيها. وعند تفعيل الحسابات سُددت السلف كاملة من حساب المساهمات والدعم، ثم عوّض حساب الزكاة حساب المساهمات والدعم بالمبلغ نفسه بتاريخ ${dAr(R.ZL.payDate)}. ولا يُعد هذا التعويض صرفاً جديداً ولا تحويلاً بين فئات صافي الأصول، ولم تُستخدم أموال الزكاة في غير مصارفها.</p>` : ""}
       ${R.ZA && (R.zaSettle || R.zaBal(prevDay(R.from)) || R.zaBal(R.to)) ? `<p class="fr-p"><b>زكاة صُرفت مقدماً:</b> ${E(R.ZA.note)}، بمبلغ ${A(R.ZA.amount)} ر.س${R.zaSettle ? ` بتاريخ ${dAr(R.ZA.settled)}` : ""}. ولذلك يظهر صافي أصول الزكاة ${R.zaBal(prevDay(R.from)) ? "في بداية الفترة بالسالب بهذا المبلغ، ويقابله مبلغ مستحق للأموال غير المقيدة ضمن صافي أصولها" : "بعد هذا التعويض"}، ولا يُعد التعويض تحويلاً بين فئات صافي الأصول ولا إيراداً للأموال غير المقيدة، ولم تُستخدم أموال الزكاة في غير مصارفها.</p>` : ""}`;
     nts += N("xfer", "التحويلات الداخلية بين الحسابات") + (R.xferList.length ? `<table><thead><tr><th>التاريخ</th><th>من حساب</th><th>إلى حساب</th><th>المبلغ</th><th>البيان</th></tr></thead><tbody>${R.xferList.map(x => `<tr><td class="c">${E(fmtDateAr(x.g))}م</td><td>${E(x.from)}</td><td>${E(x.to)}</td><td class="n">${A(x.amount)}</td><td>${E(x.desc)}</td></tr>`).join("")}</tbody></table><p class="fr-p">لا تُعد هذه التحويلات إيراداً أو مصروفاً، وما كان منها بين حساب غير مقيد وحساب مقيد يظهر في بند «تحويلات بين فئات صافي الأصول» ما لم يكن تصحيحاً لخطأ.</p>` : `<p class="fr-p">لا توجد تحويلات داخلية خلال الفترة.</p>`)
       + (R.corrList.filter(x => x.g >= R.from && x.g <= R.to).length ? `<p class="fr-p"><b>تصحيح أخطاء الإيداع والصرف:</b></p><ol>${R.corrList.filter(x => x.g >= R.from && x.g <= R.to).map(x => `<li>تحويل ${A(x.amount)} ر.س من حساب ${E(x.from)} إلى حساب ${E(x.to)} بتاريخ ${E(fmtDateAr(x.g))}م: ${E(x.note || (x.kind === "rev" ? "تصحيح إيداع في حساب خطأ" : "تصحيح صرف من حساب خطأ"))}. ${x.kind === "rev" ? `أُعيد تصنيف المبلغ إيراداً ضمن ${fam(R.clsOf(x.to))} بدلاً من ${fam(R.clsOf(x.from))}` : `أُعيد تصنيف المبلغ مصروفاً من ${fam(R.clsOf(x.from))} بدلاً من ${fam(R.clsOf(x.to))}${x.__line ? ` (بند «${E(x.__line)}»)` : ""}`}، ولم يُعامل التحويل تحويلاً بين فئات صافي الأصول.</li>`).join("")}</ol>` : "");
