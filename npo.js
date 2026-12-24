@@ -308,6 +308,10 @@
         add(exp, l, c, -e.rev); if (!expFn[l]) expFn[l] = "prog"; opPay -= e.rev; opPayLines[l] = r2((opPayLines[l] || 0) - e.rev); return;
       }
       if (e.rev) { const l = revLine(e); add(rev, l, c, e.rev); opRec += e.rev; opRecLines[l] = r2((opRecLines[l] || 0) + e.rev); }
+      if (e.exp && !e.rev && /^(اعاده|ارجاع|استرداد) (رسوم|مبلغ)/.test(normAr(e.t.desc || "").trim())) {
+        // رسوم أُعيدت لأصحابها: تُخصم من إيراد الرسوم ولا تُعد مصروفاً
+        const l = "رسوم الفعاليات والاشتراكات"; add(rev, l, c, -e.exp); opRec -= e.exp; opRecLines[l] = r2((opRecLines[l] || 0) - e.exp); return;
+      }
       if (e.exp && e.t.loanDirect) { const [l, fn] = expLine(e); add(exp, l, c, e.exp); expFn[l] = fn; nonCashExp = r2(nonCashExp + e.exp); return; }
       if (e.exp && e.viaLoan) { const [l, fn] = expLine(e); add(exp, l, c, e.exp); expFn[l] = fn; return; }
       if (e.exp) { const [l, fn] = expLine(e); add(exp, l, c, e.exp); expFn[l] = fn; opPay += e.exp; opPayLines[l] = r2((opPayLines[l] || 0) + e.exp); }
