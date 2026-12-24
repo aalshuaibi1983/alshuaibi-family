@@ -148,8 +148,8 @@
     E2.forEach(e => {
       const t = e.t, ty = normAr(t.type || ""), d = normAr(t.desc || "");
       if (t.invest || (/محفظه/.test(d) && /تحويل|استثمار|سحب|ارباح/.test(ty + " " + d))) { kind[e.i] = e.exp ? "invDep" : "invWd"; return; }
-      if (ZL && e.rev && !e.exp && /زكا/.test(normAr(e.acc)) && Math.abs(e.rev - ZL.amount) < 0.005 && d.includes(normAr(ZL.fixMatch))) { kind[e.i] = "bookFix"; return; }
-      if (ZL && e.exp && !e.rev && /زكا/.test(normAr(e.acc)) && e.g === ZL.payDate && Math.abs(e.exp - ZL.amount) < 0.005 && d.includes(normAr(ZL.payMatch))) { e.viaLoan = true; }
+      if (ZL && e.rev && !e.exp && /زكا/.test(normAr(e.acc)) && Math.abs(e.rev - ZL.amount) < 0.005 && (d.includes(normAr(ZL.fixMatch)) || d.includes(normAr("قيد تسوية لتعويض حساب المساهمات")))) { kind[e.i] = "bookFix"; return; }
+      if (ZL && e.exp && !e.rev && /زكا/.test(normAr(e.acc)) && e.g === ZL.payDate && Math.abs(e.exp - ZL.amount) < 0.005 && (d.includes(normAr(ZL.payMatch)) || d.includes(normAr("تعويض حساب المساهمات والدعم عن زكاة")))) { e.viaLoan = true; }
       if (e.rev && !e.exp && /المتبقي من السلف/.test(d)) { kind[e.i] = "loanIn"; e.loanRem = true; return; }
       if (/سلفه/.test(ty) && e.rev) {
         const lg = (f.loanGifts || []).find(x => normAr(t.desc || "").includes(normAr(x.match)) && Math.abs(Number(x.amount) - e.rev) < 0.005);
