@@ -177,7 +177,10 @@
     const used = new Set(), pairOf = {};
     E2.forEach(a => {
       if (kind[a.i] || used.has(a.i) || !a.exp || a.rev) return;
-      const b = E2.find(x => !kind[x.i] && !used.has(x.i) && x.i !== a.i && x.rev && !x.exp && x.acc !== a.acc && Math.abs(x.rev - a.exp) < 0.005 && Math.abs(dayDiff(x.g, a.g)) <= 1 && (hint(a) || hint(x)));
+      // يُفضَّل القيد المقابل الذي يدل نوعه على تحويل وفي اليوم نفسه، حتى لا يُقترن التحويل بمساهمة عادية بالمبلغ نفسه
+      const cands = E2.filter(x => !kind[x.i] && !used.has(x.i) && x.i !== a.i && x.rev && !x.exp && x.acc !== a.acc && Math.abs(x.rev - a.exp) < 0.005 && Math.abs(dayDiff(x.g, a.g)) <= 1 && (hint(a) || hint(x)));
+      cands.sort((x, y) => ((hint(x) ? 0 : 2) + Math.abs(dayDiff(x.g, a.g))) - ((hint(y) ? 0 : 2) + Math.abs(dayDiff(y.g, a.g))));
+      const b = cands[0];
       if (b) { kind[a.i] = "xferOut"; kind[b.i] = "xferIn"; used.add(a.i); used.add(b.i); pairOf[a.i] = b.i; pairOf[b.i] = a.i; }
     });
     const inR = e => e.g >= from && e.g <= to;
@@ -268,6 +271,11 @@
       if (k === "loanOut" && e.fee) { add(exp, "رسوم ومصروفات بنكية", c, e.fee); expFn["رسوم ومصروفات بنكية"] = "ga"; opPay += e.fee; opPayLines["رسوم ومصروفات بنكية"] = r2((opPayLines["رسوم ومصروفات بنكية"] || 0) + e.fee); return; }
       if (k) return;
       if (e.rev && earInfo[e.i]) { const tc = earInfo[e.i].c, l = "تبرعات مخصصة — " + tc; add(rev, l, tc, e.rev); opRec += e.rev; opRecLines[l] = r2((opRecLines[l] || 0) + e.rev); return; }
+      if (e.rev && !e.exp && (/فائض/.test(normAr(e.t.type || "")) || /الفائض من مصاريف|المسترد من مصاريف/.test(normAr(e.t.desc || "")))) {
+        // فائض مُعاد من مبلغ صُرف لنشاط: يُخصم من مصروف ذلك النشاط ولا يُعد إيراداً
+        const l = /ملتقي|فعالي|حفل|يوم|مناسب/.test(normAr(e.t.desc || "")) ? "المناسبات والفعاليات" : "مصروفات أخرى";
+        add(exp, l, c, -e.rev); if (!expFn[l]) expFn[l] = "prog"; opPay -= e.rev; opPayLines[l] = r2((opPayLines[l] || 0) - e.rev); return;
+      }
       if (e.rev) { const l = revLine(e); add(rev, l, c, e.rev); opRec += e.rev; opRecLines[l] = r2((opRecLines[l] || 0) + e.rev); }
       if (e.exp && e.viaLoan) { const [l, fn] = expLine(e); add(exp, l, c, e.exp); expFn[l] = fn; return; }
       if (e.exp) { const [l, fn] = expLine(e); add(exp, l, c, e.exp); expFn[l] = fn; opPay += e.exp; opPayLines[l] = r2((opPayLines[l] || 0) + e.exp); }
