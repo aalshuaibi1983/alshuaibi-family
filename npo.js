@@ -69,6 +69,8 @@
       <select id="ofKind" onchange="window.npoSyncKind&&npoSyncKind()"><option value="npo_mgmt">التقرير الرسمي للجهات المختصة — يوقّعه رئيس الصندوق ونائبه وأمين الصندوق (بدون محاسب قانوني)</option><option value="npo">التقرير الرسمي للجهات المختصة — مع تقرير مكتب المحاسب القانوني</option><option value="cash">التقرير الداخلي — أساس نقدي (المقبوضات والمدفوعات)</option></select></label>`);
     if (Array.isArray(OFFICIAL_FIELDS) && !OFFICIAL_FIELDS.includes("ofKind")) OFFICIAL_FIELDS.push("ofKind");
     const apr = document.getElementById("ofApprover");
+    const oc = document.getElementById("ofContrib");
+    if (oc && !document.getElementById("ofSupp")) { oc.closest("label").insertAdjacentHTML("beforebegin", `<label><input id="ofSupp" type="checkbox"/> إرفاق الملاحق التفصيلية (أساس نقدي — اختيارية وليست جزءاً من القوائم)</label>`); if (Array.isArray(OFFICIAL_FIELDS) && !OFFICIAL_FIELDS.includes("ofSupp")) OFFICIAL_FIELDS.push("ofSupp"); }
     if (apr && !document.getElementById("ofVice")) { apr.closest("label").insertAdjacentHTML("afterend", `<label id="ofViceWrap">نائب رئيس الصندوق — الاسم<input id="ofVice" type="text" placeholder="اختياري"/></label>`); if (Array.isArray(OFFICIAL_FIELDS) && !OFFICIAL_FIELDS.includes("ofVice")) OFFICIAL_FIELDS.push("ofVice"); }
     grid.insertAdjacentHTML("afterend", `<details id="ofFund" class="of-fund"><summary>🏛️ بيانات الصندوق والترخيص والحسابات المقيدة <small>(تظهر في التقرير الرسمي)</small></summary><div id="ofFundBody"></div></details>`);
     const st = document.createElement("style");
@@ -128,6 +130,7 @@
     const show = (id, v) => { const el = document.getElementById(id); const l = el && el.closest("label"); if (l) l.style.display = v ? "" : "none"; };
     lab("ofPreparer", MG ? "أمين الصندوق — الاسم" : "المُعِد — الاسم");
     lab("ofApprover", MG ? "رئيس الصندوق — الاسم" : "المعتمِد — الاسم");
+    const sp = document.getElementById("ofSupp"); const spOn = !sp || sp.checked; ["ofAppendix", "ofRecon", "ofContrib"].forEach(id => show(id, spOn)); if (sp && !sp.__b) { sp.__b = 1; sp.addEventListener("change", () => npoSyncKind()); }
     show("ofVice", MG); show("ofPreparerRole", !MG); show("ofApproverRole", !MG); show("ofAuditor", !MG); show("ofAuditorLicense", !MG);
     const ss = document.getElementById("ofStatus");
     if (ss && ss.options.length >= 2) { ss.options[0].text = MG ? "مسودة للمراجعة الداخلية (قبل التوقيع)" : "مسودة للمراجعة (قبل مطابقة المحاسب القانوني)"; ss.options[1].text = MG ? "نسخة نهائية للتوقيع من رئيس الصندوق ونائبه وأمين الصندوق" : "نسخة نهائية معتمدة (بعد المطابقة)"; }
@@ -390,7 +393,7 @@
       <div><span class="fr-status ${o.isDraft ? "draft" : "final"}">${o.isDraft ? "مسودة للمراجعة — غير مدققة" : MG ? "نسخة نهائية معتمدة من إدارة الصندوق" : "نسخة نهائية معتمدة"}</span></div>
     </div>`;
     // الفهرس
-    const idx = [].concat(MG ? [["إقرار إدارة الصندوق بالمسؤولية عن القوائم المالية واعتمادها", "—"]] : [["تقرير مراجع الحسابات المستقل", "—"], ["إقرار المجلس بالمسؤولية عن القوائم المالية", "—"]]).concat([ ["قائمة المركز المالي", "قائمة (1)"], ["قائمة الأنشطة", "قائمة (2)"], ["قائمة التغيرات في صافي الأصول", "قائمة (3)"], ["قائمة التدفقات النقدية", "قائمة (4)"], ["الإيضاحات المتممة للقوائم المالية", `(1) — (${nNo})`], ["الملاحق التفصيلية", "ملاحق"]]);
+    const idx = [].concat(MG ? [["إقرار إدارة الصندوق بالمسؤولية عن القوائم المالية واعتمادها", "—"]] : [["تقرير مراجع الحسابات المستقل", "—"], ["إقرار المجلس بالمسؤولية عن القوائم المالية", "—"]]).concat([ ["قائمة المركز المالي", "قائمة (1)"], ["قائمة الأنشطة", "قائمة (2)"], ["قائمة التغيرات في صافي الأصول", "قائمة (3)"], ["قائمة التدفقات النقدية", "قائمة (4)"], ["الإيضاحات المتممة للقوائم المالية", `(1) — (${nNo})`], ].concat(o.ofSupp ? [["الملاحق التفصيلية", "ملاحق"]] : []));
     html += `<div class="fr-section">${secHead("الفهرس", "فهرس المحتويات", "")}<table class="fr-idx"><tbody>${idx.map((x, i) => `<tr><td class="c" style="width:40px">${i + 1}</td><td>${x[0]}</td><td class="c">${x[1]}</td></tr>`).join("")}</tbody></table></div>`;
     // تقرير المراجع (يُدرج من المكتب)
     if (!MG) html += `<div class="fr-section fr-break">${secHead("المراجع", "تقرير مراجع الحسابات المستقل", `إلى السادة أعضاء ${E(f.governing)} — ${E(entity)}`)}
@@ -560,8 +563,8 @@
         <div><strong>المراجعة</strong>المحاسب القانوني<br>المكتب: ${E(o.ofAuditor) || "...................................."}<br>رقم الترخيص: ${E(o.ofAuditorLicense) || "......................"}<br>التوقيع والختم:</div>`}
       </div></div>`;
     // الملاحق التفصيلية (الأساس النقدي)
-    const supp = buildOfficialReportHtml.__orig(Object.assign({}, o, { range: R.range, __supp: true }));
-    html += `<div class="fr-section fr-break">${secHead("الملاحق", "الملاحق التفصيلية", "معلومات إضافية لا تعد جزءاً من القوائم المالية الأساسية — مُعدة من سجل الحركات (أساس نقدي)")}</div>` + supp.html;
+    if (o.ofSupp) { const supp = buildOfficialReportHtml.__orig(Object.assign({}, o, { range: R.range, __supp: true }));
+    html += `<div class="fr-section fr-break">${secHead("الملاحق", "الملاحق التفصيلية", "معلومات إضافية لا تعد جزءاً من القوائم المالية الأساسية — مُعدة من سجل الحركات (أساس نقدي)")}</div>` + supp.html; }
     html += `<div class="fr-foot">${E(entity)} — ترخيص ${E(f.licenseNo)} — القوائم المالية ${periodTxt} — صدر بتاريخ ${today}${o.isDraft ? " — مسودة غير مدققة" : MG ? " — معتمدة من إدارة الصندوق" : ""}</div></div>`;
     return { html, st, R };
   }
