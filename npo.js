@@ -147,6 +147,8 @@
     fillFund();
     npoSyncKind();
     const pre = document.getElementById("ofPresets");
+    if (pre && !document.getElementById("ofPreFirst")) { try { const dr = unifiedDateRange(); if (dr.min) { pre.insertAdjacentHTML("afterbegin", `<button type="button" id="ofPreFirst" class="btn-action btn-gold" style="padding:5px 12px; font-size:0.8rem;" onclick="document.getElementById('ofFrom').value='${dr.min}';document.getElementById('ofTo').value='${dr.max}';">من أول حركة (${fmtDateAr(dr.min)}م) — موصى به</button>`); } } catch (e) {} }
+    try { const fe = document.getElementById("ofFrom"), dr2 = unifiedDateRange(); if (fe && dr2.min && !localStorage.getItem("npo_from_v2")) { fe.value = dr2.min; localStorage.setItem("npo_from_v2", "1"); } } catch (e) {}
     if (pre && !document.getElementById("ofPreLic")) { const f = FI(); if (f.licenseDate) pre.insertAdjacentHTML("afterbegin", `<button type="button" id="ofPreLic" class="btn-action btn-gold" style="padding:5px 12px; font-size:0.8rem;" onclick="document.getElementById('ofFrom').value='${f.licenseDate}';document.getElementById('ofTo').value=new Date().toISOString().slice(0,10)">من تاريخ الترخيص (${f.licenseDate}) حتى اليوم</button>`); }
   };
 
