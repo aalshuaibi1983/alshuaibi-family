@@ -28,6 +28,7 @@
       { match: "محمد بن عبدالله بن ابراهيم العبدالله", amount: 20000 }
     ],
     accountsOpened: "2025-09-11",
+    propertyNote: "يجري نقل ملكية عقار مجلس الأسرة إلى الصندوق، وقد نُقل حتى تاريخ القوائم نصيب خمسة فروع بموجب توكيل، وتحمّل الصندوق تكاليف التوكيل والنقل البالغة 6,000 ر.س ضمن المصروفات الإدارية. ولم يُثبت العقار ضمن أصول الصندوق لعدم اكتمال نقل ملكيته وتقييمه، وسيُثبت بقيمته العادلة عند اكتمال ذلك.",
     custodyDeposit: { date: "2025-09-21", amount: 42933.51, acc: "المساهمات و الدعم" },
     zakatLoan: { lender: "عبدالرحمن محمد البراهيم", lenderTotal: 77773.58, amount: 41600, fixMatch: "زكاة مودعة في حساب المساهمات والدعم", payMatch: "مساعدة العوائل المحتاجة", loanDate: "2026-10-29", payDate: "2026-10-30", settleFrom: "الزكاة", settleTo: "المساهمات و الدعم", bookDate: "2026-06-16" },
     accBanks: { "المساهمات و الدعم": "مصرف الراجحي", "الزكاة": "مصرف الراجحي", "الصدقات": "مصرف الراجحي", "مشروع مجلس الأسرة": "بنك الرياض" },
@@ -43,7 +44,7 @@
     ["legalName", "اسم المنظمة كما في شهادة الترخيص"], ["serves", "الأسرة التي يخدمها الصندوق"], ["orgType", "نوع المنظمة"], ["office", "المقر"],
     ["licenseNo", "رقم الترخيص"], ["unn", "الرقم الوطني الموحد"], ["licenseDate", "تاريخ الترخيص", "date"], ["licenseExpiry", "سريان الترخيص حتى", "date"],
     ["supervisor", "جهة الإشراف"], ["scope", "نطاق الخدمات"], ["governing", "الجهة المسؤولة عن إدارة الصندوق"], ["chair", "رئيس مجلس الأمناء (الاسم)"], ["viceChair", "نائب رئيس مجلس الأمناء (الاسم)"], ["treasurer", "أمين الصندوق (الاسم)"],
-    ["banks", "البنوك التي لدى الصندوق حسابات فيها"], ["accountsOpened", "تاريخ فتح الحسابات البنكية", "date"], ["addr", "العنوان"], ["approveDate", "تاريخ اعتماد القوائم", "date"],
+    ["banks", "البنوك التي لدى الصندوق حسابات فيها"], ["propertyNote", "إيضاح عقار مجلس الأسرة (اتركه فارغاً لحذفه)"], ["accountsOpened", "تاريخ فتح الحسابات البنكية", "date"], ["addr", "العنوان"], ["approveDate", "تاريخ اعتماد القوائم", "date"],
     ["basis", "الأساس النظامي", "area"], ["purpose", "أهداف الصندوق (من اللائحة الأساسية)", "area"]
   ];
   const E = v => hEsc(v);
@@ -408,7 +409,7 @@
     const totAssetsC = r2(st.tot.closing + R.invs.reduce((s, x) => s + x.close, 0) + R.projs.reduce((s, x) => s + x.close.net, 0)), totAssetsO = r2(st.tot.opening + R.invs.reduce((s, x) => s + x.open, 0) + R.projs.reduce((s, x) => s + x.open.net, 0));
     const naTotC = R.sumC(R.naClose), naTotO = R.sumC(R.naOpen);
     let nNo = 0; const NT = {}; const nt = k => (NT[k] = NT[k] || ++nNo);
-    ["org", "basis", "policy", "cash", "inv"].concat(R.projs.length ? ["proj"] : []).concat(["loans", "na", "rev", "exp", "zakat", "xfer", "rp"].concat(MG ? [] : ["compl"]).concat(["subs", "approve"])).forEach(nt);
+    ["org", "basis", "policy", "cash", "inv"].concat(R.projs.length ? ["proj"] : []).concat(["loans", "na", "rev", "exp", "zakat", "xfer"].concat(String(f.propertyNote || "").trim() ? ["prop"] : []).concat(["rp"]).concat(MG ? [] : ["compl"]).concat(["subs", "approve"])).forEach(nt);
     let html = `<style>${OFFICIAL_CSS}${CSS_EXTRA}</style><div class="fr">`;
     // الغلاف
     html += `<div class="fr-cover">
@@ -584,6 +585,7 @@
       ${R.ZA && (R.zaSettle || R.zaBal(prevDay(R.from)) || R.zaBal(R.to)) ? `<p class="fr-p"><b>زكاة صُرفت مقدماً:</b> ${E(R.ZA.note)}، بمبلغ ${A(R.ZA.amount)} ر.س${R.zaSettle ? ` بتاريخ ${dAr(R.ZA.settled)}` : ""}. ولذلك يظهر صافي أصول الزكاة ${R.zaBal(prevDay(R.from)) ? "في بداية الفترة بالسالب بهذا المبلغ، ويقابله مبلغ مستحق للأموال غير المقيدة ضمن صافي أصولها" : "بعد هذا التعويض"}، ولا يُعد التعويض تحويلاً بين فئات صافي الأصول ولا إيراداً للأموال غير المقيدة، ولم تُستخدم أموال الزكاة في غير مصارفها.</p>` : ""}`;
     nts += N("xfer", "التحويلات الداخلية بين الحسابات") + (R.xferList.length ? `<table><thead><tr><th>التاريخ</th><th>من حساب</th><th>إلى حساب</th><th>المبلغ</th><th>البيان</th></tr></thead><tbody>${R.xferList.map(x => `<tr><td class="c">${E(fmtDateAr(x.g))}م</td><td>${E(x.from)}</td><td>${E(x.to)}</td><td class="n">${A(x.amount)}</td><td>${E(x.desc)}</td></tr>`).join("")}</tbody></table><p class="fr-p">لا تُعد هذه التحويلات إيراداً أو مصروفاً، وما كان منها بين حساب غير مقيد وحساب مقيد يظهر في بند «تحويلات بين فئات صافي الأصول» ما لم يكن إعادة تصنيف لمبلغ يخص الحساب الآخر.</p>` : `<p class="fr-p">لا توجد تحويلات داخلية خلال الفترة.</p>`)
       + (R.corrList.filter(x => x.g >= R.from && x.g <= R.to).length ? `<p class="fr-p"><b>إعادة تصنيف بين الحسابات:</b></p><ol>${R.corrList.filter(x => x.g >= R.from && x.g <= R.to).map(x => `<li>تحويل ${A(x.amount)} ر.س من حساب ${E(x.from)} إلى حساب ${E(x.to)} بتاريخ ${E(fmtDateAr(x.g))}م: ${E(String(x.note || (x.kind === "rev" ? "مبلغ أُودع في غير حسابه فحُوّل إلى حسابه" : "مبلغ صُرف من غير حسابه فعُوّض من حسابه")).replace(/ بالخطأ/g, "").replace(/ بالغلط/g, ""))}. ${x.kind === "rev" ? `أُعيد تصنيف المبلغ إيراداً ضمن ${fam(R.clsOf(x.to))} بدلاً من ${fam(R.clsOf(x.from))}` : `أُعيد تصنيف المبلغ مصروفاً من ${fam(R.clsOf(x.from))} بدلاً من ${fam(R.clsOf(x.to))}${x.__line ? ` (بند «${E(x.__line)}»)` : ""}`}، ولم يُعامل التحويل تحويلاً بين فئات صافي الأصول.</li>`).join("")}</ol>` : "");
+    if (String(f.propertyNote || "").trim()) nts += N("prop", "عقار مجلس الأسرة") + `<p class="fr-p">${E(String(f.propertyNote).trim())}</p>`;
     nts += N("rp", "المعاملات مع الأطراف ذات العلاقة") + `<p class="fr-p">الأطراف ذات العلاقة هم أعضاء المجلس واللجان وأفراد الأسرة. تتمثل المعاملات معهم في المساهمات السنوية والتبرعات المقدمة منهم، والسلف الموضحة في إيضاح (${nt("loans")})، ومساعدات الأسر المحتاجة التي تُصرف وفق ضوابط المجلس. لا توجد معاملات بعوائد أو بشروط تفضيلية.</p>`;
     if (!MG) nts += N("compl", "الالتزام بالأنظمة") + `<ol><li>جميع حسابات الصندوق البنكية والاستثمارية باسمه، ويتم الصرف بتوقيع مزدوج وفق صلاحيات المجلس.</li><li>يحتفظ الصندوق بالسجلات والمستندات المالية وصور هويات المتعاملين لمدة لا تقل عن عشر سنوات وفق القواعد المنظمة ونظام مكافحة غسل الأموال وتمويل الإرهاب.</li><li>لا يجمع الصندوق تبرعات من خارج الأسرة إلا بعد الحصول على الترخيص اللازم من جهة الإشراف.</li><li>الترخيص ساري المفعول حتى ${dAr(f.licenseExpiry)}.</li>${(() => { if (MG || !window.hubDocStats) return ""; const D = window.hubDocStats(R.from, R.to); return D.all.length ? `<li>المصروفات المؤيدة بمستندات مرفقة في سجلات الصندوق: ${D.has.length} من ${D.all.length} عملية، وتمثل ${D.amt ? Math.round(D.amtHas / D.amt * 100) : 100}% من إجمالي مبالغ المصروفات.</li>` : ""; })()}${window.hubLockTo && window.hubLockTo() ? `<li>سجلات الصندوق مقفلة ضد التعديل حتى ${dAr(window.hubLockTo())} بعد اعتماد القوائم المالية لتلك الفترة.</li>` : ""}</ol>`;
     nts += N("subs", "الأحداث اللاحقة") + `<p class="fr-p">لم تقع — حسب علم ${MG ? "إدارة الصندوق" : "المجلس"} — أحداث لاحقة لتاريخ ${dAr(R.to)} تتطلب تعديل هذه القوائم أو الإفصاح عنها.</p>`;
