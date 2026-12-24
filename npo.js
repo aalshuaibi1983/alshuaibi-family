@@ -73,6 +73,8 @@
     const apr = document.getElementById("ofApprover");
     const oc = document.getElementById("ofContrib");
     if (oc && !document.getElementById("ofSupp")) { oc.closest("label").insertAdjacentHTML("beforebegin", `<label><input id="ofSupp" type="checkbox"/> إرفاق الملاحق التفصيلية (أساس نقدي — اختيارية وليست جزءاً من القوائم)</label>`); if (Array.isArray(OFFICIAL_FIELDS) && !OFFICIAL_FIELDS.includes("ofSupp")) OFFICIAL_FIELDS.push("ofSupp"); }
+    const kd = document.getElementById("ofKind");
+    if (kd && !document.getElementById("ofTitle")) { kd.closest("label").insertAdjacentHTML("afterend", `<label>عنوان التقرير (يظهر في الغلاف — يمكن تغييره)<input id="ofTitle" type="text" placeholder="${MG_TITLE}"/></label>`); if (Array.isArray(OFFICIAL_FIELDS) && !OFFICIAL_FIELDS.includes("ofTitle")) OFFICIAL_FIELDS.push("ofTitle"); }
     if (apr && !document.getElementById("ofVice")) { apr.closest("label").insertAdjacentHTML("afterend", `<label id="ofViceWrap">نائب رئيس مجلس الأمناء — الاسم<input id="ofVice" type="text" placeholder="اختياري"/></label>`); if (Array.isArray(OFFICIAL_FIELDS) && !OFFICIAL_FIELDS.includes("ofVice")) OFFICIAL_FIELDS.push("ofVice"); }
     grid.insertAdjacentHTML("afterend", `<details id="ofFund" class="of-fund"><summary>🏛️ بيانات الصندوق والترخيص والحسابات المقيدة <small>(تظهر في التقرير الرسمي)</small></summary><div id="ofFundBody"></div></details>`);
     const st = document.createElement("style");
@@ -125,6 +127,8 @@
     if (typeof isAdmin !== "undefined" && isAdmin && typeof saveSettings === "function") saveSettings({ fundInfo: f });
     const s = document.getElementById("fiSaved"); if (s) s.textContent = "✅ حُفظت — تظهر في كل التقارير القادمة";
   };
+  const MG_TITLE = "البيان المالي السنوي المقدم للمركز الوطني لتنمية القطاع غير الربحي (المادة 21/2 من القواعد التنظيمية للصناديق العائلية)";
+  window.NPO_MG_TITLE = MG_TITLE;
   // تبديل حقول النموذج حسب نوع التقرير
   window.npoSyncKind = function () {
     const k = (document.getElementById("ofKind") || {}).value, MG = k === "npo_mgmt";
@@ -133,7 +137,7 @@
     lab("ofPreparer", MG ? "أمين الصندوق — الاسم" : "المُعِد — الاسم");
     lab("ofApprover", MG ? "رئيس مجلس الأمناء — الاسم" : "المعتمِد — الاسم");
     const sp = document.getElementById("ofSupp"); const spOn = !sp || sp.checked; ["ofAppendix", "ofRecon", "ofContrib"].forEach(id => show(id, spOn)); if (sp && !sp.__b) { sp.__b = 1; sp.addEventListener("change", () => npoSyncKind()); }
-    show("ofVice", MG); show("ofPreparerRole", !MG); show("ofApproverRole", !MG); show("ofAuditor", !MG); show("ofAuditorLicense", !MG);
+    show("ofVice", MG); show("ofTitle", MG); show("ofPreparerRole", !MG); show("ofApproverRole", !MG); show("ofAuditor", !MG); show("ofAuditorLicense", !MG);
     const ss = document.getElementById("ofStatus");
     if (ss && ss.options.length >= 2) { ss.options[0].text = MG ? "مسودة للمراجعة الداخلية (قبل التوقيع)" : "مسودة للمراجعة (قبل مطابقة المحاسب القانوني)"; ss.options[1].text = MG ? "نسخة نهائية للتوقيع من رئيس مجلس الأمناء ونائبه وأمين الصندوق" : "نسخة نهائية معتمدة (بعد المطابقة)"; }
     try { const f = FI(); if (MG) { const a = document.getElementById("ofApprover"), v = document.getElementById("ofVice"), p = document.getElementById("ofPreparer"); if (a && !a.value && f.chair) a.value = f.chair; if (v && !v.value && f.viceChair) v.value = f.viceChair; if (p && !p.value && f.treasurer) p.value = f.treasurer; } } catch (e) {}
@@ -404,7 +408,7 @@
       <img src="${LOGO_SRC}" alt="الشعار">
       <h1>${E(entity)}</h1>
       <div style="color:#4A554B;font-size:0.95rem;">${E(f.orgType)} يخدم ${E(f.serves)} — ${E(f.office)}</div>
-      <h2>القوائم المالية والإيضاحات المتممة لها<br>${periodTxt}</h2>
+      <h2>${MG ? `${E(String(o.ofTitle || "").trim() || MG_TITLE)}<br><span style="font-size:0.8em;font-weight:500;">القوائم المالية والإيضاحات المتممة لها</span>` : "القوائم المالية والإيضاحات المتممة لها"}<br>${periodTxt}</h2>
       <table class="fr-lic"><tbody>
         <tr><td>نوع المنظمة</td><td>${E(f.orgType)}</td></tr>
         <tr><td>رقم الترخيص</td><td>${E(f.licenseNo)}</td></tr>
