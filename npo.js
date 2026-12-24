@@ -66,8 +66,10 @@
     const grid = document.querySelector("#officialReportModal .of-grid");
     if (!grid) return;
     grid.insertAdjacentHTML("afterbegin", `<label class="of-full">نوع التقرير
-      <select id="ofKind"><option value="npo">التقرير الرسمي للجهات المختصة — القوائم وفق معيار المنشآت غير الهادفة للربح (موصى به)</option><option value="npo_mgmt">التقرير الرسمي للجهات المختصة — معتمد من رئيس الصندوق ونائبه وأمين الصندوق (بدون مكتب محاسب قانوني)</option><option value="cash">التقرير الداخلي — أساس نقدي (المقبوضات والمدفوعات)</option></select></label>`);
+      <select id="ofKind" onchange="window.npoSyncKind&&npoSyncKind()"><option value="npo_mgmt">التقرير الرسمي للجهات المختصة — يوقّعه رئيس الصندوق ونائبه وأمين الصندوق (بدون محاسب قانوني)</option><option value="npo">التقرير الرسمي للجهات المختصة — مع تقرير مكتب المحاسب القانوني</option><option value="cash">التقرير الداخلي — أساس نقدي (المقبوضات والمدفوعات)</option></select></label>`);
     if (Array.isArray(OFFICIAL_FIELDS) && !OFFICIAL_FIELDS.includes("ofKind")) OFFICIAL_FIELDS.push("ofKind");
+    const apr = document.getElementById("ofApprover");
+    if (apr && !document.getElementById("ofVice")) { apr.closest("label").insertAdjacentHTML("afterend", `<label id="ofViceWrap">نائب رئيس الصندوق — الاسم<input id="ofVice" type="text" placeholder="اختياري"/></label>`); if (Array.isArray(OFFICIAL_FIELDS) && !OFFICIAL_FIELDS.includes("ofVice")) OFFICIAL_FIELDS.push("ofVice"); }
     grid.insertAdjacentHTML("afterend", `<details id="ofFund" class="of-fund"><summary>🏛️ بيانات الصندوق والترخيص والحسابات المقيدة <small>(تظهر في التقرير الرسمي)</small></summary><div id="ofFundBody"></div></details>`);
     const st = document.createElement("style");
     st.textContent = `.of-fund{margin:10px 0;border:1px solid #D7E6CF;border-radius:12px;padding:8px 12px;background:#F8FBF6}.of-fund summary{cursor:pointer;font-weight:800;color:var(--primary-dark)}.of-fund small{font-weight:400;color:var(--text-muted)}
@@ -119,13 +121,26 @@
     if (typeof isAdmin !== "undefined" && isAdmin && typeof saveSettings === "function") saveSettings({ fundInfo: f });
     const s = document.getElementById("fiSaved"); if (s) s.textContent = "✅ حُفظت — تظهر في كل التقارير القادمة";
   };
+  // تبديل حقول النموذج حسب نوع التقرير
+  window.npoSyncKind = function () {
+    const k = (document.getElementById("ofKind") || {}).value, MG = k === "npo_mgmt";
+    const lab = (id, t) => { const el = document.getElementById(id); const l = el && el.closest("label"); if (l && l.firstChild && l.firstChild.nodeType === 3) l.firstChild.nodeValue = t; };
+    const show = (id, v) => { const el = document.getElementById(id); const l = el && el.closest("label"); if (l) l.style.display = v ? "" : "none"; };
+    lab("ofPreparer", MG ? "أمين الصندوق — الاسم" : "المُعِد — الاسم");
+    lab("ofApprover", MG ? "رئيس الصندوق — الاسم" : "المعتمِد — الاسم");
+    show("ofVice", MG); show("ofPreparerRole", !MG); show("ofApproverRole", !MG); show("ofAuditor", !MG); show("ofAuditorLicense", !MG);
+    const ss = document.getElementById("ofStatus");
+    if (ss && ss.options.length >= 2) { ss.options[0].text = MG ? "مسودة للمراجعة الداخلية (قبل التوقيع)" : "مسودة للمراجعة (قبل مطابقة المحاسب القانوني)"; ss.options[1].text = MG ? "نسخة نهائية للتوقيع من رئيس الصندوق ونائبه وأمين الصندوق" : "نسخة نهائية معتمدة (بعد المطابقة)"; }
+    try { const f = FI(); if (MG) { const a = document.getElementById("ofApprover"), v = document.getElementById("ofVice"), p = document.getElementById("ofPreparer"); if (a && !a.value && f.chair) a.value = f.chair; if (v && !v.value && f.viceChair) v.value = f.viceChair; if (p && !p.value && f.treasurer) p.value = f.treasurer; } } catch (e) {}
+  };
   const origOpen = window.openOfficialReportModal;
   window.openOfficialReportModal = function () {
     injectModal();
     origOpen.apply(this, arguments);
     const k = document.getElementById("ofKind");
-    try { const sv = JSON.parse(localStorage.getItem("shuaibi_official_report_prefs") || "{}"); if (k) k.value = sv.ofKind || "npo"; } catch (e) {}
+    try { const sv = JSON.parse(localStorage.getItem("shuaibi_official_report_prefs") || "{}"); if (k) { let kv = sv.ofKind || "npo_mgmt"; if (!localStorage.getItem("npo_kind_v2")) { kv = "npo_mgmt"; localStorage.setItem("npo_kind_v2", "1"); } k.value = kv; } if (sv.ofVice != null && document.getElementById("ofVice")) document.getElementById("ofVice").value = sv.ofVice; } catch (e) {}
     fillFund();
+    npoSyncKind();
     const pre = document.getElementById("ofPresets");
     if (pre && !document.getElementById("ofPreLic")) { const f = FI(); if (f.licenseDate) pre.insertAdjacentHTML("afterbegin", `<button type="button" id="ofPreLic" class="btn-action btn-gold" style="padding:5px 12px; font-size:0.8rem;" onclick="document.getElementById('ofFrom').value='${f.licenseDate}';document.getElementById('ofTo').value=new Date().toISOString().slice(0,10)">من تاريخ الترخيص (${f.licenseDate}) حتى اليوم</button>`); }
   };
@@ -329,7 +344,7 @@
   function buildNpoHtml(o) {
     const R = npoCompute(o), f = R.f, st = R.st, L = st.L, cls = R.classes;
     const MG = o.ofKind === "npo_mgmt";
-        const mgNames = { ch: f.chair || "", vc: f.viceChair || "", tr: f.treasurer || "" };
+        const mgNames = { ch: o.ofApprover || f.chair || "", vc: o.ofVice || f.viceChair || "", tr: o.ofPreparer || f.treasurer || "" };
     const recAll = (() => { const b = (typeof bankRec === "object" && bankRec) || {}; const ac = st.accounts.filter(a => Math.abs(a.closing) > 0.004); return ac.length && ac.every(a => b[a.name] && b[a.name].date && Math.abs(Number(b[a.name].balance) - a.closing) < 0.5); })();
     const A = v => fmtAcc(v);
     const today = formatGregorianToday();
@@ -560,7 +575,7 @@
   const origXls = window.exportOfficialExcel;
   window.exportOfficialExcel = function () {
     let kind = "npo";
-    try { kind = (document.getElementById("ofKind") || {}).value || "npo"; } catch (e) {}
+    try { kind = (document.getElementById("ofKind") || {}).value || "npo_mgmt"; } catch (e) {}
     if (!/^npo/.test(kind)) return origXls();
     try {
       const o = readOfficialOptions(); if (!o) return;
