@@ -28,6 +28,7 @@
       { match: "محمد بن عبدالله بن ابراهيم العبدالله", amount: 20000 }
     ],
     accountsOpened: "2025-09-11",
+    custodyDeposit: { date: "2025-09-21", amount: 42933.51, acc: "المساهمات و الدعم" },
     zakatLoan: { amount: 41600, fixMatch: "زكاة مودعة في حساب المساهمات والدعم", payMatch: "مساعدة العوائل المحتاجة", loanDate: "2026-10-29", payDate: "2026-10-30", settleFrom: "الزكاة", settleTo: "المساهمات و الدعم", bookDate: "2026-06-16" },
     accBanks: { "المساهمات و الدعم": "مصرف الراجحي", "الزكاة": "مصرف الراجحي", "الصدقات": "مصرف الراجحي", "مشروع مجلس الأسرة": "بنك الرياض" },
     addr: "محافظة الأحساء — المملكة العربية السعودية",
@@ -157,9 +158,21 @@
     const u = unifiedLedger();
     let range = o.range;
     if (!range) { const m = hijriYearMap(activeYear); range = { from: m.first, to: m.last }; }
-    const st = computeStatements(range);
+    let st = computeStatements(range);
     const from = range.from, to = range.to;
     const E2 = u.entries.map((e, i) => Object.assign({ i }, e));
+    // العهدة النقدية: ما سُجل في حساب المساهمات قبل فتح الحسابات البنكية كان نقداً لدى المجلس حتى أُودع المتبقي منه
+    const CU = f.accountsOpened && f.custodyDeposit && Number(f.custodyDeposit.amount) ? { ao: f.accountsOpened, d: f.custodyDeposit.date, amount: Number(f.custodyDeposit.amount), acc: f.custodyDeposit.acc || "المساهمات و الدعم", name: "العهدة النقدية" } : null;
+    let custody = null;
+    if (CU) {
+      const pre = E2.filter(e => e.acc === CU.acc && e.g < CU.ao);
+      const cb = date => r2(pre.filter(e => e.g <= date).reduce((s2, e) => s2 + e.rev - e.exp, 0) - (date >= CU.d ? CU.amount : 0));
+      const cO = cb(prevDay(from)), cC = cb(to), atDep = r2(pre.reduce((s2, e) => s2 + e.rev - e.exp, 0));
+      custody = Object.assign({}, CU, { open: cO, close: cC, balAtDeposit: atDep, inRange: CU.d >= from && CU.d <= to, ok: Math.abs(atDep - CU.amount) < 0.005 });
+      if (Math.abs(cO) > 0.004 || Math.abs(cC) > 0.004 || custody.inRange) {
+        st = Object.assign({}, st, { accounts: [{ name: CU.name, opening: cO, closing: cC, custody: true }].concat(st.accounts.map(a => a.name === CU.acc ? Object.assign({}, a, { opening: r2(a.opening - cO), closing: r2(a.closing - cC) }) : a)) });
+      }
+    }
     // تحويلات داخلية: قيد صادر وقيد وارد بالمبلغ نفسه وفي اليوم نفسه بين حسابين، وأحدهما يدل على تحويل أو مشروع
     const kind = {};
     const ZL = f.zakatLoan && Number(f.zakatLoan.amount) ? f.zakatLoan : null;
@@ -343,8 +356,8 @@
       capex: r2(projs.reduce((s2, x) => s2 + x.capex, 0)),
       xferGross: r2(E2.filter(e => inR(e) && kind[e.i] === "xferIn").reduce((s, e) => s + e.rev, 0))
     };
-    const xferList = E2.filter(e => inR(e) && kind[e.i] === "xferOut").map(a => ({ g: a.g, from: a.acc, amount: a.exp, to: (E2.find(b => kind[b.i] === "xferIn" && Math.abs(b.rev - a.exp) < 0.005 && Math.abs(dayDiff(b.g, a.g)) <= 1 && b.acc !== a.acc) || {}).acc || "", desc: a.t.desc || "" }));
-    return { ZL, ZLs, FG, gifts: E2.filter(e => e.gift), ZA, zaBal, zaSettle, projs, corrList, earList, f, RST, classes, clsOf, st, range, from, to, invs, preLoans, loansOpen, loansClose, loanMoves, rev, exp, expFn, gains, adj, xfer, xferList, cashOpen, cashClose, invOpen, invClose, naOpen, naClose, change, diff, sumC, flows, kind, E2 };
+    const xferList = (custody && custody.inRange ? [{ g: custody.d, from: custody.name, to: custody.acc, amount: custody.amount, desc: "إيداع المتبقي من العهدة النقدية في الحساب البنكي بعد فتحه" }] : []).concat(E2.filter(e => inR(e) && kind[e.i] === "xferOut").map(a => ({ g: a.g, from: a.acc, amount: a.exp, to: (E2.find(b => kind[b.i] === "xferIn" && Math.abs(b.rev - a.exp) < 0.005 && Math.abs(dayDiff(b.g, a.g)) <= 1 && b.acc !== a.acc) || {}).acc || "", desc: a.t.desc || "" })));
+    return { custody, ZL, ZLs, FG, gifts: E2.filter(e => e.gift), ZA, zaBal, zaSettle, projs, corrList, earList, f, RST, classes, clsOf, st, range, from, to, invs, preLoans, loansOpen, loansClose, loanMoves, rev, exp, expFn, gains, adj, xfer, xferList, cashOpen, cashClose, invOpen, invClose, naOpen, naClose, change, diff, sumC, flows, kind, E2 };
   }
   window.npoCompute = npoCompute;
 
@@ -518,9 +531,9 @@
       ${R.projs.length ? `<li><b>المشروعات تحت التنفيذ والأصول الثابتة:</b> تُرسمل تكاليف إنشاء ${R.projs.map(x => E(x.name)).join("، ")} ضمن «مشروعات تحت التنفيذ» بالتكلفة، وتُحوَّل عند الاكتمال إلى «مباني وتجهيزات» وتُستهلك بطريقة القسط الثابت (${R.projs.map(x => (Number(x.p.depRate) || 0) + "% سنوياً").join("، ")}). وتُحمّل مشتريات الأدوات والتجهيزات منخفضة القيمة على المصروفات عند الشراء.</li>` : `<li><b>الأصول الثابتة:</b> لا يملك الصندوق أصولاً ثابتة مسجلة باسمه في نهاية الفترة؛ وتُحمّل مشتريات الأدوات والتجهيزات منخفضة القيمة على المصروفات عند الشراء.</li>`}
       <li><b>الزكاة الشرعية على الصندوق:</b> الصندوق منشأة غير هادفة للربح ولا تخضع أمواله لزكاة عروض التجارة.</li></ol>`;
     nts += N("cash", PB ? "النقد وما في حكمه" : "النقد لدى البنوك") + `<table><thead><tr><th>الحساب</th><th>البنك</th><th>${E(fmtDateAr(R.to))}م</th><th>${E(fmtDateAr(prevDay(R.from)))}م</th><th>آخر مطابقة مع كشف البنك</th></tr></thead><tbody>
-      ${st.accounts.filter(a => Math.abs(a.closing) > 0.004 || Math.abs(a.opening) > 0.004).map(a => { const b = bank[a.name]; return `<tr><td>${E(a.name)}${R.RST[a.name] != null ? " <small>(مقيد)</small>" : ""}</td><td class="c">${E((f.accBanks || {})[a.name] || "—")}</td><td class="n">${A(a.closing)}</td><td class="n">${A(a.opening)}</td><td class="c">${b && b.date ? `${E(fmtDateAr(b.date))}م — كشف البنك ${A(b.balance)}` : "—"}</td></tr>`; }).join("")}
+      ${st.accounts.filter(a => Math.abs(a.closing) > 0.004 || Math.abs(a.opening) > 0.004).map(a => { const b = bank[a.name]; return `<tr><td>${E(a.name)}${R.RST[a.name] != null ? " <small>(مقيد)</small>" : ""}</td><td class="c">${a.custody ? "نقد لدى المجلس" : E((f.accBanks || {})[a.name] || "—")}</td><td class="n">${A(a.closing)}</td><td class="n">${A(a.opening)}</td><td class="c">${b && b.date ? `${E(fmtDateAr(b.date))}م — كشف البنك ${A(b.balance)}` : "—"}</td></tr>`; }).join("")}
       <tr class="tot"><td colspan="2">الإجمالي</td><td class="n">${A(st.tot.closing)}</td><td class="n">${A(st.tot.opening)}</td><td></td></tr></tbody></table>
-      ${f.banks ? `<p class="fr-p">جميع الحسابات مفتوحة باسم الصندوق لدى: ${E(f.banks)}.</p>` : ""}${f.accountsOpened && R.from < f.accountsOpened ? `<p class="fr-p">فُتحت الحسابات البنكية للصندوق بعد ترخيصه، في ${E(hijriOrGreg(f.accountsOpened))}. وكانت المبالغ المستلمة قبل ذلك عهدة نقدية لدى المجلس لتسيير أعماله، وسُجلت مقبوضاتها ومدفوعاتها ضمن حساب المساهمات والدعم${PB ? `، ومنها رصيد بداية الفترة البالغ ${A(st.tot.opening)} ر.س` : ""}.</p>` : ""}${Math.abs(st.tot.adjust) > 0.004 ? `<p class="fr-p">تتضمن الحركة تسويات أرصدة بين السنوات المالية بمبلغ ${A(st.tot.adjust)} ر.س نتجت عن مطابقة الأرصدة الافتتاحية مع كشوف البنوك${o.ofSupp ? " (انظر الملاحق)" : ""}.</p>` : ""}`;
+      ${f.banks ? `<p class="fr-p">جميع الحسابات مفتوحة باسم الصندوق لدى: ${E(f.banks)}.</p>` : ""}${f.accountsOpened && R.from < f.accountsOpened ? `<p class="fr-p">فُتحت الحسابات البنكية للصندوق بعد ترخيصه، في ${E(hijriOrGreg(f.accountsOpened))}. وكانت المبالغ المستلمة قبل ذلك عهدة نقدية لدى المجلس لتسيير أعماله (${PB ? `منها رصيد بداية الفترة البالغ ${A(st.tot.opening)} ر.س، و` : ""}تظهر في بند «العهدة النقدية»)${R.custody ? `، وأُودع المتبقي منها بعد خصم مدفوعاتها (${A(R.custody.amount)} ر.س) في حساب المساهمات والدعم بتاريخ ${E(fmtDateAr(R.custody.d))}م` : ""}.</p>${R.custody && !R.custody.ok ? `<div class="fr-warn">تنبيه: رصيد العهدة في السجلات عند الإيداع ${A(R.custody.balAtDeposit)} ر.س ويختلف عن المبلغ المودع ${A(R.custody.amount)} ر.س.</div>` : ""}` : ""}${Math.abs(st.tot.adjust) > 0.004 ? `<p class="fr-p">تتضمن الحركة تسويات أرصدة بين السنوات المالية بمبلغ ${A(st.tot.adjust)} ر.س نتجت عن مطابقة الأرصدة الافتتاحية مع كشوف البنوك${o.ofSupp ? " (انظر الملاحق)" : ""}.</p>` : ""}`;
     nts += N("inv", "الاستثمارات") + (R.invs.length ? `<table><thead><tr><th>المحفظة</th><th>الفئة</th><th>بداية الفترة</th><th>المحوَّل إليها</th><th>المسترد منها</th><th>الأرباح / (الخسائر)</th><th>نهاية الفترة</th><th>تاريخ آخر كشف</th></tr></thead><tbody>
       ${R.invs.map(x => `<tr><td>${E(x.name)}${x.iban ? `<br><small dir="ltr">${E(String(x.iban).replace(/^(.{4}).*(.{4})$/, "$1 •••• $2"))}</small>` : ""}</td><td class="c">${x.cls === "U" ? "غير مقيدة" : "مقيدة"}</td><td class="n">${A(x.open)}</td><td class="n">${A(x.dep)}</td><td class="n">${A(x.wd)}</td><td class="n">${A(x.gain)}</td><td class="n">${A(x.close)}</td><td class="c">${x.valDate ? E(fmtDateAr(x.valDate)) + "م" : "—"}</td></tr>`).join("")}
       </tbody></table><p class="fr-p">تُدار المحافظ لدى جهات استثمارية مرخصة باسم الصندوق، وتتبع أموال كل محفظة فئة الحساب الذي مُوّلت منه.</p>` : `<p class="fr-p">لا توجد استثمارات في نهاية الفترة.</p>`);
