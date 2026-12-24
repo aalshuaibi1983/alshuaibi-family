@@ -285,7 +285,7 @@
       const a3 = E2.find(e => kind[e.i] === "xferOut" && corrMap[e.i] == null && e.acc === cr.from && pairOf[e.i] != null && E2[pairOf[e.i]].acc === cr.to && Math.abs(e.exp - Number(cr.amount)) < 0.005);
       if (a3) { corrMap[a3.i] = cr; corrMap[pairOf[a3.i]] = cr; corrList.push(Object.assign({ g: a3.g }, cr)); }
     });
-    let opRec = 0, opPay = 0; const opRecLines = {}, opPayLines = {};
+    let opRec = 0, opPay = 0, nonCashExp = 0; const opRecLines = {}, opPayLines = {};
     FG.forEach(x => { if (x.g >= from && x.g <= to) add(rev, "الدعم والتبرعات", "U", x.amount); });
     const pendCorr = [];
     E2.forEach(e => {
@@ -303,6 +303,7 @@
         add(exp, l, c, -e.rev); if (!expFn[l]) expFn[l] = "prog"; opPay -= e.rev; opPayLines[l] = r2((opPayLines[l] || 0) - e.rev); return;
       }
       if (e.rev) { const l = revLine(e); add(rev, l, c, e.rev); opRec += e.rev; opRecLines[l] = r2((opRecLines[l] || 0) + e.rev); }
+      if (e.exp && e.t.loanDirect) { const [l, fn] = expLine(e); add(exp, l, c, e.exp); expFn[l] = fn; nonCashExp = r2(nonCashExp + e.exp); return; }
       if (e.exp && e.viaLoan) { const [l, fn] = expLine(e); add(exp, l, c, e.exp); expFn[l] = fn; return; }
       if (e.exp) { const [l, fn] = expLine(e); add(exp, l, c, e.exp); expFn[l] = fn; opPay += e.exp; opPayLines[l] = r2((opPayLines[l] || 0) + e.exp); }
     });
@@ -354,13 +355,13 @@
       adj: r2(st.tot.adjust),
       invDep: r2(E2.filter(e => inR(e) && kind[e.i] === "invDep").reduce((s, e) => s + e.exp, 0)),
       invWd: r2(E2.filter(e => inR(e) && kind[e.i] === "invWd").reduce((s, e) => s + e.rev, 0)),
-      loanIn: r2(loanMoves.filter(e => kind[e.i] === "loanIn").reduce((s, e) => s + e.rev, 0)),
+      loanIn: r2(loanMoves.filter(e => kind[e.i] === "loanIn" && !e.t.loanDirect).reduce((s, e) => s + e.rev, 0)),
       loanOut: r2(loanMoves.filter(e => kind[e.i] === "loanOut").reduce((s, e) => s + la(e), 0)),
       capex: r2(projs.reduce((s2, x) => s2 + x.capex, 0)),
       xferGross: r2(E2.filter(e => inR(e) && kind[e.i] === "xferIn").reduce((s, e) => s + e.rev, 0))
     };
     const xferList = (custody && custody.inRange ? [{ g: custody.d, from: custody.name, to: custody.acc, amount: custody.amount, desc: "إيداع المتبقي من العهدة النقدية في الحساب البنكي بعد فتحه" }] : []).concat(E2.filter(e => inR(e) && kind[e.i] === "xferOut").map(a => ({ g: a.g, from: a.acc, amount: a.exp, to: (E2.find(b => kind[b.i] === "xferIn" && Math.abs(b.rev - a.exp) < 0.005 && Math.abs(dayDiff(b.g, a.g)) <= 1 && b.acc !== a.acc) || {}).acc || "", desc: cleanDesc(a.t.desc) })));
-    return { cleanDesc, custody, ZL, ZLs, FG, gifts: E2.filter(e => e.gift), ZA, zaBal, zaSettle, projs, corrList, earList, f, RST, classes, clsOf, st, range, from, to, invs, preLoans, loansOpen, loansClose, loanMoves, rev, exp, expFn, gains, adj, xfer, xferList, cashOpen, cashClose, invOpen, invClose, naOpen, naClose, change, diff, sumC, flows, kind, E2 };
+    return { nonCashExp: r2(nonCashExp), cleanDesc, custody, ZL, ZLs, FG, gifts: E2.filter(e => e.gift), ZA, zaBal, zaSettle, projs, corrList, earList, f, RST, classes, clsOf, st, range, from, to, invs, preLoans, loansOpen, loansClose, loanMoves, rev, exp, expFn, gains, adj, xfer, xferList, cashOpen, cashClose, invOpen, invClose, naOpen, naClose, change, diff, sumC, flows, kind, E2 };
   }
   window.npoCompute = npoCompute;
 
@@ -511,7 +512,7 @@
       <tr class="tot"><td>النقد لدى البنوك في نهاية الفترة</td><td class="n">${A(st.tot.opening + netCh)}</td></tr>
       </tbody></table>
       ${R.FG.some(x => x.g >= R.from && x.g <= R.to) ? `<div class="fr-sub"><b>معاملة غير نقدية:</b> تنازل أفراد من الأسرة عن سلف بمبلغ ${A(R.FG.filter(x => x.g >= R.from && x.g <= R.to).reduce((s2, x) => s2 + x.amount, 0))} ر.س فأُثبتت تبرعاً دون تدفق نقدي.</div>` : ""}
-      ${R.ZLs && R.ZLs.g >= R.from && R.ZLs.g <= R.to ? `<div class="fr-sub"><b>معاملة غير نقدية:</b> سلفة بمبلغ ${A(R.ZLs.amount)} ر.س صرفها المُقرض مباشرة لمستحقي الزكاة خلال فترة تحديث بيانات الحسابات البنكية، فلم تمر بحسابات الصندوق ولا تظهر في هذه القائمة إلا عند سدادها.</div>` : ""}
+      ${(R.ZLs && R.ZLs.g >= R.from && R.ZLs.g <= R.to) || R.nonCashExp ? `<div class="fr-sub"><b>معاملة غير نقدية:</b> خلال فترة تحديث بيانات الحسابات البنكية قدّم أفراد من الأسرة سلفة دفعوا منها مباشرة ${A((R.ZLs && R.ZLs.g >= R.from && R.ZLs.g <= R.to ? R.ZLs.amount : 0) + R.nonCashExp)} ر.س (${R.ZLs && R.ZLs.g >= R.from && R.ZLs.g <= R.to ? `منها ${A(R.ZLs.amount)} ر.س زكاة لمستحقيها و` : ""}${A(R.nonCashExp)} ر.س مصروفات للمجلس)، فلم تمر بحسابات الصندوق، ولا تظهر في هذه القائمة إلا عند سداد السلفة.</div>` : ""}
       ${F.xferGross ? `<div class="fr-sub">لا تتضمن القائمة التحويلات الداخلية بين حسابات الصندوق البنكية (${A(F.xferGross)} ر.س) لأنها لا تغير النقد الإجمالي — إيضاح (${nt("xfer")}).</div>` : ""}
       ${Math.abs(st.tot.opening + netCh - st.tot.closing) > 0.5 ? `<div class="fr-warn">⚠️ رصيد النقد المحسوب لا يطابق رصيد الحسابات (${A(st.tot.closing)})؛ راجع تصنيف القيود.</div>` : ""}${draftNote}</div>`;
 
