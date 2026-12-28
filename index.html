@@ -5994,7 +5994,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "24 ديسمبر — 63";
+  const APP_VERSION = "28 ديسمبر — 64";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -8931,9 +8931,10 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   function evTY(e) { const t = String((e && e.title) || ""), y = String((e && e.year) || ""); return !y || t.includes(y) ? t : `${t} ${y}هـ`; }
   const EVR_CAMP = () => ({ title: "فعالية المخيم الشتوي لعام 1448 هـ", com: "لجنة الأنشطة و الفعاليات",
     intro: "بتوجيه من عميد الأسرة، يسر المجلس الإداري للأسرة دعوتكم للمشاركة في فعالية المخيم الشتوي لعام 1448 هـ",
-    days: [{ k: "d1", label: "اليوم الأول", date: "الخميس 6 شعبان 1448هـ — الموافق 14 يناير 2027م", note: "فعاليات ومسابقات متنوعة لجميع أبناء الأسرة (كافة الأعمار): بطولة البلوت، بطولة أفضل طبق، والعديد من المسابقات", kids: true,
-        qs: [{ k: "baloot", q: "هل ستشارك في بطولة البلوت؟", short: "بطولة البلوت" }, { k: "dish", q: "هل ستشارك في بطولة أفضل طبق؟", short: "بطولة أفضل طبق" }] },
-      { k: "d2", label: "اليوم الثاني", date: "الجمعة 7 شعبان 1448هـ — الموافق 15 يناير 2027م", note: "فعاليات وأنشطة متنوعة لفئة عمرية محددة: من 15 سنة فما فوق" }],
+    days: [{ k: "d2", label: "اليوم الأول", date: "الجمعة 30 رجب 1448هـ — الموافق 8 يناير 2027م", note: "للفئة العمرية من 15 سنة فما فوق: بطولة البلوت، وبطولة أفضل طبق، وفعاليات وأنشطة متنوعة",
+        qs: [{ k: "baloot", q: "هل ستشارك في بطولة البلوت؟ (تُقام يومي الجمعة والسبت)", short: "بطولة البلوت" }, { k: "dish", q: "هل ستشارك في بطولة أفضل طبق؟ (تُقام يوم الجمعة)", short: "بطولة أفضل طبق" }] },
+      { k: "d1", kids: true, label: "اليوم الثاني", date: "السبت 1 شعبان 1448هـ — الموافق 9 يناير 2027م", note: "للفئة العمرية من 4 سنوات فما فوق: استكمال بطولة البلوت، والعديد من المسابقات والفعاليات",
+        qs: [{ k: "baloot", q: "هل ستشارك في بطولة البلوت؟ (تُقام يومي الجمعة والسبت)", short: "بطولة البلوت" }] }],
     time: "من الساعة الثانية مساءً حتى منتصف الليل", meet: "", loc: "يُعلن لاحقاً", start: "تبدأ الفعاليات الساعة 3:30 عصراً", wa: "0555966687",
     note: "يقتصر الحضور على أبناء الأسرة الملتزمين بالمساهمة لعامي 1447 و 1448هـ", poster: "events/camp2_1448.jpg" });
   let evrData = {}, evnEditing = false, evnCampTpl = false;
@@ -8983,7 +8984,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   const evrKidsN = (ev, list, fd) => list.reduce((a, o) => a + (evrKidsOn(ev, o, fd) ? evrKids(o).length : 0), 0);
   const evrKidsTxt = o => evrKids(o).map(k => `${k.n} (${k.a})`).join("، ");
   const evrKidsHtml = (ev, o, fd) => evrKids(o).length && evrKidsOn(ev, o, fd) ? `<div><span class="evr-kids">👦 الأبناء ${evrKids(o).length}: ${escHtml(evrKidsTxt(o))}</span></div>` : "";
-  const evrQs = ev => ((ev.reg || {}).days || []).flatMap(d => (d.qs || []).map(q => Object.assign({ day: d.k }, q)));
+  const evrQs = ev => { const seen = new Set(); return ((ev.reg || {}).days || []).flatMap(d => (d.qs || []).map(q => Object.assign({ day: d.k }, q))).filter(q => !seen.has(q.k) && seen.add(q.k)); };
   function evrAnsHtml(ev, o) { return evrQs(ev).filter(q => (o.days || []).includes(q.day) && o.ans && o.ans[q.k]).map(q => `<span class="evr-ans ${o.ans[q.k] === "yes" ? "y" : "n"}">${escHtml(q.short || q.q)}: ${o.ans[q.k] === "yes" ? "نعم" : "لا"}</span>`).join(""); }
   const EVR_ST = { contrib: ["✅ مساهم في العامين", "evr-ok"], exempt: ["🟦 معفي", "evr-ex"], non: ["⛔ غير مساهم", "evr-no"], review: ["⚠️ يحتاج مراجعة", "evr-rv"], unknown: ["❔ غير موجود في السجل", "evr-na"] };
   // من كان معفياً في سنة ومساهماً في الأخرى يُعتبر مساهماً (ما لم تُحدد حالته يدوياً)

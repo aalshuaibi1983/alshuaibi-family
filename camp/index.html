@@ -124,7 +124,7 @@
           <button class="both" id="bothBtn" type="button" style="display:none;">✔ اختيار جميع الأيام</button>
         </div>
         <div class="kids" id="kidsBox" style="display:none;">
-          <label class="kchk"><input type="checkbox" id="kidsOn"> أرغب بتسجيل أبنائي (أقل من 15 سنة)</label>
+          <label class="kchk"><input type="checkbox" id="kidsOn"> أرغب بتسجيل أبنائي (من 4 سنوات إلى أقل من 15 سنة)</label>
           <div id="kidsWrap" style="display:none;">
             <p class="ktip" id="kidsTip"></p>
             <div class="klist" id="kidsList"></div>
@@ -210,6 +210,16 @@
   function dayToggled(i) {
     i.closest(".dopt").classList.toggle("on", i.checked);
     const qs = i.closest(".dwrap").querySelector(".qs"); if (qs) qs.style.display = i.checked ? "" : "none";
+    qSync();
+  }
+  // السؤال المشترك بين يومين (مثل البلوت) يظهر مرة واحدة فقط في أول يوم مختار
+  function qSync() {
+    const seen = new Set();
+    $("dayPick").querySelectorAll(".dwrap").forEach(w => {
+      const on = w.querySelector(".dopt input").checked;
+      w.querySelectorAll(".q").forEach(q => { const k = (q.querySelector("input[type=radio]") || {}).name; const show = on && !seen.has(k); q.style.display = show ? "" : "none"; if (show) seen.add(k); });
+      const qb = w.querySelector(".qs"); if (qb) qb.style.display = on && [...qb.querySelectorAll(".q")].some(q => q.style.display !== "none") ? "" : "none";
+    });
   }
   $("bothBtn").addEventListener("click", () => $("dayPick").querySelectorAll(".dopt input").forEach(i => { i.checked = true; dayToggled(i); }));
   $("poster").addEventListener("click", () => { $("zoomImg").src = $("poster").src; $("zoom").classList.add("show"); });
@@ -217,7 +227,7 @@
   const KMAX = 12;
   function kidRow() {
     if ($("kidsList").children.length >= KMAX) return;
-    $("kidsList").insertAdjacentHTML("beforeend", `<div class="krow"><input type="text" maxlength="30" placeholder="الاسم الأول للابن / الابنة" class="kn"><select class="ka"><option value="">العمر</option>${Array.from({ length: 14 }, (_, i) => `<option value="${i + 1}">${i + 1} ${i + 1 <= 2 || i + 1 >= 11 ? "سنة" : "سنوات"}</option>`).join("")}</select><button type="button" class="kdel" title="حذف">✕</button></div>`);
+    $("kidsList").insertAdjacentHTML("beforeend", `<div class="krow"><input type="text" maxlength="30" placeholder="الاسم الأول للابن / الابنة" class="kn"><select class="ka"><option value="">العمر</option>${Array.from({ length: 11 }, (_, i) => `<option value="${i + 4}">${i + 4} ${i + 4 >= 11 ? "سنة" : "سنوات"}</option>`).join("")}</select><button type="button" class="kdel" title="حذف">✕</button></div>`);
     const r = $("kidsList").lastElementChild; r.querySelector(".kdel").addEventListener("click", () => { r.remove(); if (!$("kidsList").children.length) { $("kidsOn").checked = false; kidsToggled(); } kidAddVis(); });
     kidAddVis();
   }
@@ -244,7 +254,7 @@
     if (!d.days.length) { err.textContent = "اختر يوم الحضور (يوماً واحداً على الأقل)"; return; }
     for (const day of EV.days.filter(x => d.days.includes(x.k))) for (const q of (day.qs || [])) {
       const c = document.querySelector(`input[name="q_${q.k}"]:checked`);
-      if (!c) { err.textContent = `أجب عن سؤال: ${q.q}`; document.querySelector(`input[name="q_${q.k}"]`).closest(".q").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+      if (!c) { err.textContent = `أجب عن سؤال: ${q.q}`; [...document.querySelectorAll(`input[name="q_${q.k}"]`)].map(x => x.closest(".q")).find(x => x.style.display !== "none").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
       d.ans[q.k] = c.value;
     }
     d.kids = [];
@@ -270,7 +280,7 @@
     const labels = EV.days.filter(x => d.days.includes(x.k)).map(x => x.label).join(" + ");
     $("doneTitle").textContent = out.updated ? "تم تحديث تسجيلك" : "تم التسجيل بنجاح";
     $("doneSum").innerHTML = `<div><span>الاسم</span><b>${esc([d.first, d.father, d.grand].join(" "))}</b></div><div><span>الفرع</span><b>${esc(d.branch)}</b></div><div><span>أيام الحضور</span><b>${esc(labels)}</b></div>` +
-      EV.days.filter(x => d.days.includes(x.k)).flatMap(x => x.qs || []).map(q => `<div><span>${esc(q.short || q.q)}</span><b>${d.ans[q.k] === "yes" ? "نعم ✓" : "لا"}</b></div>`).join("") +
+      EV.days.filter(x => d.days.includes(x.k)).flatMap(x => x.qs || []).filter((q, i, a) => a.findIndex(z => z.k === q.k) === i).map(q => `<div><span>${esc(q.short || q.q)}</span><b>${d.ans[q.k] === "yes" ? "نعم ✓" : "لا"}</b></div>`).join("") +
       (d.kids.length ? `<div><span>الأبناء (${d.kids.length})</span><b>${esc(d.kids.map(k => `${k.n} ${d.first} (${k.a})`).join("، "))}</b></div>` : "");
     $("doneNote").textContent = out.updated ? "كان الاسم مسجلاً مسبقاً، وتم تحديث بياناته." : "شكراً لك، نسعد بحضوركم ✨";
     $("regForm").style.display = "none"; $("doneBox").style.display = "";
