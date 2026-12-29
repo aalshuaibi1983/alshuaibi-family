@@ -595,3 +595,47 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
+// ===== قائمة جانبية ثابتة على الكمبيوتر (29 ديسمبر) =====
+(function () {
+  const MQ = window.matchMedia("(min-width:1200px)"), KEY = "shuaibi_sidenav";
+  const css = document.createElement("style");
+  css.textContent = `
+  #sideNav{display:none}
+  body.side-on #sideNav{display:flex;flex-direction:column;position:fixed;top:0;right:0;bottom:0;width:236px;z-index:900;background:linear-gradient(180deg,#1E3821,#2F5233);box-shadow:-4px 0 18px rgba(0,0,0,.18);padding:14px 10px;overflow-y:auto;scrollbar-width:thin}
+  body.side-on{padding-right:236px}
+  #sideNav .sn-head{display:flex;align-items:center;gap:8px;color:#F5E6B8;font-weight:800;font-size:.95rem;padding:4px 6px 12px;border-bottom:1px solid rgba(255,255,255,.14);margin-bottom:10px}
+  #sideNav .sn-head img{width:38px;height:38px;border-radius:8px;background:#fff;object-fit:contain}
+  body.side-on #sideNav .nav-tabs{display:flex;flex-direction:column;flex-wrap:nowrap;background:transparent;padding:0;gap:4px;overflow:visible;width:100%;max-width:none}
+  body.side-on #sideNav .nav-tab{width:100%;text-align:right;justify-content:flex-start;padding:10px 12px;border-radius:10px;font-size:.9rem;white-space:normal;line-height:1.35}
+  body.side-on #sideNav .nav-tab:not(.active):hover{background:rgba(255,255,255,.1)}
+  #sideNav .sn-foot{margin-top:auto;padding-top:12px}
+  #sideNav .sn-foot button,.sn-show{width:100%;background:rgba(255,255,255,.08);color:#E8EFE8;border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:8px;font:inherit;font-size:.8rem;cursor:pointer}
+  .sn-show{display:none;width:auto;padding:6px 12px;background:rgba(0,0,0,.22)}
+  body.side-can:not(.side-on) .sn-show{display:inline-block}
+  @media print{body.side-on{padding-right:0}#sideNav{display:none!important}}`;
+  document.head.appendChild(css);
+  function build() {
+    const nav = document.querySelector(".nav-tabs"); if (!nav) return;
+    if (!document.getElementById("sideNav")) {
+      const a = document.createElement("aside"); a.id = "sideNav"; a.setAttribute("aria-label", "القائمة");
+      a.innerHTML = '<div class="sn-head"><img src="logo.jpg" alt=""/><span>بوابة أسرة الشعيبي</span></div><div class="sn-slot"></div><div class="sn-foot"><button type="button" title="إرجاع القائمة إلى أعلى الصفحة">⬆️ القائمة في الأعلى</button></div>';
+      document.body.appendChild(a);
+      a.querySelector(".sn-foot button").onclick = () => { try { localStorage.setItem(KEY, "top"); } catch (e) {} apply(); };
+      const ha = document.querySelector(".header-actions");
+      if (ha) { const b = document.createElement("button"); b.type = "button"; b.className = "sn-show btn-pill"; b.textContent = "📑 قائمة جانبية"; b.title = "عرض القائمة في عمود جانبي"; b.onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} apply(); }; ha.insertBefore(b, ha.firstChild); }
+      nav.__home = nav.parentNode; nav.__next = nav.nextSibling;
+    }
+    apply();
+  }
+  function apply() {
+    const nav = document.querySelector(".nav-tabs"), side = document.getElementById("sideNav"); if (!nav || !side) return;
+    let pref = ""; try { pref = localStorage.getItem(KEY) || ""; } catch (e) {}
+    const can = MQ.matches, on = can && pref !== "top";
+    document.body.classList.toggle("side-can", can); document.body.classList.toggle("side-on", on);
+    const slot = side.querySelector(".sn-slot");
+    if (on && nav.parentNode !== slot) slot.appendChild(nav);
+    if (!on && nav.parentNode === slot) nav.__home.insertBefore(nav, nav.__home.querySelector(".btn-admin") || null);
+  }
+  (MQ.addEventListener ? MQ.addEventListener("change", apply) : MQ.addListener(apply));
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(build, 50)); else setTimeout(build, 50);
+})();
