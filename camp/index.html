@@ -175,6 +175,23 @@
     const res = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
     return res.json();
   }
+  function askUpdate(prev, d) {
+    return new Promise(res => {
+      const lab = ks => EV.days.filter(x => (ks || []).includes(x.k)).map(x => x.label).join(" + ") || "—";
+      const qs = (days, ans) => EV.days.filter(x => (days || []).includes(x.k)).flatMap(x => x.qs || []).filter((q, i, a) => a.findIndex(z => z.k === q.k) === i).map(q => `${esc(q.short || q.q)}: ${(ans || {})[q.k] === "yes" ? "نعم" : "لا"}`).join("<br>");
+      const when = prev.at ? new Date(prev.at).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long" }) : "";
+      const col = (t, days, ans, kids) => `<div style="flex:1;min-width:0;background:#F6F8F5;border:1px solid #DCE5DC;border-radius:12px;padding:10px;font-size:.88rem;line-height:1.8"><b style="color:#2F5233">${t}</b><br>📅 ${esc(lab(days))}${qs(days, ans) ? "<br>" + qs(days, ans) : ""}${kids ? "<br>👦 الأبناء: " + kids : ""}</div>`;
+      const m = document.createElement("div");
+      m.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px";
+      m.innerHTML = `<div dir="rtl" style="background:#fff;border-radius:16px;max-width:460px;width:100%;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.3);font-family:inherit">
+        <div style="font-weight:800;font-size:1.05rem;color:#2F5233;margin-bottom:6px">ℹ️ أنت مسجّل مسبقاً</div>
+        <div style="font-size:.9rem;color:#444;margin-bottom:10px">الاسم <b>${esc([d.first, d.father, d.grand].join(" "))}</b> من فرع <b>${esc(d.branch)}</b> مسجّل في هذه الفعالية${when ? " منذ " + esc(when) : ""}. هل تريد تعديل تسجيلك؟</div>
+        <div style="display:flex;gap:8px;margin-bottom:14px">${col("تسجيلك الحالي", prev.days, prev.ans, prev.kids)}${col("التسجيل الجديد", d.days, d.ans, (d.kids || []).length)}</div>
+        <div style="display:flex;gap:8px"><button type="button" data-a="1" style="flex:1;background:#2F5233;color:#fff;border:0;border-radius:10px;padding:11px;font:inherit;font-weight:700;cursor:pointer">✏️ نعم، عدّل تسجيلي</button><button type="button" data-a="0" style="flex:1;background:#fff;color:#2F5233;border:1px solid #2F5233;border-radius:10px;padding:11px;font:inherit;font-weight:700;cursor:pointer">إبقاء التسجيل السابق</button></div></div>`;
+      m.addEventListener("click", e => { const b = e.target.closest("button[data-a]"); if (!b) return; m.remove(); res(b.dataset.a === "1"); });
+      document.body.appendChild(m);
+    });
+  }
   function fail(msg) { $("loading").innerHTML = msg; }
   async function init() {
     if (!eventId) { fail("⚠️ الرابط غير مكتمل — تأكد من نسخ رابط التسجيل كاملاً."); return; }
@@ -270,7 +287,13 @@
       if (d.kids.length && !kd.some(x => d.days.includes(x.k))) { err.textContent = `حضور الأبناء في ${kd.map(x => "«" + x.label + "»").join(" أو ")} — اختر هذا اليوم لتسجيلهم`; return; }
     }
     const btn = $("submitBtn"); btn.disabled = true; btn.textContent = "⏳ جارٍ التسجيل...";
-    let out; try { out = await call(Object.assign({ action: "evRegister", eventId, hp: $("fHp").value }, d)); } catch (x) { out = null; }
+    let out; try { out = await call(Object.assign({ action: "evRegister", eventId, hp: $("fHp").value, ck: 1 }, d)); } catch (x) { out = null; }
+    if (out && !out.ok && out.error === "exists") {
+      btn.disabled = false; btn.textContent = "✅ تأكيد التسجيل";
+      if (!(await askUpdate(out.prev || {}, d))) { err.textContent = "لم يتغير شيء — تسجيلك السابق باقٍ كما هو."; return; }
+      btn.disabled = true; btn.textContent = "⏳ جارٍ التحديث...";
+      try { out = await call(Object.assign({ action: "evRegister", eventId, hp: $("fHp").value, ck: 1, confirmUpdate: 1 }, d)); } catch (x) { out = null; }
+    }
     btn.disabled = false; btn.textContent = "✅ تأكيد التسجيل";
     if (!out || !out.ok) {
       const m = { expired: "انتهت فترة التسجيل.", ans: "أجب عن الأسئلة الخاصة بيوم الحضور.", closed: "التسجيل مغلق حالياً.", name: "تحقق من كتابة الأسماء بالحروف العربية.", branch: "اختر الفرع من القائمة.", days: "اختر يوم الحضور.", full: "اكتمل العدد المتاح للتسجيل.", kids: "تحقق من أسماء الأبناء وأعمارهم (أقل من 15 سنة)." };
