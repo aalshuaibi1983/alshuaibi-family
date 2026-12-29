@@ -639,3 +639,73 @@
   (MQ.addEventListener ? MQ.addEventListener("change", apply) : MQ.addListener(apply));
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(build, 50)); else setTimeout(build, 50);
 })();
+// ===== تجميع التبويبات في قوائم منسدلة (29 ديسمبر) =====
+(function () {
+  const G = [
+    { k: "fin", t: "💰 المالية", ids: ["tabFinanceBtn", "tabLedgerBtn", "tabContribBtn", "tabSupportersBtn"] },
+    { k: "com", t: "🏛️ اللجان", ids: ["tabAboutBtn", "tabReqBtn", "tabAuditBtn", "tabPlusBtn"] },
+    { k: "fam", t: "👨‍👩‍👦 الأسرة", ids: ["tabFamBtn", "tabTreeBtn"] },
+    { k: "ev", t: "🎉 الفعاليات", ids: ["tabEventsBtn", "tabEvUserBtn"] }
+  ];
+  const css = document.createElement("style");
+  css.textContent = `
+  .ngrp{position:relative;display:flex}
+  .ngrp-h{border:0;background:transparent;color:inherit;font:inherit;font-weight:600;white-space:nowrap;cursor:pointer;padding:8px 14px;border-radius:9px;color:#E8EFE8;display:flex;align-items:center;gap:6px}
+  .ngrp-h::after{content:"▾";font-size:.75em;opacity:.8;transition:transform .15s}
+  .ngrp.open>.ngrp-h::after{transform:rotate(180deg)}
+  .ngrp-h:hover{background:rgba(255,255,255,.1)}
+  .ngrp.act>.ngrp-h{background:var(--gold);color:var(--primary-dark)}
+  .ngrp-m{display:none;position:absolute;top:calc(100% + 6px);right:0;min-width:230px;z-index:1200;background:#1E3821;border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:6px;box-shadow:0 10px 28px rgba(0,0,0,.3);flex-direction:column;gap:3px}
+  .ngrp.open>.ngrp-m{display:flex}
+  .ngrp-m .nav-tab{width:100%;text-align:right;justify-content:flex-start;white-space:nowrap}
+  .ngrp.one>.ngrp-h{display:none}
+  .ngrp.one>.ngrp-m{display:contents}
+  .ngrp.one>.ngrp-m .nav-tab{width:auto}
+  .ngrp.none{display:none}
+  body.side-on #sideNav .ngrp{flex-direction:column;width:100%}
+  body.side-on #sideNav .ngrp-h{width:100%;justify-content:space-between;padding:10px 12px;font-size:.9rem}
+  body.side-on #sideNav .ngrp-m{position:static;box-shadow:none;border:0;background:rgba(0,0,0,.16);margin-top:3px;min-width:0;padding:4px}
+  body.side-on #sideNav .ngrp-m .nav-tab{white-space:normal;padding:8px 12px 8px 10px;padding-right:22px;font-size:.86rem}
+  body.side-on #sideNav .ngrp.one>.ngrp-m{display:contents}
+  body.side-on #sideNav .ngrp.one>.ngrp-m .nav-tab{width:100%;padding:10px 12px;font-size:.9rem}`;
+  document.head.appendChild(css);
+  let busy = false;
+  function build() {
+    const nav = document.querySelector(".nav-tabs"); if (!nav) return; busy = true;
+    try {
+      let after = document.getElementById("tabAdminBtn") || document.getElementById("tabHomeBtn");
+      G.forEach(g => {
+        let box = nav.querySelector(`.ngrp[data-g="${g.k}"]`);
+        if (!box) {
+          box = document.createElement("div"); box.className = "ngrp"; box.dataset.g = g.k;
+          box.innerHTML = `<button type="button" class="ngrp-h" aria-haspopup="true">${g.t}</button><div class="ngrp-m" role="menu"></div>`;
+          box.firstChild.onclick = e => { e.stopPropagation(); const o = !box.classList.contains("open"); if (!document.body.classList.contains("side-on")) nav.querySelectorAll(".ngrp.open").forEach(x => x.classList.remove("open")); box.classList.toggle("open", o); };
+          box.lastChild.addEventListener("click", () => { if (!document.body.classList.contains("side-on")) box.classList.remove("open"); });
+        }
+        if (box.parentNode !== nav || (after && box.previousSibling !== after)) { if (after && after.parentNode === nav) after.after(box); else nav.appendChild(box); }
+        const m = box.lastChild;
+        g.ids.forEach(id => { const b = document.getElementById(id); if (b && b.parentNode !== m) m.appendChild(b); });
+        after = box;
+      });
+    } finally { busy = false; }
+    sync();
+  }
+  function sync() {
+    const side = document.body.classList.contains("side-on");
+    document.querySelectorAll(".nav-tabs .ngrp").forEach(box => {
+      const vis = [...box.lastChild.children].filter(b => b.style.display !== "none"), act = vis.some(b => b.classList.contains("active"));
+      box.classList.toggle("none", !vis.length); box.classList.toggle("one", vis.length === 1); box.classList.toggle("act", act && vis.length > 1);
+      if (side && act && !box.__auto) { box.classList.add("open"); box.__auto = 1; }
+      if (!act) box.__auto = 0;
+    });
+  }
+  document.addEventListener("click", e => { if (document.body.classList.contains("side-on")) return; if (!e.target.closest || !e.target.closest(".ngrp")) document.querySelectorAll(".nav-tabs .ngrp.open").forEach(x => x.classList.remove("open")); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".nav-tabs .ngrp.open").forEach(x => x.classList.remove("open")); });
+  function start() {
+    build();
+    const nav = document.querySelector(".nav-tabs"); if (!nav) return;
+    new MutationObserver(() => { if (busy) return; clearTimeout(start.t); start.t = setTimeout(() => { const loose = G.some(g => g.ids.some(id => { const b = document.getElementById(id); return b && !b.closest(".ngrp"); })); if (loose) build(); else sync(); }, 60); })
+      .observe(nav, { attributes: true, attributeFilter: ["style", "class"], subtree: true, childList: true });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(start, 120)); else setTimeout(start, 120);
+})();
