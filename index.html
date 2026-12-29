@@ -5994,7 +5994,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "29 ديسمبر — 66";
+  const APP_VERSION = "29 ديسمبر — 67";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -9128,12 +9128,21 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     evrEdSync();
   }
   function evrKidRow(n, a) {
-    return `<div class="evr-ed-kid"><input class="rec-input" placeholder="اسم الابن" value="${escHtml(n || "")}" data-k="n"><input class="rec-input" type="number" min="1" max="14" inputmode="numeric" placeholder="العمر" value="${escHtml(a || "")}" data-k="a"><button type="button" class="btn-action btn-outline" onclick="this.parentElement.remove()" title="حذف">🗑️</button></div>`;
+    return `<div class="evr-ed-kid"><input class="rec-input" placeholder="اسم الابن" value="${escHtml(n || "")}" data-k="n"><input class="rec-input" type="number" min="4" max="14" inputmode="numeric" placeholder="العمر" value="${escHtml(a || "")}" data-k="a"><button type="button" class="btn-action btn-outline" onclick="this.parentElement.remove()" title="حذف">🗑️</button></div>`;
   }
-  function evrYn(btn, v) { [...btn.parentElement.children].forEach(b => b.classList.toggle("on", b === btn)); btn.parentElement.dataset.v = v; }
+  function evrYn(btn, v) {
+    // السؤال نفسه قد يتكرر في أكثر من يوم (مثل البلوت): تُوحَّد إجابته في كل المواضع
+    const k = btn.parentElement.dataset.q;
+    document.querySelectorAll(`#evrNameModal .evr-yn[data-q="${k}"]`).forEach(sp => { [...sp.children].forEach((b, i) => b.classList.toggle("on", (v === "yes") === (i === 0))); sp.dataset.v = v; });
+  }
   function evrEdSync() {
     const on = new Set([...document.querySelectorAll("#evrNameModal .evrEdDay")].filter(x => x.checked).map(x => x.value));
-    document.querySelectorAll("#evrNameModal .evr-ed-qs").forEach(q => { q.style.display = on.has(q.dataset.day) ? "" : "none"; });
+    const seen = new Set();
+    document.querySelectorAll("#evrNameModal .evr-ed-qs").forEach(qb => {
+      const dOn = on.has(qb.dataset.day); let any = false;
+      qb.querySelectorAll(".evr-ed-q").forEach(q => { const k = (q.querySelector(".evr-yn") || {}).dataset ? q.querySelector(".evr-yn").dataset.q : ""; const show = dOn && !seen.has(k); q.style.display = show ? "" : "none"; if (show) { seen.add(k); any = true; } });
+      qb.style.display = any ? "" : "none";
+    });
   }
   async function evrSaveName(id) {
     const ev = EVC(), g = k => String(document.getElementById("evrNm_" + k).value || "").replace(/[ً-ْـ]/g, "").replace(/\s+/g, " ").trim();
@@ -9147,7 +9156,9 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     patch.ans = {};
     days.forEach(d => (d.qs || []).forEach(q => {
       const el = document.querySelector(`#evrNameModal .evr-yn[data-q="${q.k}"]`), v = el && (el.querySelector("button.on") || {}).textContent === "نعم" ? "yes" : "no";
-      patch.ans[q.k] = patch.days.includes(d.k) ? (v === "yes" ? "yes" : "no") : "no";
+      // السؤال المشترك بين يومين: «نعم» إذا اختير أي يوم من أيامه وكانت الإجابة نعم، ولا يُلغى بيوم آخر غير مختار
+      const asked = days.some(dd => patch.days.includes(dd.k) && (dd.qs || []).some(qq => qq.k === q.k));
+      patch.ans[q.k] = asked && v === "yes" ? "yes" : "no";
     }));
     const kb = document.getElementById("evrEdKids");
     if (kb) {
