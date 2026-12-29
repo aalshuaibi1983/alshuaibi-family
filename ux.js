@@ -462,6 +462,7 @@
     #adminToggleBtn:empty{display:none}
     #adminPanel .admin-tabs button.on{transition:none;background:var(--primary);color:var(--gold-light);border-color:var(--primary);box-shadow:0 4px 12px rgba(47,82,51,.25)}
     @media (min-width:761px){.header-actions{flex-wrap:nowrap}.header-actions .nav-tabs{min-width:0;flex:1 1 auto}}
+    @media (min-width:761px){.header-actions{align-items:center}.header-actions .nav-tabs{flex-wrap:wrap;overflow:visible;justify-content:center;row-gap:4px}.header-actions .nav-tab{flex:0 0 auto}}
     #adminPanel .admin-box{background:#FFF;border:1px solid #E1E8E1!important;border-radius:14px;padding:16px 18px;grid-column:auto!important;box-shadow:0 1px 2px rgba(0,0,0,.03)}
     #adminPanel .admin-box>h4{font-size:1rem;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid #EEF2EE}
     @media (max-width:760px){
