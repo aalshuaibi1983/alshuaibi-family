@@ -5837,6 +5837,17 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     return allAccountNames().map(n => ({ key: n, label: n }))
       .concat((INV().portfolios || []).map(p => ({ key: REC_PF + p.id, label: "📈 " + p.name, pid: p.id })));
   }
+  // رصيد كشف المحفظة هو قيمتها السوقية: عند حفظ المطابقة يُسجَّل كقيمة للمحفظة في ذلك التاريخ (ويحل محل أي قيمة مسجلة لنفس اليوم)
+  function pfSetValue(pid, date, amt) {
+    const data = portalClone(INV()), p = (data.portfolios || []).find(x => x.id === pid);
+    if (!p) return false;
+    const before = portfolioBookAt(pid, date);
+    p.moves = (p.moves || []).filter(m => !(m.kind === "value" && m.date === date));
+    p.moves.push({ date, kind: "value", amount: amt });
+    if (!p.balanceDate || date >= p.balanceDate) { p.balance = amt; p.balanceDate = date; }
+    investData = data; portalDirty.add("invest");
+    return Math.abs((before || 0) - amt) >= 0.01;
+  }
   function recBook(key, date) { return key.startsWith(REC_PF) ? portfolioBookAt(key.slice(REC_PF.length), date) : bookBalanceAt(key, date); }
   // Check that every portfolio move flagged "بالكشف" has its transfer line in the ledger (same amount, same portfolio)
   function renderRecInvestNote() {
@@ -5893,6 +5904,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     tr.querySelector(".rec-diff").textContent = (diff > 0 ? "+" : "") + money(diff);
     const st = tr.querySelector(".rec-state");
     if (Math.abs(diff) < 0.01) { st.textContent = "✅ مطابق"; st.className = "rec-state rec-ok"; }
+    else if (acc.startsWith(REC_PF)) { st.textContent = `📈 تغيّر قيمة المحفظة (${diff > 0 ? "أرباح" : "انخفاض"} ${money(Math.abs(diff))}) — يُعتمد رصيد الكشف عند الحفظ`; st.className = "rec-state rec-ok"; }
     else {
       // هل الفرق سببه حركات مسجلة بعد تاريخ الكشف؟ (تاريخ الكشف قديم)
       const later = Math.round((recBook(acc, "9999-12-31") - book) * 100) / 100;
@@ -5910,17 +5922,20 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
   }
   function saveBankRec() {
     if (!isAdmin) return;
-    const next = Object.assign({}, bankRec);
+    const next = Object.assign({}, bankRec); let pfUpd = 0;
     document.querySelectorAll("#recBody tr").forEach(tr => {
       const raw = tr.querySelector('[data-f="balance"]').value.replace(/[,\s]/g, "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
       const date = tr.querySelector('[data-f="date"]').value;
       if (raw === "" || isNaN(Number(raw)) || !date) return;
+      if (tr.dataset.acc.startsWith(REC_PF) && pfSetValue(tr.dataset.acc.slice(REC_PF.length), date, Number(raw))) pfUpd++;
       next[tr.dataset.acc] = { balance: Number(raw), date, book: recBook(tr.dataset.acc, date), savedAt: new Date().toISOString() };
     });
+    if (pfUpd) { try { renderInvest(); } catch (e) {} }
     bankRec = next; setTimeout(recReminder, 0);
     portalDirty.add("bankrec"); clearTimeout(portalFlushTimer); portalFlushTimer = setTimeout(portalFlush, 200);
     const el = document.getElementById("recStatus");
-    if (el) el.textContent = "✅ تم حفظ أرصدة الكشوف — ستبقى محفوظة للمطابقة القادمة";
+    if (el) el.textContent = "✅ تم حفظ أرصدة الكشوف — ستبقى محفوظة للمطابقة القادمة" + (pfUpd ? ` — وحُدّث رصيد ${pfUpd === 1 ? "محفظة استثمار" : pfUpd + " محافظ استثمار"} من الكشف` : "");
+    setTimeout(() => { try { recRows().forEach((_, i) => recRowUpdate(i)); } catch (e) {} }, 0);
   }
 
   // ---- New financial year ----
@@ -5997,7 +6012,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "29 ديسمبر — 72";
+  const APP_VERSION = "31 ديسمبر — 73";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
@@ -8498,6 +8513,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     if (k === "value") {
       if (!(v.amt >= 0) || document.getElementById("invAmt").value === "") { msg.textContent = "اكتب الرصيد."; return; }
       p.balance = v.amt; p.balanceDate = v.date;
+      p.moves = (p.moves || []).filter(m => !(m.kind === "value" && m.date === v.date));
       p.moves.push({ date: v.date, kind: "value", amount: v.amt });
       invClose(); saveInvest(data); return;
     }
