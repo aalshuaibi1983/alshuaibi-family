@@ -5974,6 +5974,8 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
     if (!isAdmin) return;
     const cur = newestYear(), ny = String(Number(cur) + 1);
     if (PORTAL_YEARS.includes(ny)) { alert("السنة " + ny + "هـ موجودة مسبقاً."); return; }
+    { const f0 = hijriYearMap(ny).first || "", t0 = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+      if (f0 && t0 < f0 && !confirm(`⚠️ السنة المالية للصندوق هجرية، وسنة ${cur}هـ لم تنتهِ بعد — تنتهي بنهاية ذو الحجة ${cur}هـ، وتبدأ سنة ${ny}هـ في ${f0.split("-").reverse().join("/")}م.\n\nالإقفال الآن يُرحّل أرصدة غير نهائية. هل أنت متأكد أنك تريد الإقفال قبل موعده؟`)) return; }
     const curSrc = portalYearSource(cur);
     if (!curSrc || !curSrc.finData || !curSrc.txData) { alert("تعذر قراءة بيانات السنة " + cur + "هـ."); return; }
     const names = allAccountNames();
@@ -6033,7 +6035,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "31 ديسمبر — 74";
+  const APP_VERSION = "31 ديسمبر — 75";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
