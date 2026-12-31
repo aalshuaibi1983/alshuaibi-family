@@ -3023,7 +3023,25 @@
     set("puSupporters", ["supporters"]);
   }
 
+  // محافظ الاستثمار تظهر في تفصيل الحسابات (للسنة الأحدث فقط لأن رصيدها حالي) ويمكن اختيارها وجمعها مع الحسابات
+  function accPfList() {
+    if (typeof newestYear === "function" && String(activeYear) !== String(newestYear())) return [];
+    try { return (INV().portfolios || []).filter(p => Number(p.invested || 0) > 0 || Number(p.balance || 0) > 0); } catch (e) { return []; }
+  }
+  function accPfCards() {
+    return accPfList().map((p, i) => {
+      const bal = Number(p.balance || 0), inv = Number(p.invested || 0), prof = Math.round((bal - inv) * 100) / 100;
+      const dt = p.balanceDate ? p.balanceDate.split("-").reverse().join("/") : "";
+      return `<div class="acc-mini-card" data-pf="${escHtml(p.id)}" role="button" tabindex="0" title="اضغط للتحديد وجمع الرصيد" onclick="toggleAccSel('pf:${escHtml(p.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleAccSel('pf:${escHtml(p.id)}');}">
+          <div class="acc-mini-head"><span>📈 ${escHtml(p.name)}</span><span style="font-size:0.75rem; background:#EEF0FA; color:#3A4C8C; padding:2px 8px; border-radius:999px;">محفظة استثمار</span></div>
+          <div class="acc-mini-row"><span>المبلغ المستثمر:</span><span>${fmtNum(inv)} ر.س</span></div>
+          <div class="acc-mini-row"><span>الأرباح:</span><span class="${prof < 0 ? "exp-val" : "rev-val"}">${fmtNum(prof)} ر.س</span></div>
+          <div class="acc-mini-row" style="border-top:1px dashed #DCE5DD; margin-top:4px; padding-top:6px;"><span style="color:var(--primary-dark); font-weight:700;">رصيد المحفظة${dt ? ` <small style="font-weight:600;color:var(--muted)">(${dt})</small>` : ""}:</span><span class="bal-pos">${fmtNum(bal)} ر.س</span></div>
+        </div>`;
+    }).join("");
+  }
   function toggleAccSel(idx) {
+    if (typeof idx === "string" && idx.startsWith("pf:")) { if (accSelected.has(idx)) accSelected.delete(idx); else accSelected.add(idx); renderAccSelection(); return; }
     const a = finData.accounts[idx];
     if (!a) return;
     if (accSelected.has(a.name)) accSelected.delete(a.name); else accSelected.add(a.name);
@@ -3033,21 +3051,24 @@
   function renderAccSelection() {
     const grid = document.getElementById("accountBreakdownGrid"), bar = document.getElementById("accSelBar");
     if (!grid || !bar) return;
-    const names = new Set((finData.accounts || []).map(a => a.name));
+    const pfs = accPfList();
+    const names = new Set((finData.accounts || []).map(a => a.name).concat(pfs.map(p => "pf:" + p.id)));
     [...accSelected].forEach(n => { if (!names.has(n)) accSelected.delete(n); });
-    grid.querySelectorAll(".acc-mini-card").forEach(card => {
+    grid.querySelectorAll(".acc-mini-card[data-pf]").forEach(card => { const on = accSelected.has("pf:" + card.dataset.pf); card.classList.toggle("acc-selected", on); card.setAttribute("aria-pressed", on ? "true" : "false"); });
+    grid.querySelectorAll(".acc-mini-card[data-idx]").forEach(card => {
       const a = finData.accounts[Number(card.dataset.idx)];
       card.classList.toggle("acc-selected", !!a && accSelected.has(a.name));
       card.setAttribute("aria-pressed", a && accSelected.has(a.name) ? "true" : "false");
     });
-    const sel = (finData.accounts || []).filter(a => accSelected.has(a.name));
-    if (!sel.length) { bar.classList.remove("show"); bar.innerHTML = ""; return; }
-    const sum = k => sel.reduce((s, a) => s + Number(a[k] || 0), 0);
+    const sel = (finData.accounts || []).filter(a => accSelected.has(a.name)), selPf = pfs.filter(p => accSelected.has("pf:" + p.id));
+    if (!sel.length && !selPf.length) { bar.classList.remove("show"); bar.innerHTML = ""; return; }
+    const sum0 = k => sel.reduce((s, a) => s + Number(a[k] || 0), 0), pfBal = selPf.reduce((s, p) => s + Number(p.balance || 0), 0);
+    const sum = k => k === "balance" ? sum0(k) + pfBal : sum0(k);
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     bar.innerHTML = `<div>
-        <div style="font-weight:800; margin-bottom:2px;">💰 مجموع الرصيد للحسابات المختارة (${sel.length})</div>
-        <div class="acc-sel-names">${sel.map(a => esc(a.name)).join(" + ")}</div>
-        <div class="acc-sel-sub">الإيراد: ${fmtNum(sum("revenue"))} ر.س — المصروف: ${fmtNum(sum("expense"))} ر.س</div>
+        <div style="font-weight:800; margin-bottom:2px;">💰 مجموع الرصيد للحسابات المختارة (${sel.length + selPf.length})</div>
+        <div class="acc-sel-names">${sel.map(a => esc(a.name)).concat(selPf.map(p => "📈 " + esc(p.name))).join(" + ")}</div>
+        <div class="acc-sel-sub">${sel.length ? `الإيراد: ${fmtNum(sum("revenue"))} ر.س — المصروف: ${fmtNum(sum("expense"))} ر.س` : ""}${sel.length && selPf.length ? " — " : ""}${selPf.length ? `أرصدة المحافظ: ${fmtNum(pfBal)} ر.س` : ""}</div>
       </div>
       <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
         <span class="acc-sel-total">${fmtNum(sum("balance"))} ر.س</span>
@@ -3318,7 +3339,7 @@
             <span class="${balCls}">${fmtNum(a.balance)} ر.س</span>
           </div>
         </div>`;
-      }).join("");
+      }).join("") + accPfCards();
       renderAccSelection();
     }
 
@@ -6012,7 +6033,7 @@ ${autoPrint ? `<script>window.addEventListener("load", function(){ setTimeout(fu
 
   // Everyone recorded as contributor in a year: {name, branch, sub, amount, gender}
   // ترتيب أبجدي عربي: توحيد أشكال الألف والتاء المربوطة والياء قبل المقارنة (أ إ آ = ا)
-  const APP_VERSION = "31 ديسمبر — 73";
+  const APP_VERSION = "31 ديسمبر — 74";
   // ---- هوية صاحب الحساب (الاسم والصفة) ----
   function meRoleText(m) {
     const com = m.committee ? (/^(لجنة|اللجنة)/.test(m.committee) ? "رئيس " + m.committee : "رئيس " + m.committee) : "";
